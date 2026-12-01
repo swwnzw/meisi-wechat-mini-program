@@ -22,11 +22,11 @@
   <block wx:else>
     <view class="card profile-card">
       <view class="profile-top">
-        <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <view class="avatar-btn" bindtap="onAvatarTap">
           <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
           <view wx:else class="avatar avatar-empty">{{avatarLetter}}</view>
           <view class="avatar-badge">换</view>
-        </button>
+        </view>
         <view class="flex-1 profile-main">
           <text class="profile-name">{{nickname || '美丝用户'}}</text>
           <text class="profile-hint">头像与昵称仅自己可见</text>
@@ -51,37 +51,6 @@
       <view class="profile-account" bindtap="switchAccount">
         <text class="profile-account-label">当前微信账号</text>
         <text class="profile-account-action">切换</text>
-      </view>
-    </view>
-    <view class="card entry-card">
-      <view class="section-head entry-head">
-        <text class="section-title">我的内容</text>
-        <text class="section-desc">快速进入</text>
-      </view>
-      <view class="entry" bindtap="goBills">
-        <view class="entry-icon">档</view>
-        <view class="flex-1">
-          <text class="entry-title">我的档案</text>
-          <text class="entry-desc">全部档案，可按状态、品牌筛选</text>
-        </view>
-        <text class="entry-value">{{summary.count}} 件</text>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="entry" bindtap="goGallery">
-        <view class="entry-icon">图</view>
-        <view class="flex-1">
-          <text class="entry-title">图片档案</text>
-          <text class="entry-desc">按图片浏览你记录过的档案</text>
-        </view>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="entry" bindtap="goStats">
-        <view class="entry-icon">统</view>
-        <view class="flex-1">
-          <text class="entry-title">统计</text>
-          <text class="entry-desc">花费、单件成本与购买趋势</text>
-        </view>
-        <view class="list-arrow"></view>
       </view>
     </view>
     <view class="card entry-card">

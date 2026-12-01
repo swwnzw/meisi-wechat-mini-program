@@ -5,6 +5,17 @@ const DEFAULT_TTL = 30 * 1000
 const dirtyMap = {}
 let pendingIntent = null
 const memCache = {}
+const memSnap = {}
+const writeTimers = {}
+function writeLater(key, value) {
+  if (writeTimers[key]) clearTimeout(writeTimers[key])
+  writeTimers[key] = setTimeout(function () {
+    delete writeTimers[key]
+    try {
+      wx.setStorage({ key: key, data: value })
+    } catch (err) {}
+  }, 200)
+}
 const DIRTY_KEYS = ['list', 'index', 'stats', 'detail', 'gallery', 'settings']
 function markDirty(kind) {
   dirtyMap[kind || 'list'] = true
@@ -56,10 +67,7 @@ function cacheSet(key, value, ttl) {
     expireAt: Date.now() + life
   }
   memCache[key] = entry
-  try {
-    wx.setStorageSync(PREFIX + key, entry)
-  } catch (err) {
-  }
+  writeLater(PREFIX + key, entry)
 }
 function cacheRemove(key) {
   delete memCache[key]
@@ -69,6 +77,8 @@ function cacheRemove(key) {
 }
 function snapshotGet(key) {
   if (!key) return null
+  const cached = memSnap[key]
+  if (cached && cached.version === SNAPSHOT_VERSION) return { savedAt: cached.savedAt, value: cached.value }
   try {
     const entry = wx.getStorageSync(SNAP_PREFIX + key)
     if (!entry || typeof entry !== 'object') return null
@@ -78,6 +88,7 @@ function snapshotGet(key) {
       } catch (err) {}
       return null
     }
+    memSnap[key] = entry
     return { savedAt: entry.savedAt, value: entry.value }
   } catch (err) {
     return null
@@ -85,26 +96,23 @@ function snapshotGet(key) {
 }
 function snapshotSet(key, value) {
   if (!key) return
-  try {
-    wx.setStorageSync(SNAP_PREFIX + key, {
-      version: SNAPSHOT_VERSION,
-      savedAt: Date.now(),
-      value: value
-    })
-  } catch (err) {
-  }
+  const entry = { version: SNAPSHOT_VERSION, savedAt: Date.now(), value: value }
+  memSnap[key] = entry
+  writeLater(SNAP_PREFIX + key, entry)
 }
 function snapshotRemove(key) {
   if (!key) return
+  delete memSnap[key]
   try {
-    wx.removeStorageSync(SNAP_PREFIX + key)
+    wx.removeStorage({ key: SNAP_PREFIX + key })
   } catch (err) {}
 }
 function snapshotClear() {
+  Object.keys(memSnap).forEach(function (key) { delete memSnap[key] })
   try {
     const info = wx.getStorageInfoSync()
     ;(info.keys || []).forEach(function (key) {
-      if (key.indexOf(SNAP_PREFIX) === 0) wx.removeStorageSync(key)
+      if (key.indexOf(SNAP_PREFIX) === 0) wx.removeStorage({ key: key })
     })
   } catch (err) {}
 }
@@ -112,6 +120,13 @@ const EXTRA_KEYS = ['ms:search-history']
 function clearCache() {
   Object.keys(memCache).forEach(function (key) {
     delete memCache[key]
+  })
+  Object.keys(memSnap).forEach(function (key) {
+    delete memSnap[key]
+  })
+  Object.keys(writeTimers).forEach(function (key) {
+    clearTimeout(writeTimers[key])
+    delete writeTimers[key]
   })
   try {
     const info = wx.getStorageInfoSync()

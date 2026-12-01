@@ -93,21 +93,44 @@ Page({
     const value = (e.detail && e.detail.value) || ''
     this.setData({ draftNickname: value })
   },
-  onChooseAvatar(e) {
-    const tempPath = e.detail && e.detail.avatarUrl
-    if (!tempPath) return
+  onAvatarTap() {
+    const self = this
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      sourceType: ['album', 'camera'],
+      success: function (res) {
+        const file = res.tempFiles && res.tempFiles[0]
+        if (!file) return
+        self.uploadAvatar(file.tempFilePath)
+      },
+      fail: function () {}
+    })
+  },
+  uploadAvatar(tempPath) {
     const self = this
     const loading = ui.loading('正在更新头像')
-    cloudApi.uploadAvatar(tempPath).then(function (fileID) {
-      return app.login({ avatarUrl: fileID }).then(function () {
-        loading.hide()
-        self.setData({ avatarUrl: fileID })
-        ui.toast('头像已更新', 'success')
+    const doUpload = function (path) {
+      return cloudApi.uploadAvatar(path).then(function (fileID) {
+        return app.login({ avatarUrl: fileID }).then(function () {
+          loading.hide()
+          self.setData({ avatarUrl: fileID })
+          ui.toast('头像已更新', 'success')
+        })
       })
-    }).catch(function (err) {
-      loading.hide()
-      ui.errorToast(err)
-    })
+    }
+    const compress = function () {
+      wx.compressImage({
+        src: tempPath,
+        quality: 70,
+        compressedWidth: 512,
+        success: function (r) { doUpload(r.tempFilePath || tempPath).catch(fail) },
+        fail: function () { doUpload(tempPath).catch(fail) }
+      })
+    }
+    const fail = function (err) { loading.hide(); ui.errorToast(err) }
+    compress()
   },
   saveProfile() {
     if (this.data.savingProfile) return
@@ -272,12 +295,6 @@ Page({
     store.setIntent({ view: 'active', state: '' })
     wx.switchTab({ url: '/pages/bills/bills' })
   },
-  goGallery() {
-    wx.navigateTo({ url: '/pages/gallery/gallery' })
-  },
-  goStats() {
-    wx.switchTab({ url: '/pages/stats/stats' })
-  },
   goAbout() {
     wx.navigateTo({ url: '/pages/about/about' })
   },
@@ -287,3 +304,5 @@ Page({
     this.load(true)
   }
 })
+
+

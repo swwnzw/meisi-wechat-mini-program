@@ -339,7 +339,7 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 | 数据导出 | 我的 → 数据管理 | `stocking.export` → JSON 字符串写入剪贴板，自行保存备份 |
 | 清空全部数据 | 我的 → 数据管理 | `stocking.purge`，双确认 + 输入「确认清空」 |
 | 关于与隐私 | 新页面 `pages/about/about` | 版本、数据存储说明、隐私政策、用户协议、复制诊断信息 |
-| 头像 / 昵称 | 我的 | `chooseAvatar` + `type="nickname"`，保存写回 `users` |
+| 头像 / 昵称 | 我的 | 头像通过系统相册/相机选择（512px 压缩后上传）+ `type="nickname"` 昵称，保存写回 `users` |
 | 状态说明 | 详情页生命周期 | 显示「当前状态 → 可用操作」，避免误操作 |
 | 登录 / 退出 / 切换账号 | 新页面 `pages/login/login` + 我的页「账号」分组 | 微信一键登录；退出后本机不再自动登录；切换账号给出微信侧换号说明 |
 | 快照优先渲染 | 首页 / 统计 / 衣橱 / 图库 | 有本地快照时先出内容（3~20ms）再后台静默刷新，无快照才显示骨架屏 |

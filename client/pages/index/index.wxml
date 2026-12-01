@@ -72,19 +72,8 @@
         <view class="list-arrow"></view>
       </view>
     </view>
-    <view class="quick">
-      <view class="quick-tile quick-tile-primary" bindtap="goRecord">
-        <text class="quick-title">记一笔</text>
-        <text class="quick-desc">新增档案</text>
-      </view>
-      <view class="quick-tile" bindtap="onQuickWear">
-        <text class="quick-title">穿一件</text>
-        <text class="quick-desc">自动转待洗</text>
-      </view>
-      <view class="quick-tile" bindtap="onQuickWash">
-        <text class="quick-title">洗好了</text>
-        <text class="quick-desc">恢复可穿</text>
-      </view>
+    <view class="quick-single">
+      <view class="btn btn-primary btn-block" bindtap="goRecord">记一笔</view>
     </view>
     <view wx:if="{{hasData && !loading && totalAll === 0}}" class="card onboard">
       <text class="onboard-title">从第一笔开始</text>

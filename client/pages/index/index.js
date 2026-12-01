@@ -357,57 +357,6 @@ Page({
       ui.errorToast(err)
     })
   },
-  pickAndDo(states, action) {
-    if (this.data.busy) return
-    const self = this
-    const actionMeta = C.ACTIONS[action]
-    this.setData({ busy: true })
-    const loading = ui.loading('加载中…')
-    cloudApi.stocking('list', {
-      page: 1,
-      pageSize: 6,
-      state: states,
-      sort: 'createdAt',
-      order: 'desc'
-    }).then(function (res) {
-      loading.hide()
-      const list = (res && res.list) || []
-      if (!list.length) {
-        ui.toast(action === 'wear' ? '暂无可穿的档案，先记一笔吧' : '没有待洗的档案，先穿一件吧')
-        return null
-      }
-      const labels = list.map(function (item) {
-        return fmt.itemTitle(item).slice(0, 20)
-      })
-      return ui.actionSheet(labels, action === 'wear' ? '选择要穿的档案' : '选择洗好的档案').then(function (index) {
-        if (index < 0) return null
-        const item = list[index]
-        return ui.confirm(actionMeta.confirm + '\n「' + fmt.itemTitle(item) + '」').then(function (ok) {
-          if (!ok) return null
-          return cloudApi.stocking(action, { id: item._id }).then(function () {
-            ui.toast('已记录', 'success')
-            self.afterWrite()
-          })
-        })
-      })
-    }).catch(function (err) {
-      ui.errorToast(err)
-    }).then(function () {
-      loading.hide()
-      self.setData({ busy: false })
-    })
-  },
-  afterWrite() {
-    store.markAllDirty()
-    this.removeSnapshot()
-    this.loadAll({ force: true })
-  },
-  onQuickWear() {
-    this.pickAndDo(['NEW', 'IN_USE'], 'wear')
-  },
-  onQuickWash() {
-    this.pickAndDo(['NEED_WASH'], 'wash')
-  },
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
   },

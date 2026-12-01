@@ -115,6 +115,7 @@ App({
     try {
       wx.removeStorageSync(LOGOUT_KEY)
     } catch (err) {}
+    store.clearCache()
     this.globalData.loggedOut = false
     this.globalData.loginReady = null
     return this.login({})
