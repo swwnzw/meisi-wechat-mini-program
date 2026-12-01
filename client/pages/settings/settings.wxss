@@ -1,0 +1,75 @@
+/* pages/settings/settings.wxss — 我的：资料卡 / 入口分组 / 危险操作 / 弹层 */
+/* ---------- 资料卡 ---------- */
+.profile-card { padding: 28rpx; }
+.profile-top { display: flex; flex-direction: row; align-items: center; }
+.avatar-btn {
+  position: relative;
+  width: 112rpx;
+  height: 112rpx;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  overflow: visible;
+  background: transparent;
+  flex-shrink: 0;
+}
+.avatar { width: 112rpx; height: 112rpx; border-radius: 50%; background: #F6EFF1; }
+.avatar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(150deg, #D9A6B4, #B0415F);
+  color: #FFFFFF;
+  font-size: 44rpx;
+  font-weight: 600;
+}
+.avatar-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: #B0415F;
+  border: 2rpx solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 18rpx;
+  line-height: 32rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+.profile-main { margin-left: 24rpx; min-width: 0; }
+.profile-name { display: block; font-size: 34rpx; font-weight: 600; color: #2E2A2B; }
+.profile-hint { display: block; font-size: 22rpx; color: #A99A9F; margin-top: 6rpx; }
+.profile-edit {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: #B0415F;
+  padding: 8rpx 24rpx;
+  border: 1rpx solid #E7CBD2;
+  border-radius: 30rpx;
+}
+.profile-edit:active { background: #FBF1F3; }
+.summary { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid #F7EFF0; }
+.summary-cell { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+.summary-value { font-size: 32rpx; font-weight: 600; color: #3A2E31; font-variant-numeric: tabular-nums; }
+.summary-label { font-size: 22rpx; color: #A99A9F; margin-top: 2rpx; }
+
+/* ---------- 入口分组 / 危险操作 ---------- */
+.entry-icon { font-size: 24rpx; color: #B0415F; }
+.entry-value { flex-shrink: 0; max-width: 280rpx; margin-left: 12rpx; font-size: 22rpx; color: #9C8F94; }
+.entry-icon-danger { background: #FBECEA; color: #B3453B; }
+.danger-text { color: #B3453B; }
+.danger-desc { color: #B3453B; opacity: 0.72; }
+.dialog-tip { display: block; font-size: 22rpx; color: #A99A9F; margin-top: 8rpx; }
+
+/* ---------- 页脚 ---------- */
+.footer-note { text-align: center; padding: 32rpx 0 12rpx; }
+.footer-main { display: block; font-size: 22rpx; color: #B3A7AB; }
+.footer-sub { display: block; font-size: 20rpx; color: #C3B6BA; margin-top: 6rpx; }
+.profile-account { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 18rpx; padding-top: 16rpx; border-top: 1rpx solid #F7EFF0; }
+.profile-account-label { font-size: 22rpx; color: #A99A9F; }
+.profile-account-action { font-size: 22rpx; color: #B0415F; }
+.logout-row { margin-top: 24rpx; padding: 20rpx 0; text-align: center; }
+.logout-text { font-size: 26rpx; color: #8C7F84; }

@@ -1,0 +1,8 @@
+node_modules/
+unpackage/
+.DS_Store
+*.log
+client/config.js
+project.config.json
+project.private.config.json
+_privacy_backup/

@@ -1,0 +1,122 @@
+const config = require('./config')
+const cloudApi = require('./utils/cloud')
+const ui = require('./utils/ui')
+const store = require('./utils/store')
+const PLACEHOLDER_ENV = '请填写你的云环境ID'
+const LOGOUT_KEY = 'ms:logged-out'
+const LOGIN_ROUTE = 'pages/login/login'
+function resolveEnv(envId) {
+  if (!envId) return undefined
+  if (envId === PLACEHOLDER_ENV || envId.indexOf('请填写') === 0) return undefined
+  return envId
+}
+App({
+  globalData: {
+    openid: '',
+    user: null,
+    envId: '',
+    envConfigured: false,
+    loginError: '',
+    loginReady: null,
+    loggedOut: false
+  },
+  onLaunch() {
+    this.initCloud()
+    if (this.hasLoggedOut()) {
+      this.globalData.loggedOut = true
+      return
+    }
+    this.login().catch((err) => {
+      console.warn('[app] 登录失败：', ui.errorText(err))
+    })
+  },
+  onShow() {
+    if (!this.globalData.loggedOut) return
+    const pages = getCurrentPages()
+    const current = pages.length ? pages[pages.length - 1].route : ''
+    if (current && current !== LOGIN_ROUTE) {
+      setTimeout(() => {
+        wx.reLaunch({ url: '/' + LOGIN_ROUTE })
+      }, 0)
+    }
+  },
+  initCloud() {
+    if (!wx.cloud) {
+      this.globalData.loginError = '当前微信版本过低，请升级微信后再试'
+      return
+    }
+    const env = resolveEnv(config.ENV_ID)
+    const configured = !!(config.ENV_ID && config.ENV_ID !== PLACEHOLDER_ENV && config.ENV_ID.indexOf('请填写') !== 0)
+    try {
+      wx.cloud.init({ env: env, traceUser: true })
+      this.globalData.envId = env || '默认环境'
+      this.globalData.envConfigured = configured
+    } catch (err) {
+      this.globalData.loginError = ui.errorText(err)
+    }
+  },
+  hasLoggedOut() {
+    try {
+      return !!wx.getStorageSync(LOGOUT_KEY)
+    } catch (err) {
+      return false
+    }
+  },
+  login(extra) {
+    if (extra) return this._doLogin(extra)
+    if (this.globalData.loginReady) return this.globalData.loginReady
+    const promise = this._doLogin({})
+    this.globalData.loginReady = promise
+    promise.catch(() => {
+      this.globalData.loginReady = null
+    })
+    return promise
+  },
+  _doLogin(extra) {
+    return cloudApi.login(extra || {}).then((res) => {
+      const prevOpenid = this.globalData.openid
+      this.globalData.openid = res.openid || ''
+      if (prevOpenid && prevOpenid !== this.globalData.openid) {
+        store.clearCache()
+        store.markAllDirty()
+      }
+      this.globalData.user = res.user || null
+      this.globalData.loginError = ''
+      return res
+    }).catch((err) => {
+      this.globalData.loginError = ui.errorText(err)
+      throw err
+    })
+  },
+  ensureLogin() {
+    if (this.globalData.loggedOut) {
+      const err = new Error('未登录')
+      err.type = 'NEED_LOGIN'
+      return Promise.reject(err)
+    }
+    if (this.globalData.openid) {
+      return Promise.resolve({ openid: this.globalData.openid, user: this.globalData.user })
+    }
+    return this.login()
+  },
+  logout() {
+    try {
+      wx.clearStorageSync()
+      wx.setStorageSync(LOGOUT_KEY, 1)
+    } catch (err) {}
+    store.clearCache()
+    this.globalData.loggedOut = true
+    this.globalData.openid = ''
+    this.globalData.user = null
+    this.globalData.loginReady = null
+    this.globalData.loginError = ''
+  },
+  relogin() {
+    try {
+      wx.removeStorageSync(LOGOUT_KEY)
+    } catch (err) {}
+    this.globalData.loggedOut = false
+    this.globalData.loginReady = null
+    return this.login({})
+  }
+})

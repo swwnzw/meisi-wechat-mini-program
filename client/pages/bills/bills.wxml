@@ -1,0 +1,179 @@
+<view class="page bills-page">
+  <view class="filter-card">
+    <view class="search-row">
+      <view class="search-box">
+        <view class="search-dot"></view>
+        <input
+          class="search-input"
+          placeholder="搜索品牌 / 颜色 / 备注"
+          placeholder-class="search-placeholder"
+          value="{{keyword}}"
+          confirm-type="search"
+          bindinput="onSearchInput"
+          bindconfirm="onSearchConfirm"
+          bindfocus="onSearchFocus"
+          bindblur="onSearchBlur"
+        />
+        <text wx:if="{{keyword}}" class="search-clear" bindtap="clearSearch">清空</text>
+      </view>
+      <view class="filter-btn {{filterCount ? 'active' : ''}}" bindtap="openFilter">
+        <text class="filter-btn-text">筛选</text>
+        <text wx:if="{{filterCount}}" class="filter-badge">{{filterCount}}</text>
+      </view>
+    </view>
+    <view wx:if="{{historyVisible && history.length}}" class="history-panel">
+      <view class="history-head">
+        <text class="history-title">最近搜索</text>
+        <text class="history-clear" bindtap="clearHistory">清空</text>
+      </view>
+      <view class="history-chips">
+        <view
+          wx:for="{{history}}"
+          wx:key="*this"
+          class="chip history-chip"
+          data-keyword="{{item}}"
+          bindtap="onHistoryTap"
+        >{{item}}</view>
+      </view>
+    </view>
+    <view class="seg view-seg">
+      <view
+        wx:for="{{views}}"
+        wx:key="key"
+        class="seg-item {{view === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onViewTap"
+      >{{item.label}}</view>
+    </view>
+    <view wx:if="{{view === 'active'}}" class="state-chips">
+      <view
+        wx:for="{{stateFilters}}"
+        wx:key="key"
+        class="chip {{stateKey === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onStateTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+  <view wx:if="{{batchId}}" class="hint-bar">
+    <text class="hint-text">正在查看同一次购买的档案</text>
+    <text class="hint-text hint-action" bindtap="clearBatch">清除</text>
+  </view>
+  <view wx:if="{{loaded}}" class="result-line">
+    <text class="result-text">共 {{total}} 件<text wx:if="{{sumText}}"> · {{sumText}}</text></text>
+    <view class="result-sort" bindtap="openFilter">
+      <text class="result-sort-text">{{sortLabel}} · {{orderLabel}}</text>
+      <view class="result-sort-arrow"></view>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="card error-card">
+    <text class="error-text">{{error}}</text>
+    <view class="btn btn-ghost btn-sm error-retry" bindtap="retry">重新加载</view>
+  </view>
+  <view wx:if="{{skeleton}}">
+    <view wx:for="{{skeletons}}" wx:key="*this" class="bill-card">
+      <view class="skeleton bill-thumb"></view>
+      <view class="bill-main">
+        <view class="skeleton sk-line"></view>
+        <view class="skeleton sk-line sk-line-sm"></view>
+        <view class="skeleton sk-line sk-line-sm"></view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{loaded && !loading && !list.length && !error}}" class="card empty">
+    <view class="empty-ring"></view>
+    <text class="empty-title">{{emptyText}}</text>
+    <text class="empty-desc">{{hasFilter ? '换个关键词，或清除筛选看看全部档案' : '下拉可刷新，也可以点下方「记一笔」记录第一件'}}</text>
+    <view wx:if="{{hasFilter}}" class="btn btn-ghost btn-sm empty-btn" bindtap="clearFilters">清除筛选</view>
+    <view wx:else class="btn btn-primary btn-sm empty-btn" bindtap="goRecord">记一笔</view>
+  </view>
+  <view>
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="bill-card"
+      hover-class="bill-card-hover"
+      data-id="{{item.id}}"
+      bindtap="onTapItem"
+      bindlongpress="onLongPress"
+    >
+      <view class="bill-thumb-wrap">
+        <image wx:if="{{item.thumb}}" class="bill-thumb" src="{{item.thumb}}" mode="aspectFill" lazy-load />
+        <view wx:else class="bill-thumb bill-thumb-empty">
+          <view class="bill-thumb-line"></view>
+        </view>
+        <view
+          wx:if="{{item.flagLabel}}"
+          class="bill-flag"
+          style="color:{{item.flagColor}};background:{{item.flagBg}}"
+        >{{item.flagLabel}}</view>
+      </view>
+      <view class="bill-main">
+        <view class="bill-head">
+          <text class="bill-title ellipsis">{{item.title}}</text>
+          <text
+            class="state-pill bill-state"
+            style="color:{{item.stateColor}};background:{{item.stateBg}}"
+          >{{item.stateLabel}}</text>
+        </view>
+        <text class="bill-sub ellipsis">{{item.subtitle}}</text>
+        <view class="bill-foot">
+          <text class="bill-price">{{item.priceText}}</text>
+          <text class="bill-meta">{{item.dateText}} · {{item.wearText}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{loading && loaded && !skeleton}}" class="loading-text">加载中…</view>
+  <view wx:if="{{!loading && !hasMore && list.length}}" class="load-more">没有更多了</view>
+  <view wx:if="{{!loading && hasMore && list.length}}" class="load-more">上拉加载更多</view>
+  <view wx:if="{{sortActive}}" class="mask" bindtap="closeFilter">
+    <view class="dialog" catchtap="noop">
+      <text class="dialog-title">排序与筛选</text>
+      <text class="dialog-label">排序方式</text>
+      <view class="pick-list">
+        <view
+          wx:for="{{sorts}}"
+          wx:key="key"
+          class="pick-row {{dialogSortIndex === index ? 'on' : ''}}"
+          data-index="{{index}}"
+          bindtap="onDialogSort"
+        >
+          <text class="pick-label ellipsis">{{item.label}}</text>
+          <view class="pick-radio {{dialogSortIndex === index ? 'on' : ''}}">
+            <view wx:if="{{dialogSortIndex === index}}" class="pick-check"></view>
+          </view>
+        </view>
+      </view>
+      <text class="dialog-label">排序方向</text>
+      <view class="pick-list">
+        <view
+          class="pick-row {{dialogOrder === 'desc' ? 'on' : ''}}"
+          data-order="desc"
+          bindtap="onDialogOrder"
+        >
+          <text class="pick-label ellipsis">倒序（新→旧）</text>
+          <view class="pick-radio {{dialogOrder === 'desc' ? 'on' : ''}}">
+            <view wx:if="{{dialogOrder === 'desc'}}" class="pick-check"></view>
+          </view>
+        </view>
+        <view
+          class="pick-row {{dialogOrder === 'asc' ? 'on' : ''}}"
+          data-order="asc"
+          bindtap="onDialogOrder"
+        >
+          <text class="pick-label ellipsis">正序（旧→新）</text>
+          <view class="pick-radio {{dialogOrder === 'asc' ? 'on' : ''}}">
+            <view wx:if="{{dialogOrder === 'asc'}}" class="pick-check"></view>
+          </view>
+        </view>
+      </view>
+      <view class="btn-row dialog-btns">
+        <view class="btn btn-plain" bindtap="resetFilter">重置</view>
+        <view class="btn btn-primary" bindtap="applyFilter">确定</view>
+      </view>
+    </view>
+  </view>
+  <view class="fab" bindtap="goRecord">＋ 记一笔</view>
+  <feedback />
+</view>

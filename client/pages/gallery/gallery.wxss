@@ -1,0 +1,35 @@
+/* pages/gallery/gallery.wxss — 图库私有样式（错误态与 filter-chips 基线见 app.wxss） */
+.filter-chips { margin-bottom: 8rpx; }
+.gallery-head { display: flex; flex-direction: row; align-items: center; padding: 0 4rpx 20rpx; }
+.gallery-count { display: block; font-size: 32rpx; font-weight: 600; color: #2E2A2B; }
+.gallery-sub { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 4rpx; }
+.gallery-link { flex-shrink: 0; font-size: 24rpx; color: #B0415F; padding: 10rpx 20rpx; border: 1rpx solid #E7CBD2; border-radius: 30rpx; background: #FFFFFF; }
+
+/* ---------- 双列瀑布流 ---------- */
+.waterfall { display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; }
+.waterfall-col { width: 48.8%; display: flex; flex-direction: column; }
+.photo-card {
+  background: #FFFFFF;
+  border: 1rpx solid #F4E9EB;
+  border-radius: 24rpx;
+  overflow: hidden;
+  margin-bottom: 16rpx;
+}
+.photo { width: 100%; display: block; background: #F6F1F2; }
+.photo-skeleton { width: 100%; border-radius: 0; }
+.photo-broken {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  color: #B3A7AB;
+  background: #F6F1F2;
+}
+.photo-body { padding: 14rpx 16rpx 16rpx; }
+.photo-title { display: block; font-size: 24rpx; color: #2E2A2B; font-weight: 500; }
+.photo-foot { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8rpx; }
+.photo-state { font-size: 18rpx; padding: 2rpx 10rpx; border-radius: 10rpx; }
+.photo-date { font-size: 18rpx; color: #B3A7AB; }
+
+/* ---------- 空态 ---------- */
+.empty-btn { margin-top: 28rpx; width: 320rpx; }

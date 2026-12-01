@@ -1,0 +1,119 @@
+/* pages/record/record.wxss — 记一笔 / 编辑档案私有样式 */
+.record-page { padding-bottom: calc(220rpx + env(safe-area-inset-bottom)); }
+
+/* ---------- 表单行 ---------- */
+.form-row { display: flex; flex-direction: row; justify-content: space-between; margin-bottom: 24rpx; }
+.form-row:last-child { margin-bottom: 0; }
+.form-col { width: 48.5%; }
+.form-col-full { width: 100%; }
+.currency { font-size: 30rpx; color: #B0415F; margin-right: 10rpx; }
+.brand-add { margin-top: 4rpx; padding: 12rpx 0 4rpx; font-size: 24rpx; color: #B0415F; }
+
+/* ---------- 更多信息折叠 ---------- */
+.collapse-head { display: flex; flex-direction: row; align-items: center; padding: 4rpx 0; }
+.collapse-arrow {
+  width: 16rpx;
+  height: 16rpx;
+  border-right: 2rpx solid #CDBEC2;
+  border-bottom: 2rpx solid #CDBEC2;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+  margin-right: 10rpx;
+  flex-shrink: 0;
+}
+.collapse-arrow.open { transform: rotate(-135deg); }
+.collapse-body { padding-top: 24rpx; margin-top: 20rpx; border-top: 1rpx solid #F4E9EB; }
+
+/* ---------- 图片 ---------- */
+.image-grid { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 8rpx; }
+.image-box {
+  position: relative;
+  width: 204rpx;
+  height: 204rpx;
+  border-radius: 16rpx;
+  margin: 0 16rpx 16rpx 0;
+  overflow: hidden;
+  background: #F6F1F2;
+}
+.image-box:nth-child(3n) { margin-right: 0; }
+.image-thumb { width: 100%; height: 100%; }
+.image-del {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  width: 44rpx;
+  height: 44rpx;
+  line-height: 44rpx;
+  border-radius: 22rpx;
+  background: rgba(46, 42, 43, 0.55);
+  color: #FFFFFF;
+  font-size: 20rpx;
+  text-align: center;
+}
+.image-uploading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(46, 42, 43, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-size: 22rpx;
+}
+.image-fail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(46, 42, 43, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.image-fail-text { color: #FFFFFF; font-size: 22rpx; }
+.image-retry {
+  margin-top: 10rpx;
+  padding: 4rpx 20rpx;
+  border-radius: 20rpx;
+  background: #B0415F;
+  color: #FFFFFF;
+  font-size: 20rpx;
+}
+.image-add {
+  width: 204rpx;
+  height: 204rpx;
+  border-radius: 16rpx;
+  border: 1rpx dashed #E3CDD3;
+  background: #FBF7F6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.image-add:nth-child(3n) { margin-right: 0; }
+.image-add-plus { font-size: 48rpx; color: #C9A9B2; line-height: 1; }
+.image-add-text { font-size: 22rpx; color: #B3A7AB; margin-top: 8rpx; }
+.upload-hint { font-size: 22rpx; color: #B0415F; padding-top: 4rpx; }
+.upload-hint-error { color: #B3453B; }
+
+/* ---------- 提示 ---------- */
+.record-tip { padding: 4rpx 8rpx 12rpx; }
+.record-tip-title { display: block; font-size: 24rpx; color: #6E6367; font-weight: 600; margin-bottom: 4rpx; }
+.record-tip-text { display: block; font-size: 22rpx; color: #B3A7AB; line-height: 1.6; }
+
+/* ---------- 底部保存栏（结构复用全局 .bottom-bar） ---------- */
+.record-save-bar { display: flex; flex-direction: row; align-items: center; }
+.save-total { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.save-total-label { font-size: 22rpx; color: #9C8F94; }
+.save-total-value { font-size: 36rpx; font-weight: 600; color: #B0415F; line-height: 1.2; }
+.save-uploading { font-size: 20rpx; color: #A06A18; }
+.save-btn { width: 300rpx; margin-left: 16rpx; }
+
+/* ---------- 错误态（error-card/error-title/error-retry 见 app.wxss） ---------- */
+.error-text { color: #6E6367; }
+.error-actions { margin-top: 24rpx; width: 100%; }

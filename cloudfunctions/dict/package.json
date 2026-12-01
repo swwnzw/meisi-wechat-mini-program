@@ -1,0 +1,1 @@
+{"name":"dict","version":"1.0.0","description":"字典云函数：按 openid 读取 / 新增字典项","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"~2.6.3"}}

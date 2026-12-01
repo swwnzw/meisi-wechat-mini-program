@@ -1,0 +1,78 @@
+<view class="fb-root">
+  <view wx:if="{{toast.show}}" class="fb-toast-wrap">
+    <view class="fb-toast fb-toast-{{toast.type}} {{toast.closing ? 'is-closing' : ''}}">
+      <view wx:if="{{toast.type === 'success'}}" class="fb-toast-icon fb-icon-ok">
+        <view class="fb-icon-check"></view>
+      </view>
+      <view wx:elif="{{toast.type === 'error'}}" class="fb-toast-icon fb-icon-err">
+        <view class="fb-icon-bar"></view>
+        <view class="fb-icon-dot"></view>
+      </view>
+      <text class="fb-toast-text">{{toast.text}}</text>
+    </view>
+  </view>
+  <view wx:if="{{dialog.show}}" class="fb-mask fb-mask-center {{dialog.closing ? 'is-closing' : ''}}" bindtap="onDialogMaskTap" catchtouchmove="noop">
+    <view class="fb-dialog" catchtap="noop">
+      <text wx:if="{{dialog.title}}" class="fb-dialog-title">{{dialog.title}}</text>
+      <text wx:if="{{dialog.content}}" class="fb-dialog-content">{{dialog.content}}</text>
+      <view wx:if="{{dialog.input}}" class="fb-dialog-field">
+        <input
+          class="fb-dialog-input"
+          value="{{dialog.value}}"
+          placeholder="{{dialog.placeholder}}"
+          placeholder-class="fb-dialog-placeholder"
+          focus="{{dialog.focus}}"
+          cursor-spacing="24"
+          confirm-type="done"
+          bindinput="onDialogInput"
+          bindconfirm="onDialogConfirm"
+        />
+      </view>
+      <view class="fb-dialog-btns">
+        <view
+          wx:if="{{!dialog.single}}"
+          class="fb-dbtn fb-dbtn-cancel"
+          hover-class="fb-tap"
+          hover-stay-time="60"
+          bindtap="onDialogCancel"
+        >{{dialog.cancelText}}</view>
+        <view
+          class="fb-dbtn fb-dbtn-ok {{dialog.danger ? 'is-danger' : ''}}"
+          hover-class="fb-tap"
+          hover-stay-time="60"
+          bindtap="onDialogConfirm"
+        >{{dialog.confirmText}}</view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{sheet.show}}" class="fb-mask fb-mask-end {{sheet.closing ? 'is-closing' : ''}}" bindtap="onSheetMaskTap" catchtouchmove="noop">
+    <view class="fb-sheet" catchtap="noop">
+      <view wx:if="{{sheet.title}}" class="fb-sheet-head">
+        <text class="fb-sheet-title">{{sheet.title}}</text>
+      </view>
+      <scroll-view class="fb-sheet-list" scroll-y style="height: {{sheet.listHeight}}rpx">
+        <view
+          wx:for="{{sheet.items}}"
+          wx:key="key"
+          class="fb-sheet-item"
+          data-index="{{item.key}}"
+          hover-class="fb-tap"
+          hover-stay-time="60"
+          bindtap="onSheetSelect"
+        >
+          <text class="fb-sheet-label">{{item.text}}</text>
+          <view class="fb-radio {{item.selected ? 'is-on' : ''}}">
+            <view wx:if="{{item.selected}}" class="fb-radio-check"></view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="fb-sheet-cancel" hover-class="fb-tap" hover-stay-time="60" bindtap="onSheetCancel">取消</view>
+    </view>
+  </view>
+  <view wx:if="{{loading.show}}" class="fb-mask fb-mask-center fb-loading-mask" catchtouchmove="noop">
+    <view class="fb-loading-card">
+      <view class="fb-spinner"></view>
+      <text class="fb-loading-text">{{loading.title}}</text>
+    </view>
+  </view>
+</view>

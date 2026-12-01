@@ -1,0 +1,1 @@
+{"name":"seed","version":"1.0.0","description":"幂等写入 8 类字典种子数据（品牌/颜色/款式/材质/渠道/尺码/季节/场景）","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"~2.6.3"}}

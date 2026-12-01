@@ -1,0 +1,35 @@
+<view class="page login-page">
+  <view class="login-hero">
+    <view class="login-logo">美</view>
+    <text class="login-name">{{appName}}</text>
+    <text class="login-slogan">把每一双丝袜的购买、穿着、清洗与损耗，沉淀成只属于你的私密档案。</text>
+  </view>
+  <view class="card login-points">
+    <view class="login-point">
+      <view class="login-dot"></view>
+      <text class="login-point-text">数据只保存在你的微信里，只有你能看到</text>
+    </view>
+    <view class="login-point">
+      <view class="login-dot"></view>
+      <text class="login-point-text">换手机或重装后，用同一个微信登录即可恢复</text>
+    </view>
+    <view class="login-point">
+      <view class="login-dot"></view>
+      <text class="login-point-text">随时可以导出备份，也可以清空全部数据</text>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="card error-card">
+    <text class="error-text">{{error}}</text>
+    <view class="btn btn-ghost btn-sm error-retry" bindtap="retry">重试</view>
+  </view>
+  <view class="login-actions">
+    <view class="btn btn-primary btn-block {{logging ? 'btn-disabled' : ''}}" bindtap="doLogin">{{logging ? '登录中…' : '微信一键登录'}}</view>
+    <view class="btn btn-ghost btn-block login-switch" bindtap="switchAccount">切换账号</view>
+    <text class="login-agreement">登录即表示同意 <text class="login-link" bindtap="goAgreement">用户协议与隐私政策</text></text>
+  </view>
+  <view class="footer-note">
+    <text class="footer-main">{{appName}} · v{{version}}</text>
+    <text class="footer-sub">私密记录工具 · 无社交与分享功能</text>
+  </view>
+  <feedback />
+</view>

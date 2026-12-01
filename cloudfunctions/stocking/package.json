@@ -1,0 +1,1 @@
+{"name":"stocking","version":"1.0.0","description":"丝袜档案主云函数：增删改查 / 生命周期流转 / 事件流水","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"~2.6.3"}}

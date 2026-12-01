@@ -1,0 +1,68 @@
+/* pages/about/about.wxss — 关于页私有样式 */
+/* ---------- 头部 ---------- */
+.about-hero { display: flex; flex-direction: column; align-items: center; padding: 32rpx 24rpx 36rpx; }
+.about-logo {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 36rpx;
+  background: linear-gradient(150deg, #D9A6B4, #B0415F);
+  color: #FFFFFF;
+  font-size: 52rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.about-name { font-size: 36rpx; font-weight: 600; color: #2E2A2B; margin-top: 20rpx; }
+.about-version { font-size: 22rpx; color: #9C8F94; margin-top: 6rpx; }
+.about-slogan { font-size: 24rpx; color: #6E6367; text-align: center; line-height: 1.7; margin-top: 18rpx; }
+
+/* ---------- 正文 ---------- */
+.about-p {
+  display: block;
+  font-size: 26rpx;
+  color: #6E6367;
+  line-height: 1.75;
+  margin-bottom: 14rpx;
+  word-break: break-all;
+}
+.about-p:last-child { margin-bottom: 0; }
+.point-row { display: flex; flex-direction: row; align-items: flex-start; padding: 10rpx 0; }
+.point-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #D9A6B4;
+  margin: 14rpx 14rpx 0 0;
+  flex-shrink: 0;
+}
+.point-text { flex: 1; font-size: 26rpx; color: #6E6367; line-height: 1.7; }
+
+/* ---------- 折叠块 / 帮助 ---------- */
+.collapse-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 96rpx;
+  border-bottom: 1rpx solid #F7EFF0;
+}
+.collapse-title { font-size: 28rpx; color: #2E2A2B; }
+.arrow-open { transform: rotate(135deg); margin-top: -6rpx; }
+.collapse-body { padding: 18rpx 0 24rpx; border-bottom: 1rpx solid #F7EFF0; }
+.help-item { padding-bottom: 20rpx; }
+.help-item:last-child { padding-bottom: 0; }
+.help-q {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2E2A2B;
+  line-height: 1.6;
+  margin-bottom: 6rpx;
+}
+.help-a { display: block; font-size: 24rpx; color: #6E6367; line-height: 1.75; }
+
+/* ---------- 联系 / 页脚 ---------- */
+.copy-text { flex-shrink: 0; margin-left: 12rpx; font-size: 22rpx; color: #B0415F; padding: 6rpx 18rpx; border: 1rpx solid #E7CBD2; border-radius: 24rpx; }
+.contact-tip { display: block; font-size: 22rpx; color: #9C8F94; line-height: 1.6; padding-top: 16rpx; }
+.footer-note { text-align: center; font-size: 20rpx; color: #C3B6BA; padding: 32rpx 0 12rpx; }

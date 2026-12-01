@@ -1,0 +1,36 @@
+/* pages/login/login.wxss — 登录页私有样式（error-card/error-text/error-retry 基线见 app.wxss） */
+.login-page { display: flex; flex-direction: column; min-height: 100vh; padding-bottom: calc(32rpx + env(safe-area-inset-bottom)); }
+.login-hero { display: flex; flex-direction: column; align-items: center; padding: 96rpx 40rpx 48rpx; }
+.login-logo {
+  width: 132rpx;
+  height: 132rpx;
+  border-radius: 44rpx;
+  background: linear-gradient(150deg, #D9A6B4, #B0415F);
+  color: #FFFFFF;
+  font-size: 60rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-name { margin-top: 28rpx; font-size: 40rpx; font-weight: 600; color: #2E2A2B; }
+.login-slogan { margin-top: 16rpx; font-size: 24rpx; line-height: 1.7; color: #9C8F94; text-align: center; }
+.login-points { margin: 8rpx 24rpx 0; }
+.login-point { display: flex; flex-direction: row; align-items: flex-start; padding: 10rpx 0; }
+.login-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #D9A6B4;
+  margin: 16rpx 16rpx 0 0;
+  flex-shrink: 0;
+}
+.login-point-text { flex: 1; font-size: 26rpx; line-height: 1.7; color: #6E6367; }
+.login-actions { margin-top: auto; padding: 48rpx 24rpx 0; }
+.login-switch { margin-top: 20rpx; }
+.login-agreement { display: block; margin-top: 28rpx; text-align: center; font-size: 22rpx; color: #B3A7AB; }
+.login-link { color: #B0415F; }
+.error-card { display: block; margin: 0 24rpx; }
+.footer-note { text-align: center; padding: 24rpx 0 12rpx; }
+.footer-main { display: block; font-size: 22rpx; color: #B3A7AB; }
+.footer-sub { display: block; font-size: 20rpx; color: #C3B6BA; margin-top: 6rpx; }

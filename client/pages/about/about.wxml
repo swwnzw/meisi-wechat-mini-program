@@ -1,0 +1,99 @@
+<view class="page about-page">
+  <view class="about-hero">
+    <view class="about-logo">美</view>
+    <text class="about-name">{{appName}}</text>
+    <text class="about-version">v{{version}} · 私密记录工具</text>
+    <text class="about-slogan">把每一双丝袜的购买、穿着、清洗与损耗，沉淀成只属于你的私密档案。</text>
+  </view>
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">使用帮助</text>
+      <text class="section-desc">常见问题</text>
+    </view>
+    <view class="collapse-row" bindtap="toggleHelp">
+      <text class="collapse-title">常见问题（5 条）</text>
+      <view class="list-arrow {{showHelp ? 'arrow-open' : ''}}"></view>
+    </view>
+    <view wx:if="{{showHelp}}" class="collapse-body">
+      <view wx:for="{{helps}}" wx:key="q" class="help-item">
+        <text class="help-q">{{item.q}}</text>
+        <text class="help-a">{{item.a}}</text>
+      </view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="section-head">
+      <text class="section-title">关于美丝</text>
+      <text class="section-desc">私密记录工具</text>
+    </view>
+    <text class="about-p">美丝用于记录购买与价格，跟踪「全新 → 可穿 → 待洗 → 损耗 → 报废」的变化，支持按图片浏览档案，并在统计页查看状态分布、月度趋势与单件成本。</text>
+    <text class="about-p">不提供社交或公开主页功能；别人打开小程序时是空白的，看不到你的记录。</text>
+    <view class="kv-grid">
+      <view class="kv-cell">
+        <text class="kv-label">应用名称</text>
+        <text class="kv-value">美丝 · 丝袜记录</text>
+      </view>
+      <view class="kv-cell">
+        <text class="kv-label">当前版本</text>
+        <text class="kv-value">v{{version}}</text>
+      </view>
+      <view class="kv-cell">
+        <text class="kv-label">数据存放</text>
+        <text class="kv-value">你的微信中</text>
+      </view>
+      <view class="kv-cell">
+        <text class="kv-label">可见范围</text>
+        <text class="kv-value">仅你本人</text>
+      </view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="section-head">
+      <text class="section-title">数据与隐私</text>
+      <text class="section-desc">仅本人可见</text>
+    </view>
+    <view wx:for="{{dataPoints}}" wx:key="*this" class="point-row">
+      <view class="point-dot"></view>
+      <text class="point-text">{{item}}</text>
+    </view>
+  </view>
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">政策与协议</text>
+      <text class="section-desc">点开查看</text>
+    </view>
+    <view class="collapse-row" bindtap="togglePrivacy">
+      <text class="collapse-title">隐私政策</text>
+      <view class="list-arrow {{showPrivacy ? 'arrow-open' : ''}}"></view>
+    </view>
+    <view wx:if="{{showPrivacy}}" class="collapse-body">
+      <text wx:for="{{privacyParas}}" wx:key="*this" class="about-p">{{item}}</text>
+    </view>
+    <view class="collapse-row" bindtap="toggleTerms">
+      <text class="collapse-title">用户协议</text>
+      <view class="list-arrow {{showTerms ? 'arrow-open' : ''}}"></view>
+    </view>
+    <view wx:if="{{showTerms}}" class="collapse-body">
+      <text wx:for="{{termsParas}}" wx:key="*this" class="about-p">{{item}}</text>
+    </view>
+  </view>
+  <view class="card">
+    <view class="section-head">
+      <text class="section-title">反馈与支持</text>
+      <text class="section-desc">不收集任何数据</text>
+    </view>
+    <view class="entry" bindtap="copyDiagnostics">
+      <view class="entry-icon">i</view>
+      <view class="flex-1">
+        <text class="entry-title">复制反馈信息</text>
+        <text class="entry-desc">版本与时间，反馈问题时一起发给开发者</text>
+      </view>
+      <text class="copy-text">复制</text>
+    </view>
+    <text class="contact-tip">应用内没有分享或公开个人数据的功能。遇到问题可以先看上面的「使用帮助」；仍解决不了时，复制反馈信息发给开发者。</text>
+  </view>
+  <view class="footer-note">
+    <text>{{appName}} · v{{version}}</text>
+  </view>
+  <feedback />
+</view>

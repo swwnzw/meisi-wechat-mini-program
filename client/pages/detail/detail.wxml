@@ -1,0 +1,247 @@
+<view class="page detail-page">
+  <view wx:if="{{loading && !item && !error}}" class="detail-skeleton">
+    <view class="sk-card">
+      <view class="skeleton sk-line-lg"></view>
+      <view class="skeleton sk-line sk-line-sm"></view>
+      <view class="skeleton sk-block detail-sk-block"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line sk-line-sm"></view>
+    </view>
+    <view class="sk-card">
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="card error-card">
+    <text class="error-title">加载失败</text>
+    <text class="error-text">{{error}}</text>
+    <view class="btn btn-ghost btn-sm error-retry" bindtap="loadDetail">重新加载</view>
+  </view>
+  <block wx:if="{{item}}">
+    <view class="profile card">
+      <view class="profile-head">
+        <view class="flex-1">
+          <text class="profile-title">{{view.title}}</text>
+          <text class="profile-sub">{{view.subtitle}}</text>
+        </view>
+        <text
+          class="state-pill"
+          style="color:{{view.stateColor}};background:{{view.stateBg}}"
+        >{{view.stateLabel}}</text>
+      </view>
+      <view class="profile-price-row">
+        <text class="profile-price">{{view.priceText}}</text>
+        <text class="profile-created">建档 {{view.createdText}}</text>
+      </view>
+      <view class="profile-desc">{{view.stateDesc}}{{item.deleted ? ' · 已在回收站' : ''}}{{view.retiredText ? ' · 报废于 ' + view.retiredText : ''}}</view>
+      <view class="profile-actions">
+        <view wx:if="{{!item.deleted}}" class="btn btn-ghost btn-sm" bindtap="goEdit">编辑档案</view>
+        <view class="btn btn-plain btn-sm" bindtap="openMore">更多</view>
+      </view>
+      <view wx:if="{{images.length}}" class="image-grid">
+        <image
+          wx:for="{{images}}"
+          wx:for-item="img"
+          wx:key="*this"
+          class="image-cell"
+          src="{{img}}"
+          data-src="{{img}}"
+          mode="aspectFill"
+          lazy-load
+          bindtap="previewImage"
+        />
+      </view>
+      <view class="metric-row">
+        <view class="stat-cell">
+          <text class="stat-value">{{view.wearCount}}</text>
+          <text class="stat-label">穿着次数</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value">{{view.washCount}}</text>
+          <text class="stat-label">清洗次数</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value">{{view.damageCount}}</text>
+          <text class="stat-label">损耗次数</text>
+        </view>
+      </view>
+      <view class="kv-grid">
+        <view wx:for="{{view.fields}}" wx:for-item="row" wx:key="label" class="kv-cell">
+          <text class="kv-label">{{row.label}}</text>
+          <text class="kv-value">{{row.value}}</text>
+        </view>
+      </view>
+      <view wx:if="{{view.tags.length}}" class="tag-row">
+        <text wx:for="{{view.tags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</text>
+      </view>
+      <view wx:if="{{view.note}}" class="note-box">
+        <text class="note-label">备注</text>
+        <text class="note-text">{{view.note}}</text>
+      </view>
+    </view>
+    <view class="card action-card">
+      <view class="section-head">
+        <text class="section-title">生命周期</text>
+        <text class="section-desc">最后穿着：{{view.lastWornText}} · 最后清洗：{{view.lastWashedText}}</text>
+      </view>
+      <view class="lifecycle-hint">{{lifecycleHint}}</view>
+      <view wx:if="{{item.deleted}}" class="btn-row action-deleted">
+        <view class="btn btn-primary" bindtap="restoreItem">恢复档案</view>
+        <view class="btn btn-danger" bindtap="forceDelete">彻底删除</view>
+      </view>
+      <view wx:elif="{{!actions.length}}" class="action-empty">该档案已结束使用，暂无可用操作。</view>
+    </view>
+    <view class="card record-card">
+      <view class="section-head">
+        <view>
+          <text class="section-title">记录</text>
+          <text class="section-desc">共 {{eventTotal}} 条记录 · 损耗 {{damageTotal}} 次</text>
+        </view>
+      </view>
+      <view class="seg record-tabs">
+        <view class="seg-item {{recordTab === 'all' ? 'active' : ''}}" data-tab="all" bindtap="switchRecordTab">全部 {{eventTotal}}</view>
+        <view class="seg-item {{recordTab === 'damage' ? 'active' : ''}}" data-tab="damage" bindtap="switchRecordTab">损耗 {{damageTotal}}</view>
+      </view>
+      <view wx:if="{{recordError}}" class="inline-empty" bindtap="retryRecords">{{recordError}}</view>
+      <block wx:elif="{{recordTab === 'all'}}">
+        <view wx:if="{{!events.length}}" class="inline-empty">还没有记录。点上方「穿一件」或「洗好了」开始记录</view>
+        <view wx:else class="timeline">
+          <view wx:for="{{events}}" wx:for-item="ev" wx:key="id" class="timeline-item">
+            <view class="timeline-dot" style="background:{{ev.color}}"></view>
+            <view class="timeline-main">
+              <view class="timeline-head">
+                <text class="timeline-label" style="color:{{ev.color}}">{{ev.label}}</text>
+                <text class="timeline-time">{{ev.time}}</text>
+              </view>
+              <text class="timeline-text">{{ev.text}}</text>
+              <text wx:if="{{ev.remark}}" class="timeline-remark">备注：{{ev.remark}}</text>
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{eventHasMore}}" class="load-more" bindtap="loadMoreEvents">{{loadingMoreEvents ? '加载中…' : '加载更早的记录'}}</view>
+      </block>
+      <block wx:else>
+        <view wx:if="{{!damages.length}}" class="inline-empty">还没有损耗记录。点上方「登记损耗」补一条</view>
+        <view wx:else>
+          <view wx:for="{{damages}}" wx:for-item="row" wx:key="id" class="damage-row">
+            <view class="flex-1">
+              <text class="damage-title">{{row.title}}</text>
+              <text wx:if="{{row.remark}}" class="damage-remark">{{row.remark}}</text>
+            </view>
+            <text class="damage-time">{{row.time}}</text>
+          </view>
+        </view>
+        <view wx:if="{{damageHasMore}}" class="load-more" bindtap="loadMoreDamages">{{loadingMoreDamages ? '加载中…' : '加载更早的损耗'}}</view>
+      </block>
+    </view>
+    <view wx:if="{{showDamage}}" class="mask" bindtap="closeDamage">
+      <view class="dialog" catchtap="noop">
+        <text class="dialog-title">登记损耗</text>
+        <view class="field">
+          <text class="field-label">损耗类型</text>
+          <view class="field-control" data-field="types" bindtap="openDamageSheet">
+            <text class="flex-1 ellipsis">{{damageOptions.types[damageForm.typeIndex]}}</text>
+            <view class="field-picked"></view>
+            <view class="field-arrow"></view>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">损耗程度</text>
+          <view class="field-control" data-field="levels" bindtap="openDamageSheet">
+            <text class="flex-1 ellipsis">{{damageOptions.levels[damageForm.levelIndex]}}</text>
+            <view class="field-picked"></view>
+            <view class="field-arrow"></view>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">部位</text>
+          <view class="field-control" data-field="parts" bindtap="openDamageSheet">
+            <text class="flex-1 ellipsis">{{damageOptions.parts[damageForm.partIndex]}}</text>
+            <view class="field-picked"></view>
+            <view class="field-arrow"></view>
+          </view>
+        </view>
+        <view class="field">
+          <text class="field-label">备注（选填）</text>
+          <textarea
+            class="field-textarea dialog-textarea"
+            value="{{damageForm.remark}}"
+            placeholder="例如：脚尖钩丝，已影响穿着"
+            placeholder-class="dialog-placeholder"
+            maxlength="200"
+            bindinput="onDamageRemarkInput"
+          />
+        </view>
+        <view class="btn-row dialog-btns">
+          <view class="btn btn-plain" bindtap="closeDamage">取消</view>
+          <view class="btn btn-primary {{busy ? 'btn-disabled' : ''}}" bindtap="submitDamage">确认登记</view>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{showMore}}" class="mask" bindtap="closeMore">
+      <view class="dialog" catchtap="noop">
+        <text class="dialog-title">更多操作</text>
+        <view class="more-list">
+          <view wx:if="{{!item.deleted}}" class="entry" bindtap="goEdit">
+            <view class="flex-1">
+              <text class="entry-title">编辑档案</text>
+              <text class="entry-desc">修改品牌、价格、图片等信息</text>
+            </view>
+            <view class="list-arrow"></view>
+          </view>
+          <view class="entry" bindtap="copyInfo">
+            <view class="flex-1">
+              <text class="entry-title">复制档案信息</text>
+              <text class="entry-desc">复制成文字，可以粘贴到备忘录留个备份</text>
+            </view>
+            <view class="list-arrow"></view>
+          </view>
+          <view wx:if="{{item.batchId}}" class="entry" bindtap="goBatch">
+            <view class="flex-1">
+              <text class="entry-title">查看同次购买</text>
+              <text class="entry-desc">在衣橱里看同一次购买的其它档案</text>
+            </view>
+            <view class="list-arrow"></view>
+          </view>
+          <view wx:if="{{!item.deleted}}" class="entry entry-danger" bindtap="removeFromMore">
+            <view class="flex-1">
+              <text class="entry-title">删除档案</text>
+              <text class="entry-desc">移入回收站，可再恢复</text>
+            </view>
+            <view class="list-arrow"></view>
+          </view>
+          <view wx:else class="entry" bindtap="restoreFromMore">
+            <view class="flex-1">
+              <text class="entry-title">恢复档案</text>
+              <text class="entry-desc">从回收站恢复到衣橱</text>
+            </view>
+            <view class="list-arrow"></view>
+          </view>
+        </view>
+        <view class="btn btn-plain btn-block more-cancel" bindtap="closeMore">取消</view>
+      </view>
+    </view>
+  </block>
+  <view wx:if="{{item && !item.deleted && actions.length}}" class="bottom-bar detail-actions">
+    <view class="action-grid">
+      <view
+        wx:for="{{actions}}"
+        wx:for-item="action"
+        wx:key="key"
+        class="action-btn action-btn-{{action.theme}}"
+        data-key="{{action.key}}"
+        bindtap="onAction"
+      >{{action.label}}</view>
+    </view>
+  </view>
+  <option-sheet
+    visible="{{damageSheetVisible}}"
+    title="{{damageSheetTitle}}"
+    options="{{damageSheetOptions}}"
+    value="{{damageSheetValue}}"
+    bindselect="onDamageSelect"
+    bindclose="closeDamageSheet"
+  />
+  <feedback />
+</view>

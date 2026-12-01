@@ -1,0 +1,156 @@
+<view class="page index-page">
+  <view wx:if="{{loginError && !skeleton}}" class="warn-banner">
+    <view class="warn-main">
+      <text class="warn-title">暂时连不上</text>
+      <text class="warn-text">{{loginError}}</text>
+    </view>
+    <text class="warn-retry" bindtap="onRetry">重试</text>
+  </view>
+  <block wx:if="{{skeleton}}">
+    <view class="sk-card">
+      <view class="skeleton sk-line sk-line-lg"></view>
+      <view class="skeleton sk-line sk-line-sm"></view>
+    </view>
+    <view class="sk-card">
+      <view class="skeleton sk-line sk-line-sm"></view>
+      <view class="mine-grid">
+        <view wx:for="{{skeletonCells}}" wx:key="*this" class="mine-cell">
+          <view class="skeleton mine-sk-value"></view>
+          <view class="skeleton mine-sk-label"></view>
+        </view>
+      </view>
+    </view>
+    <view class="sk-card">
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line sk-line-sm"></view>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="hero">
+      <view class="hero-greeting">{{greeting}}{{nickname ? '，' + nickname : ''}}</view>
+      <view class="hero-date">{{dateText}}</view>
+      <view class="hero-meta">
+        <view class="hero-meta-cell">
+          <text class="hero-meta-value">{{overview.totalAmountText}}</text>
+          <text class="hero-meta-label">累计花费</text>
+        </view>
+        <view class="hero-meta-cell">
+          <text class="hero-meta-value">{{overview.monthAmountText}}</text>
+          <text class="hero-meta-label">本月花费</text>
+        </view>
+        <view class="hero-meta-cell">
+          <text class="hero-meta-value">{{overview.wears}}</text>
+          <text class="hero-meta-label">累计穿着</text>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{hasData}}" class="card mine-card">
+      <view class="section-head">
+        <view class="row">
+          <text class="section-title">我的丝袜</text>
+          <text class="section-desc">点数字看档案</text>
+        </view>
+        <text class="section-more" bindtap="goAllBills">查看全部</text>
+      </view>
+      <view class="mine-grid">
+        <view
+          wx:for="{{overviewCells}}"
+          wx:key="key"
+          class="mine-cell {{item.line ? 'mine-cell-line' : ''}}"
+          hover-class="mine-cell-hover"
+          data-key="{{item.key}}"
+          bindtap="onOverviewTap"
+        >
+          <text class="mine-value" style="color:{{item.color}}">{{item.count}}</text>
+          <text class="mine-label">{{item.label}}</text>
+        </view>
+      </view>
+      <view class="mine-foot" bindtap="goGallery">
+        <text class="mine-foot-title">图片档案</text>
+        <text class="mine-foot-desc">按图片浏览</text>
+        <view class="list-arrow"></view>
+      </view>
+    </view>
+    <view class="quick">
+      <view class="quick-tile quick-tile-primary" bindtap="goRecord">
+        <text class="quick-title">记一笔</text>
+        <text class="quick-desc">新增档案</text>
+      </view>
+      <view class="quick-tile" bindtap="onQuickWear">
+        <text class="quick-title">穿一件</text>
+        <text class="quick-desc">自动转待洗</text>
+      </view>
+      <view class="quick-tile" bindtap="onQuickWash">
+        <text class="quick-title">洗好了</text>
+        <text class="quick-desc">恢复可穿</text>
+      </view>
+    </view>
+    <view wx:if="{{hasData && !loading && totalAll === 0}}" class="card onboard">
+      <text class="onboard-title">从第一笔开始</text>
+      <text class="onboard-desc">记录品牌、价格、购买日期与图片，之后的穿着和清洗都会沉淀成一份档案。</text>
+      <view class="btn btn-primary onboard-btn" bindtap="goRecord">记一笔</view>
+    </view>
+    <block wx:for="{{todoGroups}}" wx:key="key">
+      <view class="card todo-card">
+        <view class="section-head">
+          <view class="row">
+            <view class="dot" style="background:{{item.color}}"></view>
+            <text class="section-title todo-title">{{item.label}}</text>
+            <text class="todo-count">{{item.count}}</text>
+          </view>
+          <text class="section-more" data-index="{{index}}" bindtap="onTodoMore">全部</text>
+        </view>
+        <view class="todo-list">
+          <view wx:for="{{item.items}}" wx:for-item="row" wx:key="id" class="todo-row">
+            <view class="flex-1" data-id="{{row.id}}" bindtap="goDetail">
+              <text class="todo-row-title">{{row.title}}</text>
+              <text class="todo-row-meta">{{row.meta}}</text>
+            </view>
+            <text
+              class="todo-action"
+              data-id="{{row.id}}"
+              data-action="{{item.key}}"
+              catchtap="onTodoAction"
+            >{{item.actionLabel}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view wx:if="{{hasData && totalAll > 0 && !todoCount}}" class="card card-tight todo-none">
+      <text class="tiny muted">没有待处理事项，所有档案状态良好</text>
+    </view>
+    <view wx:if="{{recent.length}}" class="card recent-card">
+      <view class="section-head">
+        <text class="section-title">最近添加</text>
+        <text class="section-more" bindtap="goAllBills">查看全部</text>
+      </view>
+      <view class="recent-list">
+        <view
+          wx:for="{{recent}}"
+          wx:key="id"
+          class="recent-row {{item.line ? 'recent-row-line' : ''}}"
+          hover-class="recent-row-hover"
+          data-id="{{item.id}}"
+          bindtap="goDetail"
+        >
+          <view class="recent-thumb-wrap">
+            <image wx:if="{{item.thumb}}" class="recent-thumb" src="{{item.thumb}}" mode="aspectFill" lazy-load />
+            <view wx:else class="recent-thumb recent-thumb-empty">
+              <view class="recent-thumb-line"></view>
+            </view>
+          </view>
+          <view class="flex-1 recent-main">
+            <text class="recent-title ellipsis">{{item.title}}</text>
+            <view class="recent-meta">
+              <text class="state-pill recent-state" style="color:{{item.stateColor}};background:{{item.stateBg}}">{{item.stateLabel}}</text>
+              <text class="recent-date">{{item.dateText}}</text>
+            </view>
+          </view>
+          <text class="money recent-price">{{item.priceText}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+  <feedback />
+</view>

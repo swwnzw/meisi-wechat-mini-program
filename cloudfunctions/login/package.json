@@ -1,0 +1,1 @@
+{"name":"login","version":"1.0.0","description":"登录云函数：按 openid upsert users 并返回用户信息","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"~2.6.3"}}

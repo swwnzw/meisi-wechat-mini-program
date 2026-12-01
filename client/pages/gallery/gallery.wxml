@@ -1,0 +1,104 @@
+<view class="page gallery-page">
+  <view class="gallery-head">
+    <view class="flex-1">
+      <text class="gallery-count">{{urls.length}} 张图片</text>
+      <text class="gallery-sub">来自 {{total}} 件档案 · 点图预览，点卡片看详情</text>
+    </view>
+    <text class="gallery-link" bindtap="goBills">去衣橱</text>
+  </view>
+  <view class="chips chips-wrap filter-chips">
+    <view
+      wx:for="{{stateFilters}}"
+      wx:key="key"
+      class="chip {{stateKey === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onStateTap"
+    >{{item.label}}</view>
+  </view>
+  <view wx:if="{{error}}" class="card error-card">
+    <text class="error-text">{{error}}</text>
+    <view class="btn btn-ghost btn-sm error-retry" bindtap="reload">重新加载</view>
+  </view>
+  <view wx:if="{{loading && !loaded}}" class="waterfall">
+    <view class="waterfall-col">
+      <view wx:for="{{skeletonHeights}}" wx:key="*this" class="photo-card">
+        <view class="skeleton photo-skeleton" style="height:{{item}}rpx"></view>
+        <view class="photo-body">
+          <view class="skeleton sk-line"></view>
+          <view class="skeleton sk-line-sm"></view>
+        </view>
+      </view>
+    </view>
+    <view class="waterfall-col">
+      <view wx:for="{{skeletonHeights}}" wx:key="*this" class="photo-card">
+        <view class="skeleton photo-skeleton" style="height:{{item + 80}}rpx"></view>
+        <view class="photo-body">
+          <view class="skeleton sk-line"></view>
+          <view class="skeleton sk-line-sm"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{loaded && !loading && !urls.length && !error}}" class="card empty">
+    <view class="empty-ring"></view>
+    <text class="empty-title">{{emptyTitle}}</text>
+    <text class="empty-desc">{{emptyDesc}}</text>
+    <view class="btn btn-primary empty-btn" bindtap="goRecord">去记一笔</view>
+  </view>
+  <view wx:if="{{urls.length}}" class="waterfall">
+    <view class="waterfall-col">
+      <view wx:for="{{left}}" wx:key="key" class="photo-card">
+        <image
+          wx:if="{{!item.broken}}"
+          class="photo"
+          src="{{item.src}}"
+          mode="aspectFill"
+          lazy-load
+          style="height:{{item.imageHeight}}rpx"
+          data-src="{{item.src}}"
+          data-col="left"
+          data-index="{{index}}"
+          bindtap="preview"
+          binderror="onImageError"
+        />
+        <view wx:else class="photo photo-broken" style="height:{{item.imageHeight}}rpx">图片没能显示</view>
+        <view class="photo-body" data-id="{{item.id}}" bindtap="goDetail">
+          <text class="photo-title ellipsis">{{item.title}}</text>
+          <view class="photo-foot">
+            <text class="photo-state" style="color:{{item.stateColor}};background:{{item.stateBg}}">{{item.stateLabel}}</text>
+            <text class="photo-date">{{item.dateText}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="waterfall-col waterfall-col-right">
+      <view wx:for="{{right}}" wx:key="key" class="photo-card">
+        <image
+          wx:if="{{!item.broken}}"
+          class="photo"
+          src="{{item.src}}"
+          mode="aspectFill"
+          lazy-load
+          style="height:{{item.imageHeight}}rpx"
+          data-src="{{item.src}}"
+          data-col="right"
+          data-index="{{index}}"
+          bindtap="preview"
+          binderror="onImageError"
+        />
+        <view wx:else class="photo photo-broken" style="height:{{item.imageHeight}}rpx">图片没能显示</view>
+        <view class="photo-body" data-id="{{item.id}}" bindtap="goDetail">
+          <text class="photo-title ellipsis">{{item.title}}</text>
+          <view class="photo-foot">
+            <text class="photo-state" style="color:{{item.stateColor}};background:{{item.stateBg}}">{{item.stateLabel}}</text>
+            <text class="photo-date">{{item.dateText}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{loading && loaded}}" class="loading-text">加载中…</view>
+  <view wx:if="{{!loading && !hasMore && urls.length}}" class="load-more">没有更多图片了</view>
+  <view wx:if="{{!loading && hasMore && urls.length}}" class="load-more">上拉加载更多</view>
+  <feedback />
+</view>

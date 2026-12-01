@@ -1,0 +1,26 @@
+<view wx:if="{{visible}}" class="opt-mask" bindtap="onClose" catchtouchmove="noop">
+  <view class="opt-sheet" catchtap="noop">
+    <view class="opt-head">
+      <text class="opt-title">{{title}}</text>
+    </view>
+    <scroll-view class="opt-body" scroll-y>
+      <view wx:if="{{!rows.length}}" class="opt-empty">暂无可选项</view>
+      <view
+        wx:for="{{rows}}"
+        wx:key="key"
+        class="opt-row {{item.key === value ? 'on' : ''}}"
+        data-index="{{item.key}}"
+        bindtap="onSelect"
+      >
+        <view class="opt-main">
+          <text class="opt-label">{{item.label}}</text>
+          <text wx:if="{{item.hint}}" class="opt-hint">{{item.hint}}</text>
+        </view>
+        <view class="opt-radio {{item.key === value ? 'on' : ''}}">
+          <view wx:if="{{item.key === value}}" class="opt-check"></view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="opt-cancel" bindtap="onClose">取消</view>
+  </view>
+</view>

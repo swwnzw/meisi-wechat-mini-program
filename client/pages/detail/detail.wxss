@@ -1,0 +1,99 @@
+/* pages/detail/detail.wxss — 详情页私有样式（mask/dialog/btn/card 等见 app.wxss） */
+.detail-page { padding-bottom: calc(260rpx + env(safe-area-inset-bottom)); }
+.detail-skeleton { padding-top: 4rpx; }
+.detail-sk-block { height: 300rpx; }
+
+/* ---------- 档案卡 ---------- */
+.profile-head { display: flex; flex-direction: row; align-items: flex-start; }
+.profile-title { display: block; font-size: 38rpx; font-weight: 600; color: #2E2A2B; line-height: 1.4; }
+.profile-sub { display: block; font-size: 24rpx; color: #9C8F94; margin-top: 6rpx; }
+.profile-price-row { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin-top: 20rpx; }
+.profile-price { font-size: 44rpx; font-weight: 600; color: #B0415F; font-variant-numeric: tabular-nums; }
+.profile-created { font-size: 22rpx; color: #B3A7AB; }
+.profile-desc { font-size: 24rpx; color: #6E6367; margin-top: 8rpx; padding-bottom: 20rpx; border-bottom: 1rpx solid #F4E9EB; }
+.profile-actions { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
+.profile-actions .btn { margin-right: 16rpx; }
+.profile-actions .btn:last-child { margin-right: 0; }
+
+/* ---------- 图片九宫格：卡片内容区 644rpx = 3×204 + 2×16 ---------- */
+.image-grid { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 20rpx; }
+.image-cell { width: 204rpx; height: 204rpx; border-radius: 16rpx; margin: 0 16rpx 16rpx 0; background: #F6F1F2; }
+.image-cell:nth-child(3n) { margin-right: 0; }
+.metric-row { display: flex; flex-direction: row; padding: 18rpx 0; margin-top: 4rpx; border-bottom: 1rpx solid #F4E9EB; }
+
+/* ---------- 备注 ---------- */
+.note-box { margin-top: 16rpx; background: #FBF7F6; border-radius: 16rpx; padding: 20rpx; }
+.note-label { display: block; font-size: 22rpx; color: #9C8F94; margin-bottom: 6rpx; }
+.note-text { display: block; font-size: 26rpx; color: #2E2A2B; line-height: 1.7; word-break: break-all; }
+
+/* ---------- 生命周期 / 操作 ---------- */
+.lifecycle-hint {
+  font-size: 24rpx;
+  color: #6E6367;
+  line-height: 1.7;
+  background: #FBF7F6;
+  border-radius: 16rpx;
+  padding: 18rpx 20rpx;
+  margin-bottom: 20rpx;
+}
+.action-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
+.action-btn {
+  width: calc((100% - 16rpx) / 2);
+  height: 84rpx;
+  line-height: 82rpx;
+  text-align: center;
+  border-radius: 42rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  margin: 0 16rpx 16rpx 0;
+}
+.action-btn:nth-child(2n) { margin-right: 0; }
+.action-btn-primary { background: #B0415F; color: #FFFFFF; }
+.action-btn-ghost { background: #FFFFFF; border: 1rpx solid #E7CBD2; color: #B0415F; }
+.action-btn-danger { background: #FFFFFF; border: 1rpx solid #EBCBC7; color: #B3453B; }
+.action-empty { font-size: 24rpx; color: #9C8F94; line-height: 1.6; padding: 8rpx 0 12rpx; }
+.btn-row.action-deleted { margin-top: 4rpx; }
+
+/* ---------- 记录卡 ---------- */
+.record-tabs { margin-bottom: 16rpx; }
+.inline-empty { padding: 32rpx 0 20rpx; line-height: 1.6; }
+.timeline { padding-top: 4rpx; }
+.timeline-item { display: flex; flex-direction: row; padding: 16rpx 0; }
+.timeline-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  margin: 12rpx 18rpx 0 4rpx;
+  flex-shrink: 0;
+}
+.timeline-main { flex: 1; min-width: 0; padding-bottom: 14rpx; border-bottom: 1rpx solid #F4E9EB; }
+.timeline-item:last-child .timeline-main { border-bottom: none; }
+.timeline-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.timeline-label { font-size: 26rpx; font-weight: 600; }
+.timeline-time { font-size: 22rpx; color: #B3A7AB; }
+.timeline-text { display: block; font-size: 26rpx; color: #2E2A2B; margin-top: 4rpx; }
+.timeline-remark { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 4rpx; line-height: 1.6; }
+.damage-row { display: flex; flex-direction: row; align-items: flex-start; padding: 18rpx 0; border-bottom: 1rpx solid #F4E9EB; }
+.damage-row:last-child { border-bottom: none; }
+.damage-title { display: block; font-size: 26rpx; color: #2E2A2B; }
+.damage-remark { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 4rpx; line-height: 1.6; }
+.damage-time { flex-shrink: 0; margin-left: 16rpx; font-size: 22rpx; color: #B3A7AB; }
+
+/* ---------- 错误态（error-card/error-title/error-retry 见 app.wxss） ---------- */
+.error-text { color: #6E6367; }
+
+/* ---------- 损耗弹窗 / 更多操作 ---------- */
+.dialog-textarea { min-height: 120rpx; }
+.more-list { margin-top: 4rpx; }
+.entry-danger .entry-title { color: #B3453B; }
+.more-cancel { margin-top: 24rpx; }
+
+.detail-actions { padding: 12rpx 24rpx; }
+.detail-actions .action-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
+.detail-actions .action-btn { flex: 1; min-width: 180rpx; height: 84rpx; line-height: 82rpx; text-align: center; border-radius: 42rpx; font-size: 28rpx; font-weight: 500; margin: 6rpx 10rpx 6rpx 0; }
+.detail-actions .action-btn:last-child { margin-right: 0; }
+.action-btn-primary { background: #B0415F; color: #FFFFFF; }
+.action-btn-ghost { background: #FFFFFF; border: 1rpx solid #E7CBD2; color: #B0415F; }
+.action-btn-danger { background: #FFFFFF; border: 1rpx solid #EBCBC7; color: #B3453B; }
+
+

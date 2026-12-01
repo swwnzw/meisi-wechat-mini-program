@@ -1,0 +1,40 @@
+/* components/option-sheet/option-sheet.wxss — 自包含样式（组件样式隔离，不依赖 app.wxss） */
+.opt-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1000;
+  background: rgba(46, 42, 43, 0.45);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.opt-sheet { background: #FFFFFF; border-radius: 28rpx 28rpx 0 0; padding-bottom: calc(12rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; max-height: 74vh; }
+.opt-head { padding: 30rpx 32rpx 10rpx; }
+.opt-title { display: block; font-size: 30rpx; font-weight: 600; color: #2E2A2B; text-align: center; }
+.opt-body { max-height: 56vh; padding: 0 32rpx; }
+.opt-empty { padding: 48rpx 0; text-align: center; font-size: 26rpx; color: #9C8F94; }
+.opt-row { display: flex; flex-direction: row; align-items: center; min-height: 88rpx; padding: 12rpx 0; border-bottom: 1rpx solid #F7EFF0; }
+.opt-row:last-child { border-bottom: none; }
+.opt-main { flex: 1; min-width: 0; }
+.opt-label { display: block; font-size: 28rpx; color: #2E2A2B; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.opt-hint { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
+.opt-row.on .opt-label { color: #B0415F; font-weight: 500; }
+.opt-radio {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 2rpx solid #E3D3D8;
+  margin-left: 20rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.opt-radio.on { background: #B0415F; border-color: #B0415F; }
+.opt-check { width: 10rpx; height: 18rpx; border-right: 3rpx solid #FFFFFF; border-bottom: 3rpx solid #FFFFFF; transform: rotate(45deg); margin-top: -4rpx; }
+.opt-cancel { height: 88rpx; line-height: 88rpx; margin: 8rpx 32rpx 0; border-top: 1rpx solid #F4E9EB; text-align: center; font-size: 30rpx; color: #6E6367; }
+.opt-cancel:active { color: #B0415F; }
+.opt-row:active { background: #FDF8F8; }

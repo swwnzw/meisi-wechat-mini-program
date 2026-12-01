@@ -1,0 +1,129 @@
+/* pages/index/index.wxss — 首页私有样式（公共 card/section/entry/skeleton 见 app.wxss） */
+/* ---------- 云端错误提示 ---------- */
+.warn-banner { display: flex; flex-direction: row; align-items: center; background: #FDF1F2; border: 1rpx solid #EFD3D9; border-radius: 20rpx; padding: 20rpx 24rpx; margin-bottom: 20rpx; }
+.warn-main { flex: 1; min-width: 0; }
+.warn-title {
+  display: block;
+  font-size: 26rpx;
+  color: #B3453B;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
+.warn-text { display: block; font-size: 22rpx; color: #9C6A66; line-height: 1.5; }
+.warn-retry {
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  font-size: 24rpx;
+  color: #B0415F;
+  padding: 10rpx 20rpx;
+  border: 1rpx solid #E7CBD2;
+  border-radius: 32rpx;
+  background: #FFFFFF;
+}
+
+/* ---------- 问候 ---------- */
+.hero { background: linear-gradient(160deg, #FFFBFB 0%, #FCEFF2 100%); border: 1rpx solid #F4E3E7; border-radius: 24rpx; padding: 26rpx 24rpx 20rpx; margin-bottom: 20rpx; }
+.hero-greeting { font-size: 38rpx; font-weight: 600; color: #2E2A2B; letter-spacing: 1rpx; }
+.hero-date { font-size: 24rpx; color: #9C8F94; margin-top: 4rpx; }
+.hero-meta { display: flex; flex-direction: row; margin-top: 18rpx; padding-top: 16rpx; border-top: 1rpx solid #F2DFE3; }
+.hero-meta-cell { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.hero-meta-value { font-size: 28rpx; font-weight: 600; color: #2E2A2B; font-variant-numeric: tabular-nums; }
+.hero-meta-label { font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
+
+/* ---------- 我的丝袜总览 ---------- */
+.mine-card { padding: 24rpx 12rpx 8rpx; }
+.mine-card .section-head { padding: 0 12rpx; }
+.mine-grid { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 4rpx; }
+.mine-cell {
+  width: 33.333%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16rpx 6rpx;
+  border-radius: 16rpx;
+}
+.mine-cell-line { border-bottom: 1rpx solid #F7EFF0; }
+.mine-cell-hover, .recent-row-hover { background: #FDF8F8; }
+.mine-value { font-size: 40rpx; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mine-label { font-size: 22rpx; color: #9C8F94; margin-top: 4rpx; }
+.mine-sk-value { width: 64rpx; height: 36rpx; margin-bottom: 12rpx; }
+.mine-sk-label { width: 52rpx; height: 20rpx; }
+
+/* ---------- 快捷操作 ---------- */
+.quick { display: flex; flex-direction: row; margin-bottom: 20rpx; }
+.quick-tile {
+  flex: 1;
+  background: #FFFFFF;
+  border: 1rpx solid #F4E9EB;
+  border-radius: 24rpx;
+  padding: 20rpx;
+  margin-right: 16rpx;
+  display: flex;
+  flex-direction: column;
+}
+.quick-tile:last-child { margin-right: 0; }
+.quick-tile-primary { background: #B0415F; border-color: #B0415F; }
+.quick-title { font-size: 28rpx; font-weight: 600; color: #2E2A2B; }
+.quick-tile-primary .quick-title { color: #FFFFFF; }
+.quick-desc { font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
+.quick-tile-primary .quick-desc { color: #F0D6DD; }
+
+/* ---------- 空态引导 ---------- */
+.onboard { display: flex; flex-direction: column; align-items: flex-start; }
+.onboard-title { font-size: 32rpx; font-weight: 600; color: #2E2A2B; }
+.onboard-desc { font-size: 24rpx; color: #6E6367; line-height: 1.6; margin: 10rpx 0 24rpx; }
+.onboard-btn { align-self: stretch; }
+
+/* ---------- 待办 ---------- */
+.todo-card { padding: 24rpx 24rpx 8rpx; }
+.todo-title { margin-left: 10rpx; }
+.todo-count {
+  margin-left: 10rpx;
+  min-width: 36rpx;
+  height: 36rpx;
+  line-height: 36rpx;
+  padding: 0 10rpx;
+  border-radius: 18rpx;
+  background: #F6EFF1;
+  color: #9C5E6E;
+  font-size: 20rpx;
+  text-align: center;
+}
+.todo-list { padding-bottom: 6rpx; }
+.todo-row { display: flex; flex-direction: row; align-items: center; padding: 18rpx 0; border-top: 1rpx solid #F7EFF0; }
+.todo-row-title { display: block; font-size: 28rpx; color: #2E2A2B; }
+.todo-row-meta { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
+.todo-action {
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  font-size: 24rpx;
+  color: #B0415F;
+  padding: 10rpx 20rpx;
+  background: #FBF1F3;
+  border-radius: 28rpx;
+}
+.todo-none { text-align: center; }
+
+/* ---------- 最近添加 ---------- */
+.recent-card { padding: 24rpx 20rpx 8rpx; }
+.recent-card .section-head { padding: 0 4rpx; }
+.recent-list { margin-top: 2rpx; }
+.recent-row { display: flex; flex-direction: row; align-items: center; padding: 16rpx 4rpx; }
+.recent-row-line { border-top: 1rpx solid #F7EFF0; }
+.recent-thumb-wrap { position: relative; width: 96rpx; height: 96rpx; margin-right: 18rpx; flex-shrink: 0; }
+.recent-thumb { width: 96rpx; height: 96rpx; border-radius: 16rpx; background: #F6F1F2; overflow: hidden; }
+.recent-thumb-line { width: 36rpx; height: 2rpx; background: #E3CDD3; }
+.recent-main { display: flex; flex-direction: column; min-width: 0; }
+.recent-title { font-size: 28rpx; color: #2E2A2B; }
+.recent-meta { display: flex; flex-direction: row; align-items: center; margin-top: 6rpx; }
+.recent-state { height: 34rpx; padding: 0 12rpx; font-size: 20rpx; }
+.recent-date { font-size: 22rpx; color: #B3A7AB; margin-left: 10rpx; }
+.recent-price { flex-shrink: 0; margin-left: 16rpx; font-size: 28rpx; }
+
+/* ---------- 图片档案入口 ---------- */
+.gallery-entry { display: flex; flex-direction: row; align-items: center; }
+.gallery-title { display: block; font-size: 28rpx; font-weight: 600; color: #2E2A2B; }
+.gallery-desc { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
+.mine-foot { display: flex; flex-direction: row; align-items: center; min-height: 72rpx; margin-top: 8rpx; padding-top: 12rpx; border-top: 1rpx solid #F7EFF0; }
+.mine-foot-title { font-size: 26rpx; color: #2E2A2B; }
+.mine-foot-desc { flex: 1; margin-left: 12rpx; font-size: 22rpx; color: #B3A7AB; }

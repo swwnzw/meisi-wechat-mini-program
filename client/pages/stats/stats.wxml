@@ -1,0 +1,233 @@
+<view class="page stats-page">
+  <view class="stats-tabs">
+    <view class="seg">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="key"
+        class="seg-item {{tab === item.key ? 'active' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onTabTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="card error-card">
+    <text class="error-text">{{error}}</text>
+    <view class="btn btn-ghost btn-sm error-retry" bindtap="retry">重新加载</view>
+  </view>
+  <view wx:if="{{partialError && !error}}" class="hint-bar">
+    <text class="hint-text">{{partialError}}</text>
+    <text class="hint-retry" bindtap="retry">重试</text>
+  </view>
+  <block wx:if="{{loading && !hasData && !error}}">
+    <view class="sk-card">
+      <view class="skeleton sk-line sk-line-sm"></view>
+      <view class="skeleton sk-line-lg"></view>
+    </view>
+    <view class="sk-card">
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+    </view>
+    <view class="sk-card">
+      <view class="skeleton sk-block"></view>
+    </view>
+  </block>
+  <block wx:if="{{tab === 'overview' && hasData}}">
+    <view class="card overview-card">
+      <view class="section-head">
+        <text class="section-title">总览</text>
+        <text class="section-desc">累计花费含已报废，与首页一致</text>
+      </view>
+      <view class="overview-row">
+        <view class="stat-cell">
+          <text class="stat-value overview-value">{{overview.total}}</text>
+          <text class="stat-label">在用档案</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value overview-value">{{overview.totalAmountText}}</text>
+          <text class="stat-label">累计花费</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value overview-value">{{overview.monthAmountText}}</text>
+          <text class="stat-label">本月花费</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value overview-value">{{overview.wears}}</text>
+          <text class="stat-label">累计穿着</text>
+        </view>
+      </view>
+      <text wx:if="{{overviewExtra}}" class="overview-extra">{{overviewExtra}}</text>
+      <view class="divider"></view>
+      <view class="overview-links">
+        <text class="overview-link" data-key="trend" bindtap="onTabTap">看月度趋势</text>
+        <text class="overview-link" data-key="cost" bindtap="onTabTap">看单件成本</text>
+        <text class="overview-link" data-key="dim" bindtap="onTabTap">看分类统计</text>
+      </view>
+    </view>
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">状态分布</text>
+        <text class="section-desc">共 {{stateTotal}} 件 · 不含回收站</text>
+      </view>
+      <block wx:if="{{stateTotal > 0}}">
+        <view class="stack-bar">
+          <view
+            wx:for="{{stateSegments}}"
+            wx:key="key"
+            class="stack-seg"
+            style="flex:{{item.count}};background:{{item.color}}"
+          ></view>
+        </view>
+        <view class="legend">
+          <view wx:for="{{states}}" wx:key="key" class="legend-cell">
+            <view class="dot" style="background:{{item.color}}"></view>
+            <text class="legend-label">{{item.label}}</text>
+            <text class="legend-count">{{item.count}}</text>
+            <text class="legend-pct">{{item.pct}}%</text>
+          </view>
+        </view>
+      </block>
+      <view wx:else class="empty">
+        <view class="empty-ring"></view>
+        <text class="empty-title">还没有档案</text>
+        <text class="empty-desc">记一笔之后，这里会显示全新 / 可穿 / 待洗 / 损耗 / 报废的比例</text>
+        <view class="btn btn-primary empty-btn" bindtap="goRecord">去记一笔</view>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{tab === 'trend' && hasData}}">
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">近 12 个月购买</text>
+        <text class="section-desc">按购买日期归到月份</text>
+      </view>
+      <block wx:if="{{trend.length}}">
+        <view class="chart">
+          <view
+            wx:for="{{trend}}"
+            wx:key="month"
+            class="chart-col"
+            data-index="{{index}}"
+            bindtap="onBarTap"
+          >
+            <view class="chart-bar-wrap">
+              <view class="chart-bar {{item.zero ? 'chart-bar-zero' : ''}}" style="height:{{item.h}}rpx"></view>
+            </view>
+            <text class="chart-label">{{item.label}}</text>
+          </view>
+        </view>
+        <view class="chart-foot">每根柱子是当月花费 · 最高 {{trendMaxText}}</view>
+        <view wx:if="{{trendAllZero}}" class="chart-note">近 12 个月还没有购买记录，记一笔后这里就会显示</view>
+      </block>
+      <view wx:else class="empty">
+        <view class="empty-ring"></view>
+        <text class="empty-title">还没有趋势数据</text>
+        <text class="empty-desc">按购买日期统计近 12 个月，记一笔即可看到</text>
+        <view class="btn btn-primary empty-btn" bindtap="goRecord">去记一笔</view>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{tab === 'cost' && hasData}}">
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">单件成本</text>
+        <text class="section-desc">总花费 ÷ 穿着次数</text>
+      </view>
+      <view class="cost-summary">
+        <view class="cost-block">
+          <text class="cost-value">{{cost.avgCostText}}</text>
+          <text class="cost-label">平均单次成本</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{cost.totalWears}}</text>
+          <text class="cost-label">累计穿着</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{cost.neverWorn}}</text>
+          <text class="cost-label">从未穿过</text>
+        </view>
+      </view>
+      <text class="cost-sub-title">成本最高 TOP5</text>
+      <view
+        wx:for="{{cost.highest}}"
+        wx:key="id"
+        class="cost-row"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+      >
+        <view class="flex-1">
+          <text class="cost-row-title ellipsis">{{item.title}}</text>
+          <text class="cost-row-meta">{{item.priceText}} · 穿过 {{item.wearCount}} 次</text>
+        </view>
+        <text class="cost-row-value">{{item.costText}}</text>
+        <view class="list-arrow"></view>
+      </view>
+      <view wx:if="{{!cost.highest.length}}" class="inline-empty">还没有穿着记录，在档案详情里点「穿一件」后就能算单次成本</view>
+      <text class="cost-sub-title">成本最低 TOP5</text>
+      <view
+        wx:for="{{cost.lowest}}"
+        wx:key="id"
+        class="cost-row"
+        data-id="{{item.id}}"
+        bindtap="goDetail"
+      >
+        <view class="flex-1">
+          <text class="cost-row-title ellipsis">{{item.title}}</text>
+          <text class="cost-row-meta">{{item.priceText}} · 穿过 {{item.wearCount}} 次</text>
+        </view>
+        <text class="cost-row-value">{{item.costText}}</text>
+        <view class="list-arrow"></view>
+      </view>
+      <view wx:if="{{!cost.lowest.length}}" class="inline-empty">还没有可比较的数据</view>
+      <view wx:if="{{cost.highest.length || cost.lowest.length}}" class="cost-tip">
+        <text class="tiny muted">点条目可查看档案详情</text>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{tab === 'dim' && hasData}}">
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">分类统计</text>
+        <text class="section-desc">在用档案 · 按数量倒序</text>
+      </view>
+      <view class="chips chips-wrap">
+        <view
+          wx:for="{{dimensions}}"
+          wx:key="key"
+          class="chip {{dimKey === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onDimTap"
+        >{{item.label}}</view>
+      </view>
+      <view class="seg period-seg">
+        <view
+          wx:for="{{periods}}"
+          wx:key="key"
+          class="seg-item {{periodKey === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onPeriodTap"
+        >{{item.label}}</view>
+      </view>
+      <view wx:if="{{dimLoading}}" class="loading-text">加载中…</view>
+      <block wx:elif="{{dimensionList.length}}">
+        <view wx:for="{{dimensionList}}" wx:key="key" class="dim-row">
+          <view class="dim-head">
+            <text class="dim-value ellipsis">{{item.label}}</text>
+            <text class="dim-count">{{item.count}} 件 · {{item.amountText}}</text>
+          </view>
+          <view class="dim-track">
+            <view class="dim-fill" style="width:{{item.pct}}%"></view>
+          </view>
+        </view>
+      </block>
+      <view wx:elif="{{dimError}}" class="inline-empty">
+        {{dimError}}
+        <text class="dim-retry" bindtap="retryDimension">重试</text>
+      </view>
+      <view wx:else class="inline-empty">这个分类还没有数据，换个分类或时间范围试试</view>
+    </view>
+  </block>
+  <view wx:if="{{refreshing}}" class="refreshing-text">加载中…</view>
+  <feedback />
+</view>
+

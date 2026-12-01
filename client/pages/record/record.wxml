@@ -1,0 +1,225 @@
+<view class="page record-page">
+  <block wx:if="{{pageLoading}}">
+    <view class="sk-card">
+      <view class="skeleton sk-line-lg"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-block"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line sk-line-sm"></view>
+    </view>
+  </block>
+  <view wx:elif="{{loadError}}" class="card error-card">
+    <text class="error-title">档案加载失败</text>
+    <text class="error-text">{{loadError}}</text>
+    <view class="btn-row error-actions">
+      <view class="btn btn-plain" bindtap="goBack">返回</view>
+      <view class="btn btn-primary" bindtap="retryLoad">重新加载</view>
+    </view>
+  </view>
+  <block wx:else>
+    <view wx:if="{{dictError}}" class="hint-bar" bindtap="retryDict">
+      <text class="hint-text">选项没加载出来，已先用默认选项。点这里重试</text>
+    </view>
+    <view wx:if="{{dictLoading && !dictReady}}" class="sk-card">
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line sk-line-sm"></view>
+      <view class="skeleton sk-line"></view>
+    </view>
+    <block wx:else>
+      <view wx:for="{{groups}}" wx:key="key" class="card">
+        <view class="section-head">
+          <view>
+            <text class="section-title">{{item.title}}</text>
+            <text class="section-desc">{{item.desc}}</text>
+          </view>
+        </view>
+        <block wx:for="{{item.fields}}" wx:for-item="field" wx:key="key">
+          <view class="field">
+            <view class="field-label">
+              <text>{{field.label}}</text>
+              <text wx:if="{{field.required}}" class="field-required">*</text>
+            </view>
+            <view
+              class="field-control {{field.value ? '' : 'placeholder'}}"
+              data-key="{{field.key}}"
+              bindtap="openFieldSheet"
+            >
+              <text class="flex-1 ellipsis">{{field.value || field.placeholder}}</text>
+              <view wx:if="{{field.value}}" class="field-picked"></view>
+              <view class="field-arrow"></view>
+            </view>
+          </view>
+        </block>
+        <view wx:if="{{item.key === 'basic' && dictReady}}" class="brand-add" bindtap="addBrand">
+          <text>没有想要的品牌？新增品牌</text>
+        </view>
+        <block wx:if="{{item.key === 'buy'}}">
+          <view class="form-row">
+            <view class="form-col {{mode === 'edit' ? 'form-col-full' : ''}}">
+              <view class="field-label">
+                <text>价格</text>
+                <text class="field-required">*</text>
+              </view>
+              <view class="field-control">
+                <text class="currency">¥</text>
+                <input
+                  class="field-input"
+                  type="digit"
+                  placeholder="0.00"
+                  placeholder-class="input-placeholder"
+                  value="{{form.price}}"
+                  data-field="price"
+                  bindinput="onInput"
+                />
+              </view>
+            </view>
+            <view wx:if="{{mode !== 'edit'}}" class="form-col">
+              <view class="field-label"><text>数量</text></view>
+              <view class="field-control">
+                <input
+                  class="field-input"
+                  type="number"
+                  placeholder="1"
+                  placeholder-class="input-placeholder"
+                  value="{{form.quantity}}"
+                  data-field="quantity"
+                  bindinput="onInput"
+                />
+                <text class="field-unit">件</text>
+              </view>
+            </view>
+          </view>
+          <view class="form-row">
+            <view class="form-col">
+              <view class="field-label"><text>购买日期</text></view>
+              <picker mode="date" value="{{form.purchaseDate}}" end="{{today}}" bindchange="onDateChange">
+                <view class="field-control {{form.purchaseDate ? '' : 'placeholder'}}">
+                  <text class="flex-1 ellipsis">{{form.purchaseDate || '请选择日期'}}</text>
+                  <view class="field-arrow"></view>
+                </view>
+              </picker>
+            </view>
+            <view class="form-col">
+              <view class="field-label"><text>D 数</text></view>
+              <view class="field-control">
+                <input
+                  class="field-input"
+                  type="number"
+                  placeholder="如 20"
+                  placeholder-class="input-placeholder"
+                  value="{{form.denier}}"
+                  data-field="denier"
+                  bindinput="onInput"
+                />
+                <text class="field-unit">D</text>
+              </view>
+            </view>
+          </view>
+        </block>
+      </view>
+      <view class="card">
+        <view class="collapse-head" bindtap="toggleMore">
+          <view class="flex-1">
+            <text class="section-title">更多信息</text>
+            <text class="section-desc">标签 / 备注（选填）</text>
+          </view>
+          <view class="collapse-arrow {{moreOpen ? 'open' : ''}}"></view>
+        </view>
+        <view wx:if="{{moreOpen}}" class="collapse-body">
+          <view class="field">
+            <view class="field-label"><text>标签</text></view>
+            <view class="field-control">
+              <input
+                class="field-input"
+                placeholder="用逗号分隔，如：通勤, 易钩丝（最多 12 个）"
+                placeholder-class="input-placeholder"
+                value="{{form.tags}}"
+                data-field="tags"
+                bindinput="onInput"
+              />
+            </view>
+            <text class="field-hint">标签最多 12 个，超出部分会自动忽略</text>
+          </view>
+          <view class="field">
+            <view class="field-label"><text>备注</text></view>
+            <textarea
+              class="field-textarea"
+              placeholder="记录尺码感受、搭配、购买渠道等"
+              placeholder-class="input-placeholder"
+              maxlength="500"
+              value="{{form.note}}"
+              data-field="note"
+              bindinput="onInput"
+            />
+            <text class="field-hint">{{form.note.length}}/500</text>
+          </view>
+        </view>
+      </view>
+      <view class="card">
+        <view class="section-head">
+          <view>
+            <text class="section-title">图片</text>
+            <text class="section-desc">上传前自动压缩，省流量</text>
+          </view>
+          <text class="section-more">{{form.images.length + pendingImages.length}}/9</text>
+        </view>
+        <view class="image-grid">
+          <view wx:for="{{form.images}}" wx:key="fileID" class="image-box">
+            <image
+              class="image-thumb"
+              src="{{item.fileID}}"
+              mode="aspectFill"
+              lazy-load
+              data-index="{{index}}"
+              bindtap="previewImage"
+            />
+            <view class="image-del" data-index="{{index}}" catchtap="removeImage">删</view>
+          </view>
+          <view wx:for="{{pendingImages}}" wx:for-item="task" wx:key="id" class="image-box image-box-pending">
+            <image
+              class="image-thumb"
+              src="{{task.path}}"
+              mode="aspectFill"
+              data-id="{{task.id}}"
+              bindtap="previewPending"
+            />
+            <view wx:if="{{task.status === 'failed'}}" class="image-fail">
+              <text class="image-fail-text">上传失败</text>
+              <view class="image-retry" data-id="{{task.id}}" catchtap="retryUpload">重试</view>
+            </view>
+            <view wx:else class="image-uploading"><text>上传中</text></view>
+            <view class="image-del" data-id="{{task.id}}" catchtap="removePending">删</view>
+          </view>
+          <view wx:if="{{form.images.length + pendingImages.length < 9}}" class="image-add" bindtap="chooseImages">
+            <text class="image-add-plus">+</text>
+            <text class="image-add-text">添加图片</text>
+          </view>
+        </view>
+        <view wx:if="{{uploading}}" class="upload-hint">正在上传 {{uploadRemaining}} 张图片…</view>
+        <view wx:elif="{{uploadFailed}}" class="upload-hint upload-hint-error">有 {{uploadFailed}} 张图片上传失败，点图上的「重试」或「删」</view>
+      </view>
+      <view class="record-tip">
+        <text class="record-tip-title">{{mode === 'edit' ? '编辑说明' : '关于数量'}}</text>
+        <text class="record-tip-text">{{mode === 'edit' ? '编辑只改这一件的资料，不改变它的状态；移除图片只是不再显示，不影响其它记录。' : '数量大于 1 时，会拆成对应件数的独立档案，方便分别记录穿着和清洗。'}}</text>
+      </view>
+      <view class="bottom-bar record-save-bar">
+        <view class="save-total">
+          <text class="save-total-label">{{mode === 'edit' ? '当前单价' : '合计'}}</text>
+          <text class="save-total-value">{{totalText}}</text>
+          <text wx:if="{{uploading}}" class="save-uploading">图片上传中…</text>
+        </view>
+        <view class="btn btn-primary save-btn {{submitting || uploading ? 'btn-disabled' : ''}}" bindtap="submit">{{mode === 'edit' ? '保存修改' : '保存档案'}}</view>
+      </view>
+    </block>
+  </block>
+  <option-sheet
+    visible="{{sheetVisible}}"
+    title="{{sheetTitle}}"
+    options="{{sheetOptions}}"
+    value="{{sheetValue}}"
+    bindselect="onFieldSelect"
+    bindclose="closeFieldSheet"
+  />
+  <feedback />
+</view>

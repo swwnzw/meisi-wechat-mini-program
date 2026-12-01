@@ -1,0 +1,419 @@
+# 美丝 · 丝袜记录（微信云开发版）
+
+原生微信小程序 + 微信云开发（云函数 / 云数据库 / 云存储）实现的私密丝袜档案应用。
+**不使用** uni-app、Vue、若依 / Spring 或任何自建后端；客户端不直接访问数据库，全部读写走云函数并以 OpenID 隔离。
+
+- 当前版本：**v2.0.0**（成熟度优化版，审查与优化记录见 [AUDIT-2026-12.md](AUDIT-2026-12.md)，测试结果见 [TEST-REPORT.md](TEST-REPORT.md)）
+- 代码仓库（同源双远程，`main` 分支同时跟踪）：
+  - GitHub：https://github.com/swwnzw/sw-
+  - Gitee：https://gitee.com/swwn/sw-mini-program
+  - 一条命令推送两边：`pwsh -File .\scripts\push-all.ps1 -Message "提交说明"`
+- AppID：`<你的小程序AppID>`
+
+> **首次使用（本地配置文件，均已被 .gitignore 忽略、不会提交）**
+> 1. 复制 `client/config.example.js` → `client/config.js`，把你自己的云环境 ID 填进 `ENV_ID`；
+> 2. 复制 `project.config.example.json` → `project.config.json`，把 `appid` 换成你自己的小程序 AppID；
+> 3. （可选）复制 `project.private.config.example.json` → `project.private.config.json`。
+>
+> 仓库里不包含真实的环境 ID、AppID、本机路径、个人档案数据与账号信息；示例文件里全部是占位符。
+
+
+- 小程序根目录：`client/`（`project.config.json` 中 `miniprogramRoot=client/`）
+- 云函数根目录：`cloudfunctions/`
+
+---
+
+## 1. 目录结构
+
+```
+miniprogram/
+├─ project.config.json          # appid / miniprogramRoot=client/ / cloudfunctionRoot=cloudfunctions/ / urlCheck=false
+├─ README.md
+├─ AUDIT-2026-12.md             # 成熟度审查与 v2.0 优化报告
+├─ TEST-REPORT.md               # 接口 / 页面 / 交互测试报告
+├─ RELEASE-PLAN-v2.0.0.md       # 上线计划（角色 RACI / 里程碑 / 门禁 / 风险 / 回滚）
+├─ RELEASE-CHECKLIST.md         # 上线前 46 项检查清单
+├─ RELEASE-NOTES-v2.0.0.md      # 版本说明与提审备注
+├─ UI-LAYOUT-SPEC.md           # 页面布局规范（每个页面的功能位置与理由）
+├─ PRIVACY-GUIDELINE-COPY.md    # 隐私保护指引 / 备案 / 提审的可复制文案包
+├─ client/                      # 小程序端
+│  ├─ app.js  app.json  app.wxss
+│  ├─ config.js                 # ENV_ID（云环境 ID）/ APP_VERSION 等配置
+│  ├─ sitemap.json
+│  ├─ pages/
+│  │  ├─ index/                 # 首页：问候 + 「我的丝袜」六格总览（可点直达）+ 待办 + 最近添加 + 快捷操作
+│  │  ├─ bills/                 # 我的衣橱：分页 + 搜索（防抖 / 历史）+ 状态筛选 + 排序弹层 + 长按菜单
+│  │  ├─ detail/                # 档案详情：图片九宫格 + 生命周期 + 「记录」卡（全部/损耗）+ 编辑/更多
+│  │  ├─ record/                # 记一笔 / 编辑档案：分组表单 + 图片压缩上传 + 底部固定保存栏
+│  │  ├─ stats/                 # 统计：概览（含状态分布）/ 趋势 / 成本 / 维度 四段
+│  │  ├─ gallery/               # 图片档案：双列瀑布流 + 状态筛选 + 懒加载
+│  │  ├─ settings/              # 我的：资料 / 数据与备份 / 帮助与反馈 / 关于（无技术信息）
+│  │  ├─ about/                 # 关于与隐私：版本、数据存储说明、隐私政策、用户协议、使用帮助
+│  │  └─ login/                 # 登录：微信一键登录 / 切换账号说明（退出后不再自动登录）
+│  ├─ components/
+│  │  ├─ feedback/              # 自定义提示：toast / 居中确认框 / 底部菜单 / loading（替代原生弹窗）
+│  │  └─ option-sheet/          # 底部选择器：选项右侧单选圆点 + 选中对勾
+│  ├─ utils/
+│  │  ├─ cloud.js               # 云函数调用封装（统一错误提示 / 图片上传）
+│  │  ├─ store.js               # 跨页状态：脏标记 / tab 跳转意图 / 带 TTL 缓存（减少云函数调用）
+│  │  ├─ bus.js                 # 极简事件总线（ui.js 与 feedback 组件通信）
+│  │  ├─ format.js              # 日期、金额、标题、防抖等格式化
+│  │  ├─ constants.js           # 状态机、动作、字典分类、统计维度等常量
+│  │  └─ ui.js                  # toast / 确认框 / 输入框 / 动作菜单 / loading（优先自定义组件，无组件时原生兜底）
+│  └─ images/tabbar/            # 4 组 81×81 PNG 图标（首页/衣橱/统计/我的）
+└─ cloudfunctions/
+   ├─ login/                    # 登录 / users upsert
+   ├─ stocking/                 # 档案主函数（增删改查 + 状态机 + 事件流水 + 导出 + 清空）
+   ├─ stats/                    # 统计聚合
+   ├─ dict/                     # 字典 list / add
+   └─ seed/                     # 幂等写入 8 类字典种子
+```
+
+> 每个云函数只有 `index.js` + `package.json`（依赖仅 `wx-server-sdk`），不含 `node_modules`；部署时由开发者工具「云端安装依赖」安装。
+
+---
+
+## 2. 部署步骤（从零到可运行）
+
+### 2.1 导入项目
+
+1. 打开微信开发者工具 → 「导入项目」。
+2. 目录选择本文件夹：`miniprogram/`（不要选 `client/`，项目根在这里）。
+3. AppID 填 `<你的小程序AppID>`（或使用自己的测试号，记得同步修改 `project.config.json` 的 `appid`）。
+4. 导入后确认：详情 → 本地设置 → 小程序根目录为 `client/`、云函数根目录为 `cloudfunctions/`（由 `project.config.json` 自动读取）。
+
+### 2.2 开通云开发并创建环境
+
+1. 开发者工具工具栏点击「云开发」→ 开通（首次会提示创建环境）。
+2. 新建环境（例如 `stockings-prod`），等待初始化完成。
+3. 在「云开发控制台 → 设置 → 环境 ID」复制环境 ID，填到 `client/config.js`：
+
+```js
+module.exports = {
+  ENV_ID: '你的云环境ID', // 例如 'stockings-prod-1gxxxxxx'
+  // ...
+}
+```
+
+> 未填写时会退化为「默认环境」（即开发者工具当前选中的云环境）；正式发布前务必填写，`config.js` 里的占位文案会被自动忽略。
+
+### 2.3 上传并部署 5 个云函数
+
+在开发者工具左侧资源管理器展开 `cloudfunctions/`，分别右键以下 5 个目录 → **上传并部署：云端安装依赖（不上传 node_modules）**：
+
+| 云函数 | 作用 |
+| --- | --- |
+| `login` | 用 OPENID 在 `users` 集合 upsert 用户，返回 `{code, openid, user}` |
+| `stocking` | 档案增删改查、生命周期流转、事件流水 |
+| `stats` | 概览 / 状态 / 维度 / 趋势 / 成本 / 待办 |
+| `dict` | 字典 `list` / `add` |
+| `seed` | 幂等写入 8 类字典种子（品牌/颜色/款式/材质/渠道/尺码/季节/场景） |
+
+部署完成后可在「云开发控制台 → 云函数 → 函数列表」看到 5 个函数。
+
+**命令行部署（可选，适合批量）**：必须带 `-r`（云端安装依赖），否则线上会报 `Cannot find module 'wx-server-sdk'`。
+
+```powershell
+# 逐个部署更稳（同时部署多个时，前一个函数可能仍处于 Updating 状态导致失败）
+foreach ($f in @('login','stocking','stats','dict','seed')) {
+  & '<微信开发者工具安装目录>\cli.bat' cloud functions deploy `
+      --env <你的环境ID> --names $f -r --project .\miniprogram
+  Start-Sleep -Seconds 8
+}
+```
+
+### 2.4 集合、权限与索引
+
+集合**不再需要手工创建**：部署 `seed` 云函数后，在小程序「我的 → 初始化字典」或首次进入首页时调用一次，`seed` 会先尝试 `db.createCollection` 创建 4 个集合（已存在则忽略），再写入字典种子。
+
+| 集合 | 用途 |
+| --- | --- |
+| `users` | 用户资料（openid、昵称、头像、创建/最近登录时间） |
+| `stockings` | 档案主数据（品牌/颜色/款式/…/状态/计数/软删除） |
+| `events` | 事件流水（create / wear / wash / damage / retire / resume） |
+| `dicts` | 字典（8 类，按用户隔离） |
+
+> 若云环境权限不允许云函数建集合，可在云开发控制台 → 数据库手动创建同名集合（名称必须完全一致），再调用一次「初始化字典」。`seed` 的返回里 `createdCollections` 会列出本次自动创建的集合。
+
+**权限建议**：4 个集合均设为「仅创建者可读写」。
+本项目客户端 **不直接读写数据库**，所有读写都经云函数（管理员权限）完成，并用 `cloud.getWXContext().OPENID` 过滤 `_openid`。因此也可以更严格地设为「所有用户不可读写」，不影响功能。
+
+**建议索引**（数据库 → 集合 → 索引管理）：
+
+| 集合 | 索引字段 |
+| --- | --- |
+| `users` | `_openid`（升序） |
+| `stockings` | `_openid` + `deleted` + `state` + `createdAt`（降序）；另可加 `hasImage`、`purchaseDate`、`price` 单字段索引 |
+| `events` | `_openid` + `stockingId` + `createdAt`（降序）；`_openid` + `type` + `createdAt`（降序） |
+| `dicts` | `_openid` + `category` + `sortOrder`（升序） |
+
+> 云数据库对 `_openid`、`_id` 等字段有默认索引；数据量较大（万级）时再补复合索引即可，个人使用可先跳过索引创建。
+
+### 2.5 运行
+
+1. 点击「编译」，首页显示问候与「我的丝袜」六格总览（首次为 0 件）。
+2. 点击首页「记一笔」或衣橱页右下角「记一笔」，填写品牌、价格等并保存。
+3. 第一次进入「记一笔」时，若字典为空会自动调用 `seed` 初始化 8 类字典；也可以在「我的 → 初始化字典」手动触发（幂等，可重复点击）。
+4. 首页任一状态数字（在用 / 待洗 / 损耗 / 已报废 / 回收站）都能一次点击直达衣橱页对应清单；衣橱页点档案进入详情，按状态执行「穿一件 / 洗好了 / 登记损耗 / 报废 / 恢复使用」，首页与统计页会在下次进入时自动刷新（脏标记驱动，不需要手动刷新）。
+5. 「我的 → 数据管理」可导出全部数据（JSON 到剪贴板，自行保存备份）或清空全部数据（需二次输入「确认清空」）。
+
+> `seed` 云函数需要在小程序内调用（依赖 `OPENID`）。若在云开发控制台「测试」里手动执行，没有用户身份会返回 `{code:401}`，属正常现象。
+
+---
+
+## 3. 数据模型
+
+### stockings（档案）
+
+| 字段 | 说明 |
+| --- | --- |
+| `_id` / `_openid` | 主键 / 归属用户（云函数写入，全部查询按它过滤） |
+| `brand` `color` `style` `material` `channel` | 品牌 / 颜色 / 款式 / 材质 / 渠道 |
+| `price` `quantity` `purchaseDate` | 单价 / 数量（拆分后每条为 1）/ 购买日期 `YYYY-MM-DD` |
+| `size` `season` `denier` `scenario` | 尺码 / 季节 / D 数 / 场景 |
+| `tags` `note` `images` `hasImage` | 标签 / 备注 / 图片 `[{fileID,width,height}]` / 是否有图（用于图集筛选） |
+| `searchText` | 冗余检索字段（品牌/颜色/款式/备注/标签等拼接小写，支持关键字搜索） |
+| `state` | `NEW` / `IN_USE` / `NEED_WASH` / `DAMAGED` / `RETIRED` |
+| `wearCount` `washCount` `damageCount` | 穿着 / 清洗 / 损耗次数 |
+| `lastWorn` `lastWashed` `retiredAt` | 最近穿着 / 最近清洗 / 报废时间（ISO 字符串） |
+| `createdAt` `updatedAt` `deleted` `deletedAt` | 建档 / 更新 / 软删除标记 / 删除时间 |
+| `batchId` | 数量 > 1 拆分时的批次号 |
+
+### events（事件流水）
+
+`{ _openid, stockingId, type, fromState, toState, detail, note, createdAt }`
+
+- `type`：`create` / `wear` / `wash` / `damage` / `retire` / `resume`
+- `detail`：损耗事件含 `damageType` / `damageLevel` / `damagePart` / `remark`
+
+### dicts（字典）
+
+`{ _openid, category, value, sortOrder, createdAt, seeded? }`，`category` ∈ `brand/color/style/material/channel/size/season/scenario`。
+
+### users（用户）
+
+`{ _openid, openid, nickname, avatarUrl, createdAt, lastLoginAt }`
+
+---
+
+## 4. 云函数接口
+
+所有云函数成功返回 `{ code: 0, data }`，业务失败返回 `{ code: 4xx, msg }`（`login` 额外在顶层返回 `openid`、`user`）。
+
+### login
+
+| 入参 | 说明 |
+| --- | --- |
+| `nickname?` / `avatarUrl?` | 可选，传入时更新用户资料 |
+
+返回：`{ code: 0, openid, user }`；`users` 按 `_openid` upsert。
+
+### stocking（按 `event.action` 路由）
+
+| action | 入参 | 说明 |
+| --- | --- | --- |
+| `list` | `page` `pageSize`(1~50) `view=active/trash/retired` `state`（字符串或数组）`brand` `batchId` `keyword`(≤40) `hasImage` `sort=createdAt/purchaseDate/price` `order=desc/asc` | 分页列表 + 筛选 + 搜索；额外返回 `sum:{amount,count}`（当前筛选集合计），列表字段已做投影（不含 `_openid`/`searchText`） |
+| `get` | `id` | 单条档案 |
+| `create` | `data:{brand,color,style,material,channel,price,quantity,purchaseDate,size,season,denier,scenario,tags,note,images}` | 数量 > 1 时拆成 N 条（每条 `quantity=1`，同 `batchId`），每条写 1 条 `create` 事件 |
+| `update` | `id` + `data`（白名单字段） | 编辑档案（不改变状态） |
+| `remove` | `id` | 软删除 `deleted=true` |
+| `restore` | `id` | 从回收站恢复 |
+| `force` | `id` | 彻底删除，级联删除该档案的 `events`（需先软删除） |
+| `wear` | `id` | `NEW/IN_USE → NEED_WASH`，`wearCount+1`、`lastWorn` |
+| `wash` | `id` | `NEED_WASH → IN_USE`，`washCount+1`、`lastWashed` |
+| `damage` | `id` + 可选 `damageType/damageLevel/damagePart/remark` | 非 `RETIRED → DAMAGED`，`damageCount+1`，写损耗事件 |
+| `retire` | `id` | 非 `RETIRED → RETIRED` |
+| `resume` | `id` | 仅 `DAMAGED → IN_USE` |
+| `events` | `id` `page` `pageSize` | 事件流水分页（倒序） |
+| `damages` | `id` `page` `pageSize` | 损耗事件分页 |
+| `export` | — | 整库导出 `{version,exportedAt,user,stockings,events,counts}`（档案 ≤2000 / 事件 ≤5000，已剔除 `_openid`、`searchText`） |
+| `purge` | `confirm:'DELETE-ALL'`（缺失返回 400） | 物理删除当前用户全部 `stockings`/`events`/`dicts`，返回 `{counts,purgedAt}`；不影响其他用户 |
+
+**参数校验（v2.0）**：`pageSize` 1~50，字符串按字段截断（品牌等 ≤20、备注 ≤500、标签 ≤12×20、图片 ≤9），`price` 0~99999，`quantity` 1~20，`purchaseDate` 必须是真实存在的 `YYYY-MM-DD`，`state` 白名单；非法参数返回 400。写操作限流：`create` 30 次/分钟、其它 60 次/分钟，超限 429。
+
+**内容安全**：`create`/`update` 会对品牌与备注调用 `msgSecCheck`；**失败开放**（未认证 / 无权限 / 超时时放行并告警），不会因为内容安全不可用导致建档失败。
+
+**状态机守卫**：非法流转直接返回 `{code:400, msg}`，**不写事件、不更新数据**；所有操作先按 `_id + _openid` 校验归属。
+
+### stats（按 `event.action` 路由）
+
+| action | 入参 | 返回要点 |
+| --- | --- | --- |
+| `overview` | — | 在用口径（排除已删除与 `RETIRED`）：`total` `totalAmount`（在用口径）`totalAmountAll`（含已报废，首页/我的/统计统一展示）`monthAmount` `monthNew` `wears`；**v2.0 追加** `totalAll`（全部未删除）`retired`（已报废）`trashed`（回收站） |
+| `states` | — | 全部未删除档案的状态分布 `list:[{state,count}]` |
+| `dimension` | `dim`（brand/color/style/material/channel/size/season/scenario）`period`（all/month/year/days90）`limit` | `[{value,count,amount}]` 按数量倒序 |
+| `trend` | `months`（默认 12） | 近 N 月 `[{month,label,count,amount}]`（按购买日期，缺省用建档时间） |
+| `cost` | — | `totalAmount` `totalWears` `avgCost`（总花费÷总穿着）`neverWorn` `highest`（成本最高 Top5）`lowest`（成本最低 Top5） |
+| `todos` | — | `wash`（待洗）/ `damage`（损耗）/ `idle`（90 天未穿）各含 `count` 与最多 20 条列表 |
+| `home` | — | 首页合并接口：`{overview, states, todos, recent}`，一次调用返回首屏所需全部数据 |
+| `snapshot` | — | 统计合并接口：`{overview, states, trend, cost, dimension}`，一次返回统计页 5 个区块 |
+
+### dict
+
+| action | 入参 | 说明 |
+| --- | --- | --- |
+| `list` | `category?` | 不传返回 `{map, items, total}`（8 类分组）；传则返回该分类列表 |
+| `add` | `category` `value` | 去重后新增，返回 `{item, duplicated}` |
+
+### seed
+
+无 action；按当前 `OPENID` 幂等写入 8 类字典（重复执行只补缺失项），返回 `{inserted,total,categories,seededAt}`。
+
+---
+
+## 5. 图片与云存储
+
+- 记一笔时 `wx.chooseMedia` 选择图片 → 通过 `wx.cloud.uploadFile` 上传到云存储 `stockings/` 目录，数据库只存 `cloud://` 文件 ID。
+- 展示图片时直接使用 `<image src="cloud://...">`（基础库 2.2.3+ 原生支持云文件 ID），无需 `getTempFileURL` 换取临时链接。
+- 图集与详情页用 `wx.previewImage` 预览（`urls` 直接传云文件 ID）。
+- 上传头像到 `avatars/` 目录，并写回 `users.avatarUrl`。
+
+云存储权限：默认「仅创建者可读写」即可；客户端只上传自己的图片，展示时通过云文件 ID 访问。
+
+---
+
+## 6. 真机调试与域名说明
+
+- 云开发调用（`wx.cloud.callFunction` / `wx.cloud.uploadFile` / `<image src="cloud://">`）走微信内部通道，**不需要配置 request / uploadFile / downloadFile 合法域名**，真机预览、体验版、正式版均无需添加域名。
+- 开发者工具里若仍看到「不在以下 request 合法域名列表中」的提示，通常是旧缓存或非云开发写法；本项目不发起任何 `wx.request`。
+- 真机调试建议：开发者工具「详情 → 本地设置」勾选「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」，方便本地调试；上线时云开发无需域名白名单。
+- 若之后接入自建图床 / 外部接口，才需要在「小程序后台 → 开发管理 → 开发设置 → 服务器域名」配置对应域名。
+- 发布前请在小程序后台完善《用户隐私保护指引》（涉及头像、昵称、相册/摄像头选择图片）。
+
+---
+
+## 7. 验收自检
+
+在项目根目录执行的结构与语法自检（ChatGPT / 开发者可直接复跑）：
+
+| 检查项 | 结果 |
+| --- | --- |
+| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、9 个页面 json、5 个云函数 `package.json`） | 全部通过 |
+| `node --check` 检查全部 25 个 JS（客户端 20 + 云函数 5） | 25/25 通过 |
+| `app.json` 的 9 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
+| tabBar 4 个页面 × 2 张图标文件存在，且均为 81×81 PNG | 8/8 通过 |
+| `cloudfunctions/` 下 5 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
+| 未创建 `node_modules`；未引用 `stockings/node_modules/@vue`（原生项目不需要 Vue） | 通过 |
+
+复跑方式：
+
+```powershell
+# 1) JSON 解析
+Get-ChildItem -Recurse -Filter *.json | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json | Out-Null }
+
+# 2) JS 语法
+Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
+```
+
+---
+
+## 8. 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| 提示「云函数未部署或环境 ID 不匹配」 | 确认 5 个云函数已「上传并部署：云端安装依赖」，且 `client/config.js` 的 `ENV_ID` 与环境一致 |
+| 提示「云数据库集合不存在」 | 按 2.4 创建 `users` / `stockings` / `events` / `dicts` 四个集合 |
+| 字典下拉为空 | 进入「我的 → 初始化字典」；或直接打开「记一笔」会自动 seed |
+| 图片显示不出来 | 确认已开通云存储、上传成功；`images` 里存的是 `cloud://` 文件 ID |
+| 长按删除后想找回 | 账单页切到「回收站」，长按选「恢复档案」；「彻底删除」才会级联删除事件 |
+| 真机提示域名问题 | 云开发无需域名白名单；确认没有自行调用 `wx.request` 到外部接口 |
+| 换了云环境 | 修改 `client/config.js` 的 `ENV_ID` 后重新编译；新环境需要重新部署云函数与创建集合 |
+
+---
+
+## 9. v2.0.0 变更摘要
+
+完整的审查过程、问题清单与优化理由见 [AUDIT-2026-12.md](AUDIT-2026-12.md)，测试结果见 [TEST-REPORT.md](TEST-REPORT.md)。
+
+### 9.1 新增 / 改进的功能
+
+| 功能 | 位置 | 说明 |
+| --- | --- | --- |
+| 「我的丝袜」总览 | 首页 | 全部 / 在用 / 待洗 / 损耗 / 已报废 / 回收站 六格，点数字直达对应清单（tabBar 页用 `store.setIntent` 传筛选条件） |
+| 最近添加 | 首页 | 最近 3 条档案预览，可进详情或「查看全部」 |
+| 档案编辑 | 记录页 `record?id=` | 复用同一套表单，支持编辑与移除已有图片 |
+| 搜索历史 | 衣橱页 | 本地保存最近 8 条，可点选 / 清空 |
+| 排序筛选弹层 | 衣橱页 | 排序 + 正倒序收进底部弹层，顶部只留搜索 + 视图 + 状态芯片 |
+| 同批次筛选 | 衣橱页 + `stocking.list` 的 `batchId` | 详情页「更多 → 查看同批次」可直接看拆分前的整批档案 |
+| 记录卡（全部 / 损耗） | 详情页 | 把「事件流水 + 损耗记录」合并为一个卡内 tab |
+| 数据导出 | 我的 → 数据管理 | `stocking.export` → JSON 字符串写入剪贴板，自行保存备份 |
+| 清空全部数据 | 我的 → 数据管理 | `stocking.purge`，双确认 + 输入「确认清空」 |
+| 关于与隐私 | 新页面 `pages/about/about` | 版本、数据存储说明、隐私政策、用户协议、复制诊断信息 |
+| 头像 / 昵称 | 我的 | `chooseAvatar` + `type="nickname"`，保存写回 `users` |
+| 状态说明 | 详情页生命周期 | 显示「当前状态 → 可用操作」，避免误操作 |
+| 登录 / 退出 / 切换账号 | 新页面 `pages/login/login` + 我的页「账号」分组 | 微信一键登录；退出后本机不再自动登录；切换账号给出微信侧换号说明 |
+| 快照优先渲染 | 首页 / 统计 / 衣橱 / 图库 | 有本地快照时先出内容（3~20ms）再后台静默刷新，无快照才显示骨架屏 |
+| 骨架屏 / 空态 / 错误重试 | 全部列表页 | 统一使用 `app.wxss` 的 `.skeleton` 等组件 |
+
+### 9.2 性能
+
+- `client/utils/store.js`：跨页脏标记 + 30s TTL 缓存，切 tab 不再无条件发云函数；写操作统一 `markAllDirty()`。
+- `stocking.list` 服务端字段投影 + `sum` 聚合，列表只传展示必需字段。
+- 图片：`chooseMedia` 只取压缩图，上传前再 `wx.compressImage`（1080px / quality 70），并发 ≤3；列表与图库 `lazy-load` + 宽高比占位。
+- 搜索 350ms 防抖；统计页分段渲染且按脏标记刷新。
+
+### 9.3 安全
+
+- 全部读写经云函数并以 `_openid` 隔离；`update` 使用字段白名单，不能改 `state` / `_openid` / 计数。
+- 入参校验与截断（见 §4），`pageSize` 上限 50，写操作 429 限流。
+- 导出剔除 `_openid` / `searchText`；日志统一 `maskOpenid` 脱敏。
+- 内容安全 `msgSecCheck` 失败开放；清空数据需 `confirm:'DELETE-ALL'` 且只删本人数据。
+
+### 9.4 提示与选择体系（v2.1）
+
+- 提示统一走自定义组件 `components/feedback`：toast（成功/失败图标 + 圆角胶囊）、居中确认框、底部选项菜单、带遮罩的加载。`utils/ui.js` 保持原有 API，页面挂载组件后自动接管；未挂载时回退原生弹窗，保证任意页面都能用。
+- 所有可选控件都有视觉标识：下拉/展开有箭头，互斥选项右侧有圆形单选点（选中=主色实心+白色对勾），记录页与详情页的选项改为底部选择器 `components/option-sheet`（不再是系统滚轮），衣橱排序弹层每项都有单选标识。
+- 「我的」页只保留用户真正会用的入口：资料、数据与备份、帮助与反馈、关于；与 tabBar 重复的入口（我的档案/统计）和技术类「高级选项」均已移除。
+
+### 9.5 上线前检查（微信公众平台后台，代码已就绪）
+
+1. **用户隐私保护指引**：勾选「头像、昵称」「相册（选择图片）」「摄像头（拍照）」并填写用途，否则正式版 `chooseMedia` / `chooseAvatar` 会被拦截。
+2. **数据库权限**：`users` / `stockings` / `events` / `dicts` 设为「所有用户不可读写」（客户端不直连数据库，只需云函数可访问）。
+3. **云存储权限**：保持「仅创建者可读写」。
+4. **索引**：`stockings(_openid, deleted, state, createdAt)`、`events(_openid, stockingId, createdAt)`、`events(_openid, type, createdAt)`、`dicts(_openid, category, sortOrder)`。
+5. **订阅消息**（可选）：需要先申请模板（如「待清洗提醒」）后再接定时提醒。
+6. **客服**（可选）：后台配置客服后，可把「我的 → 反馈」从复制诊断信息升级为 `wx.openCustomerServiceChat`。
+
+
+
+### 9.6 性能与代码体积（本轮实测）
+
+**云调用次数**（越少越快，移动网络下每次往返 ~400ms）
+
+| 路径 | 优化前 | 优化后 |
+| --- | --- | --- |
+| 首页冷启动 | 4 次 | **1 次**（`stats.home`） |
+| 统计页冷启动 | 5 次 | **1 次**（`stats.snapshot`） |
+| 统计页热路径 / tab 二次进入 | 5 次 | **0 次** |
+| 衣橱 / 图库热路径 | 1 次 | **0 次** |
+| 衣橱搜索（命中瞬间） | 1 次 | **0 次**（本地即时过滤，350ms 后再云端复核） |
+
+**内容就绪耗时**（devtools 自动化实测，已剔除固定导航开销）
+
+| 路径 | 优化前 | 优化后 | 倍数 |
+| --- | ---: | ---: | ---: |
+| 衣橱热路径 | 659 ms | **12 ms** | ~55× |
+| 图库热路径 | 485 ms | **16 ms** | ~30× |
+| 衣橱过期后再进（后台刷新） | 513 ms | **20 ms** | ~26× |
+| 搜索输入到只剩匹配项 | 848 ms | **13 ms** | ~65× |
+| 统计页热路径 | 4 ms / 5 次调用 | 9 ms / **0 次** | — |
+| 冷启动首屏 | 525 ms | 505 ms | 受网络限制，收益主要是调用次数减 75% |
+
+> 说明：**「快 100 倍」只在热路径成立**（本地快照直接出内容、0 云调用）；冷启动首屏仍受网络往返限制（~500ms），无法做到 100×。实测最高为搜索 65×、衣橱 55×。
+
+**代码与包体积**
+
+| 指标 | 优化前 | 优化后 | 变化 |
+| --- | ---: | ---: | ---: |
+| 源码总行数（js/wxml/wxss/json，含注释空行） | 12,392 | 8,308 | **-33.0%** |
+| 其中可执行代码行 | 10,609 | 8,121 | -23.4%（同期新增登录页/合并接口/快照等约 400 行） |
+| WXSS 行数 | 3,856 | 1,251 | **-67.6%** |
+| 主包体积（client/） | 298,930 B (291.9 KB) | **273,085 B (266.7 KB)** | -8.6%，2 MB 上限的 13% |
+| 单页面最大 JS | 20,451 B | 15,240 B | -25.5% |
+
+
+## 11. 仓库隐私
+
+- 本仓库为公开仓库，已移除：云环境 ID、小程序 AppID、本机绝对路径、真实账号信息与个人档案数据。
+- `client/config.js`、`project.config.json`、`project.private.config.json` 已加入 `.gitignore`，仅保留对应 `*.example` 模板。
+- 提交历史已重写（旧历史不再包含上述信息）；如发现遗漏，欢迎提 issue。

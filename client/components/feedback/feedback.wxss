@@ -1,0 +1,143 @@
+/* components/feedback/feedback.wxss — 统一提示组件（组件样式隔离；暖色令牌，纯 CSS 图标与动效） */
+.fb-root { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 900; }
+
+/* ---------- 通用遮罩 ---------- */
+.fb-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: rgba(46, 42, 43, 0.45);
+  animation: fb-fade-in 200ms ease-out both;
+}
+.fb-mask.is-closing { animation: fb-fade-out 180ms ease-out both; }
+.fb-mask-center { align-items: center; justify-content: center; }
+.fb-mask-end { align-items: stretch; justify-content: flex-end; }
+
+/* ---------- 1) toast ---------- */
+.fb-toast-wrap { position: fixed; left: 0; right: 0; bottom: 16%; z-index: 1100; display: flex; flex-direction: row; align-items: center; justify-content: center; pointer-events: none; }
+.fb-toast { display: flex; flex-direction: row; align-items: center; max-width: 600rpx; padding: 18rpx 30rpx; border-radius: 44rpx; background: rgba(46, 42, 43, 0.88); animation: fb-toast-in 200ms ease-out both; }
+.fb-toast.is-closing { animation: fb-toast-out 180ms ease-out both; }
+.fb-toast-success, .fb-toast-error { background: #FFFFFF; border: 1rpx solid #F4E9EB; box-shadow: 0 6rpx 24rpx rgba(46, 42, 43, 0.12); }
+.fb-toast-icon { width: 36rpx; height: 36rpx; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-right: 14rpx; flex-shrink: 0; }
+.fb-icon-ok { background: #B0415F; }
+.fb-icon-err { background: #B3453B; }
+.fb-icon-check { width: 14rpx; height: 7rpx; border-left: 3rpx solid #FFFFFF; border-bottom: 3rpx solid #FFFFFF; transform: rotate(-45deg) translate(1rpx, -1rpx); }
+.fb-icon-bar { width: 4rpx; height: 12rpx; border-radius: 2rpx; background: #FFFFFF; }
+.fb-icon-dot { width: 4rpx; height: 4rpx; border-radius: 50%; background: #FFFFFF; margin-top: 3rpx; }
+.fb-toast-text {
+  font-size: 28rpx;
+  line-height: 1.45;
+  color: #FFFFFF;
+  text-align: center;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.fb-toast-success .fb-toast-text, .fb-toast-error .fb-toast-text { color: #2E2A2B; }
+
+/* ---------- 2) dialog ---------- */
+.fb-dialog { width: 600rpx; box-sizing: border-box; background: #FFFFFF; border-radius: 28rpx; padding: 40rpx 32rpx 32rpx; animation: fb-pop-in 220ms ease-out both; }
+.fb-mask.is-closing .fb-dialog { animation: fb-pop-out 180ms ease-out both; }
+.fb-dialog-title { display: block; font-size: 32rpx; font-weight: 600; line-height: 1.4; color: #2E2A2B; text-align: center; }
+.fb-dialog-content {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: #6E6367;
+  text-align: center;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+.fb-dialog-field {
+  margin-top: 24rpx;
+  height: 84rpx;
+  padding: 0 20rpx;
+  background: #FBF7F6;
+  border: 1rpx solid #F4E9EB;
+  border-radius: 16rpx;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.fb-dialog-input { flex: 1; min-width: 0; height: 84rpx; font-size: 28rpx; color: #2E2A2B; }
+.fb-dialog-placeholder { color: #B3A7AB; font-size: 28rpx; }
+.fb-dialog-btns { display: flex; flex-direction: row; align-items: center; margin-top: 36rpx; }
+.fb-dbtn { flex: 1; height: 84rpx; border-radius: 44rpx; display: flex; align-items: center; justify-content: center; font-size: 30rpx; font-weight: 500; }
+.fb-dbtn-cancel { margin-right: 16rpx; background: #F6F1F2; color: #6E6367; }
+.fb-dbtn-ok { background: #B0415F; color: #FFFFFF; }
+.fb-dbtn-ok.is-danger { background: #B3453B; }
+
+/* ---------- 3) sheet ---------- */
+.fb-sheet {
+  width: 100%;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  border-radius: 28rpx 28rpx 0 0;
+  padding: 32rpx 24rpx calc(24rpx + env(safe-area-inset-bottom));
+  animation: fb-sheet-in 220ms ease-out both;
+}
+.fb-mask.is-closing .fb-sheet { animation: fb-sheet-out 180ms ease-out both; }
+.fb-sheet-head { padding: 0 8rpx 16rpx; }
+.fb-sheet-title { display: block; font-size: 30rpx; font-weight: 600; line-height: 1.4; color: #2E2A2B; text-align: center; }
+.fb-sheet-list { width: 100%; }
+.fb-sheet-item { display: flex; flex-direction: row; align-items: center; height: 88rpx; padding: 0 16rpx; border-radius: 16rpx; }
+.fb-sheet-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  color: #2E2A2B;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fb-radio {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 2rpx solid #E0D2D6;
+  box-sizing: border-box;
+  margin-left: 20rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fb-radio.is-on { background: #B0415F; border-color: #B0415F; }
+.fb-radio-check { width: 13rpx; height: 7rpx; border-left: 3rpx solid #FFFFFF; border-bottom: 3rpx solid #FFFFFF; transform: rotate(-45deg) translate(1rpx, -1rpx); }
+.fb-sheet-cancel {
+  margin-top: 16rpx;
+  height: 92rpx;
+  border-radius: 44rpx;
+  background: #F6F1F2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  color: #6E6367;
+}
+
+/* ---------- 4) loading ---------- */
+.fb-loading-mask { z-index: 1000; background: rgba(46, 42, 43, 0.32); }
+.fb-loading-card { min-width: 220rpx; max-width: 420rpx; box-sizing: border-box; padding: 36rpx 40rpx; background: #FFFFFF; border-radius: 24rpx; display: flex; flex-direction: column; align-items: center; animation: fb-pop-in 200ms ease-out both; }
+.fb-spinner { width: 48rpx; height: 48rpx; border-radius: 50%; border: 4rpx solid #F4E9EB; border-top-color: #B0415F; box-sizing: border-box; animation: fb-spin 800ms linear infinite; }
+.fb-loading-text { margin-top: 18rpx; font-size: 26rpx; line-height: 1.4; color: #6E6367; text-align: center; }
+.fb-tap { opacity: 0.72; }
+
+/* ---------- 动效（160~220ms ease-out） ---------- */
+@keyframes fb-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fb-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fb-pop-in { from { opacity: 0; transform: translateY(16rpx) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes fb-pop-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(10rpx) scale(0.96); } }
+@keyframes fb-toast-in { from { opacity: 0; transform: translateY(16rpx); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fb-toast-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-8rpx); } }
+@keyframes fb-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fb-sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes fb-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
