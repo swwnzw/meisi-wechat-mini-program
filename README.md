@@ -5,8 +5,8 @@
 
 - 当前版本：**v2.0.0**（成熟度优化版，审查与优化记录见 [AUDIT-2026-12.md](AUDIT-2026-12.md)，测试结果见 [TEST-REPORT.md](TEST-REPORT.md)）
 - 代码仓库（同源双远程，`main` 分支同时跟踪）：
-  - GitHub：https://github.com/swwnzw/sw-
-  - Gitee：https://gitee.com/swwn/sw-mini-program
+  - GitHub：https://github.com/swwnzw/meisi-wechat-mini-program
+  - Gitee：https://gitee.com/swwn/meisi-wechat-mini-program
   - 一条命令推送两边：`pwsh -File .\scripts\push-all.ps1 -Message "提交说明"`
 - AppID：`<你的小程序AppID>`
 
