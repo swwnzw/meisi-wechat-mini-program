@@ -1,0 +1,72 @@
+<view class="page user-page">
+  <block wx:if="{{!loaded}}">
+    <view class="card">
+      <view class="sk-row">
+        <view class="skeleton sk-thumb"></view>
+        <view class="flex-1">
+          <view class="skeleton sk-line sk-line-lg"></view>
+          <view class="skeleton sk-line sk-line-sm"></view>
+        </view>
+      </view>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="card avatar-card">
+      <view class="avatar-btn" bindtap="onAvatarTap">
+        <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="avatar avatar-empty">{{avatarLetter}}</view>
+        <view class="avatar-badge">换</view>
+      </view>
+      <text class="avatar-tip">点击头像更换</text>
+      <text class="avatar-note">头像仅用于本小程序内展示，不会公开</text>
+    </view>
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">昵称</text>
+        <text class="section-desc">最多 12 个字</text>
+      </view>
+      <view class="field">
+        <view class="field-control">
+          <input
+            class="field-input"
+            type="nickname"
+            value="{{nickname}}"
+            placeholder="输入昵称"
+            placeholder-class="field-placeholder"
+            maxlength="12"
+            bindinput="onNicknameInput"
+            bindblur="onNicknameInput"
+          />
+        </view>
+      </view>
+      <view class="btn btn-primary btn-block {{saving ? 'btn-disabled' : ''}}" bindtap="saveProfile">{{saving ? '保存中…' : '保存'}}</view>
+    </view>
+    <view class="card entry-card">
+      <view class="section-head entry-head">
+        <text class="section-title">账号</text>
+        <text class="section-desc">按微信账号保存档案</text>
+      </view>
+      <view class="entry" bindtap="copyAccountId">
+        <view class="entry-icon">ID</view>
+        <view class="flex-1">
+          <text class="entry-title">账号标识</text>
+          <text class="entry-desc">脱敏显示，反馈问题时使用</text>
+        </view>
+        <text class="entry-value">{{openidMasked}}</text>
+        <view class="list-arrow"></view>
+      </view>
+      <view class="entry" bindtap="switchAccount">
+        <view class="entry-icon">换</view>
+        <view class="flex-1">
+          <text class="entry-title">切换账号</text>
+          <text class="entry-desc">需在微信中换号后重新打开小程序</text>
+        </view>
+        <view class="list-arrow"></view>
+      </view>
+    </view>
+    <view class="hint-bar">
+      <text class="hint-text">档案按微信账号隔离保存，换号后原账号的档案不会出现在新账号里。</text>
+    </view>
+  </block>
+  <feedback />
+</view>

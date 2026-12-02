@@ -16,97 +16,104 @@
     <view class="card">
       <view class="skeleton sk-line"></view>
       <view class="skeleton sk-line"></view>
-      <view class="skeleton sk-line sk-line-sm"></view>
     </view>
   </block>
   <block wx:else>
-    <view class="card profile-card">
-      <view class="profile-top">
-        <view class="avatar-btn" bindtap="onAvatarTap">
-          <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
-          <view wx:else class="avatar avatar-empty">{{avatarLetter}}</view>
-          <view class="avatar-badge">换</view>
-        </view>
-        <view class="flex-1 profile-main">
-          <text class="profile-name">{{nickname || '美丝用户'}}</text>
-          <text class="profile-hint">头像与昵称仅自己可见</text>
-        </view>
-        <view class="profile-edit" bindtap="openEdit">编辑</view>
+    <view class="card identity" bindtap="goUser">
+      <view class="identity-avatar">
+        <image wx:if="{{avatarUrl}}" class="identity-img" src="{{avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="identity-img identity-empty">{{avatarLetter}}</view>
       </view>
-      <view class="summary" bindtap="goBills">
-        <view class="summary-cell">
-          <text class="summary-value">{{summary.count}}</text>
-          <text class="summary-label">在用档案</text>
-        </view>
-        <view class="summary-cell">
-          <text class="summary-value">{{summary.amountText}}</text>
-          <text class="summary-label">累计花费</text>
-        </view>
-        <view class="summary-cell">
-          <text class="summary-value">{{summary.wears}}</text>
-          <text class="summary-label">累计穿着</text>
-        </view>
-        <view class="list-arrow"></view>
+      <view class="flex-1 identity-main">
+        <text class="identity-name">{{nickname || '美丝用户'}}</text>
+        <text class="identity-desc">头像、昵称与账号</text>
       </view>
-      <view class="profile-account" bindtap="switchAccount">
-        <text class="profile-account-label">当前微信账号</text>
-        <text class="profile-account-action">切换</text>
+      <view class="btn btn-ghost btn-sm identity-btn">用户管理</view>
+    </view>
+    <view class="card overview-card" bindtap="goStats">
+      <view class="section-head">
+        <text class="section-title">我的数据</text>
+        <text class="section-desc">点击查看统计</text>
+      </view>
+      <view class="overview-row">
+        <view class="stat-cell">
+          <text class="stat-value">{{summary.count}}</text>
+          <text class="stat-label">在用档案</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value">{{summary.amountText}}</text>
+          <text class="stat-label">累计花费</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value">{{summary.monthNew}}</text>
+          <text class="stat-label">本月新增</text>
+        </view>
+        <view class="stat-cell">
+          <text class="stat-value">{{summary.wears}}</text>
+          <text class="stat-label">累计穿着</text>
+        </view>
       </view>
     </view>
-    <view class="card entry-card">
-      <view class="section-head entry-head">
-        <text class="section-title">数据与备份</text>
-        <text class="section-desc">只保存在你的微信里</text>
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">常用</text>
+        <text class="section-desc">一键直达</text>
       </view>
-      <view class="entry" bindtap="exportData">
-        <view class="entry-icon">备</view>
-        <view class="flex-1">
-          <text class="entry-title">导出备份</text>
-          <text class="entry-desc">复制为文本，可粘贴到备忘录或文件传输助手保存</text>
+      <view class="grid-4">
+        <view class="grid-cell" bindtap="goRecord">
+          <view class="grid-btn grid-btn-primary">记</view>
+          <text class="grid-label">记一笔</text>
         </view>
-        <text class="entry-value">{{exporting ? '准备中…' : ''}}</text>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="entry entry-danger" bindtap="purgeAll">
-        <view class="entry-icon entry-icon-danger">删</view>
-        <view class="flex-1">
-          <text class="entry-title danger-text">清空全部数据</text>
-          <text class="entry-desc danger-desc">删除全部档案与记录，需再次输入确认，无法恢复</text>
+        <view class="grid-cell" bindtap="goGallery">
+          <view class="grid-btn">图</view>
+          <text class="grid-label">图片档案</text>
         </view>
-        <text class="entry-value danger-text">{{purging ? '处理中…' : ''}}</text>
-        <view class="list-arrow"></view>
+        <view class="grid-cell" bindtap="goStats">
+          <view class="grid-btn">统</view>
+          <text class="grid-label">统计</text>
+        </view>
+        <view class="grid-cell" bindtap="goTrash">
+          <view class="grid-btn">收</view>
+          <text class="grid-label">回收站</text>
+        </view>
       </view>
     </view>
-    <view class="card entry-card">
-      <view class="section-head entry-head">
-        <text class="section-title">帮助与反馈</text>
-        <text class="section-desc">遇到问题看这里</text>
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">设置</text>
+        <text class="section-desc">管理与支持</text>
       </view>
-      <view class="entry" bindtap="goHelp">
-        <view class="entry-icon">帮</view>
-        <view class="flex-1">
-          <text class="entry-title">使用帮助</text>
-          <text class="entry-desc">怎么记一笔、待洗是什么、怎么备份</text>
+      <view class="grid-4">
+        <view class="grid-cell" bindtap="goUser">
+          <view class="grid-btn">用</view>
+          <text class="grid-label">用户管理</text>
         </view>
+        <view class="grid-cell" bindtap="goData">
+          <view class="grid-btn">数</view>
+          <text class="grid-label">数据管理</text>
+        </view>
+        <view class="grid-cell" bindtap="goHelp">
+          <view class="grid-btn">帮</view>
+          <text class="grid-label">使用帮助</text>
+        </view>
+        <view class="grid-cell" bindtap="copyFeedback">
+          <view class="grid-btn">反</view>
+          <text class="grid-label">意见反馈</text>
+        </view>
+      </view>
+      <view class="setting-row" bindtap="goAbout">
+        <view class="flex-1">
+          <text class="setting-title">关于美丝与隐私</text>
+          <text class="setting-desc">应用介绍、隐私政策与用户协议</text>
+        </view>
+        <text class="setting-value">v{{version}}</text>
         <view class="list-arrow"></view>
       </view>
-      <view class="entry" bindtap="copyFeedback">
-        <view class="entry-icon">反</view>
+      <view class="setting-row" bindtap="switchAccount">
         <view class="flex-1">
-          <text class="entry-title">意见反馈</text>
-          <text class="entry-desc">复制问题信息发给开发者，不包含你的档案内容</text>
+          <text class="setting-title">切换账号</text>
+          <text class="setting-desc">需在微信中换号后重新打开</text>
         </view>
-        <view class="list-arrow"></view>
-      </view>
-    </view>
-    <view class="card entry-card">
-      <view class="entry" bindtap="goAbout">
-        <view class="entry-icon">关</view>
-        <view class="flex-1">
-          <text class="entry-title">关于美丝与隐私</text>
-          <text class="entry-desc">应用介绍、隐私政策与用户协议</text>
-        </view>
-        <text class="entry-value">v{{version}}</text>
         <view class="list-arrow"></view>
       </view>
     </view>
@@ -118,30 +125,5 @@
       <text class="footer-sub">档案与图片只保存在你的微信里，只有你能看到</text>
     </view>
   </block>
-  <view wx:if="{{editing}}" class="mask" bindtap="closeEdit">
-    <view class="dialog" catchtap="noop">
-      <text class="dialog-title">编辑资料</text>
-      <view class="field">
-        <view class="field-label">昵称</view>
-        <view class="field-control">
-          <input
-            class="field-input"
-            type="nickname"
-            value="{{draftNickname}}"
-            placeholder="输入昵称（最多 12 字）"
-            placeholder-class="field-placeholder"
-            maxlength="12"
-            bindinput="onNicknameInput"
-            bindblur="onNicknameInput"
-          />
-        </view>
-      </view>
-      <text class="dialog-tip">头像与昵称只用于本小程序内的展示，不会公开。</text>
-      <view class="btn-row dialog-btns">
-        <view class="btn btn-plain" bindtap="closeEdit">取消</view>
-        <view class="btn btn-primary {{savingProfile ? 'btn-disabled' : ''}}" bindtap="saveProfile">{{savingProfile ? '保存中…' : '保存'}}</view>
-      </view>
-    </view>
-  </view>
   <feedback />
 </view>

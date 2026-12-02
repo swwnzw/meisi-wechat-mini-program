@@ -1,0 +1,68 @@
+<view class="page data-page">
+  <view class="card overview-card">
+    <view class="section-head">
+      <text class="section-title">数据概览</text>
+      <text class="section-desc">只统计你的数据</text>
+    </view>
+    <view class="overview-row">
+      <view class="stat-cell">
+        <text class="stat-value">{{summary.count}}</text>
+        <text class="stat-label">在用档案</text>
+      </view>
+      <view class="stat-cell">
+        <text class="stat-value">{{summary.amountText}}</text>
+        <text class="stat-label">累计花费</text>
+      </view>
+      <view class="stat-cell">
+        <text class="stat-value">{{summary.monthNew}}</text>
+        <text class="stat-label">本月新增</text>
+      </view>
+      <view class="stat-cell">
+        <text class="stat-value">{{summary.wears}}</text>
+        <text class="stat-label">累计穿着</text>
+      </view>
+    </view>
+  </view>
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">备份与恢复</text>
+      <text class="section-desc">数据只保存在你的微信里</text>
+    </view>
+    <view class="entry" bindtap="exportData">
+      <view class="entry-icon">备</view>
+      <view class="flex-1">
+        <text class="entry-title">导出备份</text>
+        <text class="entry-desc">复制为文本，可粘贴到备忘录或文件传输助手保存</text>
+      </view>
+      <text class="entry-value">{{exporting ? '准备中…' : ''}}</text>
+      <view class="list-arrow"></view>
+    </view>
+    <view class="entry" bindtap="copySyncTip">
+      <view class="entry-icon">同</view>
+      <view class="flex-1">
+        <text class="entry-title">换手机 / 重装怎么办</text>
+        <text class="entry-desc">用同一个微信打开即可，数据自动恢复</text>
+      </view>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">危险操作</text>
+      <text class="section-desc">操作后无法恢复</text>
+    </view>
+    <view class="entry entry-danger" bindtap="purgeAll">
+      <view class="entry-icon entry-icon-danger">删</view>
+      <view class="flex-1">
+        <text class="entry-title danger-text">清空全部数据</text>
+        <text class="entry-desc danger-desc">删除全部档案与记录，需再次输入确认</text>
+      </view>
+      <text class="entry-value danger-text">{{purging ? '处理中…' : ''}}</text>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+  <view class="hint-bar">
+    <text class="hint-text">导出备份不包含图片原文件，仅包含档案与记录文字信息。</text>
+  </view>
+  <feedback />
+</view>

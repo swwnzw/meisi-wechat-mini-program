@@ -49,7 +49,9 @@ miniprogram/
 │  │  ├─ gallery/               # 图片档案：双列瀑布流 + 状态筛选 + 懒加载
 │  │  ├─ settings/              # 我的：资料 / 数据与备份 / 帮助与反馈 / 关于（无技术信息）
 │  │  ├─ about/                 # 关于与隐私：版本、数据存储说明、隐私政策、用户协议、使用帮助
-│  │  └─ login/                 # 登录：微信一键登录 / 切换账号说明（退出后不再自动登录）
+│  │  ├─ login/                 # 登录：微信一键登录 / 切换账号说明（退出后不再自动登录）
+│  │  ├─ user/                  # 用户管理：头像（相册/相机 + 压缩）、昵称、账号标识、切换账号
+│  │  └─ data/                  # 数据管理：数据概览、导出备份、换机说明、清空全部数据
 │  ├─ components/
 │  │  ├─ feedback/              # 自定义提示：toast / 居中确认框 / 底部菜单 / loading（替代原生弹窗）
 │  │  └─ option-sheet/          # 底部选择器：选项右侧单选圆点 + 选中对勾
@@ -288,9 +290,9 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 
 | 检查项 | 结果 |
 | --- | --- |
-| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、9 个页面 json、5 个云函数 `package.json`） | 全部通过 |
-| `node --check` 检查全部 25 个 JS（客户端 20 + 云函数 5） | 25/25 通过 |
-| `app.json` 的 9 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
+| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、11 个页面 json、5 个云函数 `package.json`） | 全部通过 |
+| `node --check` 检查全部 27 个 JS（客户端 22 + 云函数 5） | 27/27 通过 |
+| `app.json` 的 11 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
 | tabBar 4 个页面 × 2 张图标文件存在，且均为 81×81 PNG | 8/8 通过 |
 | `cloudfunctions/` 下 5 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
 | 未创建 `node_modules`；未引用 `stockings/node_modules/@vue`（原生项目不需要 Vue） | 通过 |

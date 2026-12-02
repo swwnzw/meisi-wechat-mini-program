@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "用户管理",
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "feedback": "/components/feedback/feedback"
+  }
+}

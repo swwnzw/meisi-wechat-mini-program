@@ -1,75 +1,116 @@
-/* pages/settings/settings.wxss — 我的：资料卡 / 入口分组 / 危险操作 / 弹层 */
-/* ---------- 资料卡 ---------- */
-.profile-card { padding: 28rpx; }
-.profile-top { display: flex; flex-direction: row; align-items: center; }
-.avatar-btn {
-  position: relative;
-  width: 112rpx;
-  height: 112rpx;
-  padding: 0;
-  margin: 0;
-  border-radius: 50%;
-  overflow: visible;
-  background: transparent;
-  flex-shrink: 0;
+.settings-page {
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
 }
-.avatar { width: 112rpx; height: 112rpx; border-radius: 50%; background: #F6EFF1; }
-.avatar-empty {
+.identity {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 26rpx 24rpx;
+}
+.identity-avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #F6EFF1;
+}
+.identity-img {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+}
+.identity-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(150deg, #D9A6B4, #B0415F);
   color: #FFFFFF;
-  font-size: 44rpx;
+  font-size: 36rpx;
   font-weight: 600;
 }
-.avatar-badge {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 36rpx;
-  height: 36rpx;
-  border-radius: 50%;
-  background: #B0415F;
-  border: 2rpx solid #FFFFFF;
-  color: #FFFFFF;
-  font-size: 18rpx;
-  line-height: 32rpx;
-  text-align: center;
-  box-sizing: border-box;
+.identity-main {
+  margin-left: 20rpx;
+  min-width: 0;
 }
-.profile-main { margin-left: 24rpx; min-width: 0; }
-.profile-name { display: block; font-size: 34rpx; font-weight: 600; color: #2E2A2B; }
-.profile-hint { display: block; font-size: 22rpx; color: #A99A9F; margin-top: 6rpx; }
-.profile-edit {
-  flex-shrink: 0;
-  margin-left: 16rpx;
+.identity-name {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2E2A2B;
+}
+.identity-desc {
+  display: block;
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #A99A9F;
+}
+.entry-card {
+  padding: 0 24rpx;
+}
+.entry-head {
+  padding-top: 24rpx;
+  margin-bottom: 0;
+}
+.entry-icon {
   font-size: 24rpx;
   color: #B0415F;
-  padding: 8rpx 24rpx;
-  border: 1rpx solid #E7CBD2;
-  border-radius: 30rpx;
 }
-.profile-edit:active { background: #FBF1F3; }
-.summary { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid #F7EFF0; }
-.summary-cell { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
-.summary-value { font-size: 32rpx; font-weight: 600; color: #3A2E31; font-variant-numeric: tabular-nums; }
-.summary-label { font-size: 22rpx; color: #A99A9F; margin-top: 2rpx; }
-
-/* ---------- 入口分组 / 危险操作 ---------- */
-.entry-icon { font-size: 24rpx; color: #B0415F; }
-.entry-value { flex-shrink: 0; max-width: 280rpx; margin-left: 12rpx; font-size: 22rpx; color: #9C8F94; }
-.entry-icon-danger { background: #FBECEA; color: #B3453B; }
-.danger-text { color: #B3453B; }
-.danger-desc { color: #B3453B; opacity: 0.72; }
-.dialog-tip { display: block; font-size: 22rpx; color: #A99A9F; margin-top: 8rpx; }
-
-/* ---------- 页脚 ---------- */
-.footer-note { text-align: center; padding: 32rpx 0 12rpx; }
-.footer-main { display: block; font-size: 22rpx; color: #B3A7AB; }
-.footer-sub { display: block; font-size: 20rpx; color: #C3B6BA; margin-top: 6rpx; }
-.profile-account { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 18rpx; padding-top: 16rpx; border-top: 1rpx solid #F7EFF0; }
-.profile-account-label { font-size: 22rpx; color: #A99A9F; }
-.profile-account-action { font-size: 22rpx; color: #B0415F; }
-.logout-row { margin-top: 24rpx; padding: 20rpx 0; text-align: center; }
-.logout-text { font-size: 26rpx; color: #8C7F84; }
+.entry-value {
+  flex-shrink: 0;
+  max-width: 280rpx;
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: #9C8F94;
+}
+.logout-row {
+  margin-top: 24rpx;
+  padding: 20rpx 0;
+  text-align: center;
+}
+.logout-text {
+  font-size: 26rpx;
+  color: #8C7F84;
+}
+.footer-note {
+  text-align: center;
+  padding: 24rpx 0 12rpx;
+}
+.footer-main {
+  display: block;
+  font-size: 22rpx;
+  color: #B3A7AB;
+}
+.footer-sub {
+  display: block;
+  font-size: 20rpx;
+  color: #C3B6BA;
+  margin-top: 6rpx;
+}
+.error-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.error-text {
+  font-size: 24rpx;
+  color: #B3453B;
+  line-height: 1.6;
+}
+.error-retry {
+  margin-top: 20rpx;
+}
+.identity-btn { flex-shrink: 0; margin-left: 12rpx; }
+.overview-card { padding-bottom: 14rpx; }
+.overview-row { display: flex; flex-direction: row; align-items: center; padding-top: 6rpx; }
+.grid-4 { display: flex; flex-direction: row; align-items: flex-start; }
+.grid-cell { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 12rpx 0 8rpx; }
+.grid-cell:active { opacity: 0.72; }
+.grid-btn { width: 84rpx; height: 84rpx; border-radius: 26rpx; background: #FBF1F3; color: #B0415F; font-size: 30rpx; display: flex; align-items: center; justify-content: center; }
+.grid-btn-primary { background: #B0415F; color: #FFFFFF; }
+.grid-label { margin-top: 10rpx; font-size: 22rpx; color: #6E6367; }
+.setting-row { display: flex; flex-direction: row; align-items: center; padding: 22rpx 0; border-top: 1rpx solid #F7EFF0; }
+.setting-row:active { background: #FDF8F8; }
+.setting-title { display: block; font-size: 26rpx; color: #2E2A2B; }
+.setting-desc { display: block; margin-top: 4rpx; font-size: 22rpx; color: #A99A9F; }
+.setting-value { flex-shrink: 0; margin-left: 12rpx; font-size: 22rpx; color: #9C8F94; }
