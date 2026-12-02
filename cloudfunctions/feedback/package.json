@@ -1,0 +1,1 @@
+{"name":"feedback","version":"1.0.0","description":"意见反馈云函数：内容筛查 / 限流 / 入库","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"2.6.3"}}

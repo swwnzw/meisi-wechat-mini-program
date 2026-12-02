@@ -99,6 +99,15 @@ function stats(action, payload) {
 function dict(action, payload) {
   return callFunction('dict', Object.assign({ action: action }, payload || {}))
 }
+/**
+ * 调用 feedback 云函数（意见反馈：提交/最近一条/清理）。
+ * @param {string} action 业务动作名：submit / latest / removeMine
+ * @param {Object} [payload] 其余参数（content、contact、version、device、page）
+ * @returns {Promise<*>} 反馈业务数据
+ */
+function feedback(action, payload) {
+  return callFunction('feedback', Object.assign({ action: action }, payload || {}))
+}
 // 调用 login 云函数换取 openid 并同步用户资料，extra 会随请求一起提交
 function login(extra) {
   return callFunction('login', extra || {})
@@ -150,6 +159,7 @@ module.exports = {
   stocking: stocking,
   stats: stats,
   dict: dict,
+  feedback: feedback,
   login: login,
   seed: seed,
   uploadImage: uploadImage,

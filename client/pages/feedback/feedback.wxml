@@ -53,9 +53,9 @@
       <text class="env-value">{{openidMasked || '未登录'}}</text>
     </view>
   </view>
-  <view class="btn btn-primary btn-block {{copying ? 'btn-disabled' : ''}}" bindtap="submit">{{copying ? '正在复制…' : '复制反馈并发送'}}</view>
+  <view class="btn btn-primary btn-block {{submitting ? 'btn-disabled' : ''}}" bindtap="submit">{{submitting ? '正在提交…' : '提交反馈'}}</view>
   <view class="hint-bar">
-    <text class="hint-text">只复制你填写的内容与环境信息，不包含档案、图片或昵称；返回到别处时未发送的内容会保留。</text>
+    <text class="hint-text">{{hintText}}</text>
   </view>
   <feedback />
 </view>

@@ -1,8 +1,9 @@
-// pages/feedback/feedback.js — 意见反馈页：填写问题、自动附带环境信息，复制成一段反馈文本
+// pages/feedback/feedback.js — 意见反馈页：填写问题、自动附带环境信息，提交到后台（限流 + 内容筛查）
 const app = getApp()
 const config = require('../../config')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
+const cloudApi = require('../../utils/cloud')
 
 const DRAFT_KEY = 'ms:feedback-draft'
 const MIN_LEN = 5
@@ -36,6 +37,12 @@ function readFromPage() {
   }
 }
 
+// 反馈说明文案：说明提交去向、隐私范围与限流规则
+function buildHint(lastText) {
+  const base = '反馈会直接提交到后台，只包含你填写的内容和上面的环境信息，不包含档案、图片或昵称。同一账号 10 分钟内只能提交一次，每条反馈都会人工查看。'
+  return lastText ? base + '你上次提交：' + lastText + '。' : base
+}
+
 Page({
   data: {
     appName: config.APP_NAME || '丝物手记',
@@ -45,7 +52,9 @@ Page({
     deviceText: '',
     fromPage: '',
     openidMasked: '',
-    copying: false
+    submitting: false,
+    lastFeedbackText: '',
+    hintText: buildHint('')
   },
 
   onLoad() {
@@ -55,6 +64,7 @@ Page({
     })
     this.restoreDraft()
     this.loadAccount()
+    this.loadLatest()
   },
 
   // 离开页面时保存草稿，避免误触返回丢失已经写好的内容
@@ -101,6 +111,19 @@ Page({
     }).catch(function () {})
   },
 
+  // 读取本人最近一条反馈，用于展示「上次提交」提醒（失败静默）
+  loadLatest() {
+    const self = this
+    cloudApi.feedback('latest', {}).then(function (res) {
+      const item = res && res.item
+      if (!item) return
+      const text = fmt.formatDateTime(new Date(Number(item.createdAt) || Date.now()))
+      const status = item.status === 'done' ? '已处理' : '待处理'
+      const lastText = text + ' · ' + status
+      self.setData({ lastFeedbackText: lastText, hintText: buildHint(lastText) })
+    }).catch(function () {})
+  },
+
   onContentInput(e) {
     this.setData({ content: String((e && e.detail && e.detail.value) || '').slice(0, MAX_LEN) })
   },
@@ -109,38 +132,36 @@ Page({
     this.setData({ contact: String((e && e.detail && e.detail.value) || '').slice(0, MAX_CONTACT) })
   },
 
-  // 校验内容长度后拼出反馈文本并复制到剪贴板，提示用户发送给开发者
+  // 校验内容后提交到后台：成功清草稿并提示；限流/不合规按云函数返回的文案提示
   submit() {
-    if (this.data.copying) return
+    if (this.data.submitting) return
     const content = String(this.data.content || '').trim()
     if (content.length < MIN_LEN) {
       ui.toast('请把情况写得再具体一点（至少 ' + MIN_LEN + ' 个字）')
       return
     }
-    const contact = String(this.data.contact || '').trim()
-    const time = fmt.formatDateTime(new Date())
-    const lines = [
-      '【' + this.data.appName + ' · 意见反馈】',
-      '内容：' + content,
-      '联系方式：' + (contact || '未填写'),
-      '版本：v' + this.data.version,
-      '时间：' + time,
-      '设备：' + (this.data.deviceText || '未知'),
-      '来源：' + (this.data.fromPage || '未知'),
-      '账号：' + (this.data.openidMasked || '未登录')
-    ]
     const self = this
-    this.setData({ copying: true })
-    wx.setClipboardData({
-      data: lines.join('\n'),
-      success: function () {
-        self.setData({ copying: false })
-        try { wx.removeStorageSync(DRAFT_KEY) } catch (err) {}
-        ui.alertModal('反馈内容已复制。\n请把它粘贴发送给开发者（微信或邮箱都可以），尽量再附上截图；\n复制的内容不包含档案、图片或昵称。')
-      },
-      fail: function () {
-        self.setData({ copying: false })
-        ui.toast('复制失败，请检查剪贴板权限后重试')
+    this.setData({ submitting: true })
+    cloudApi.feedback('submit', {
+      content: content,
+      contact: String(this.data.contact || '').trim(),
+      version: 'v' + this.data.version,
+      device: this.data.deviceText,
+      page: this.data.fromPage
+    }).then(function () {
+      try { wx.removeStorageSync(DRAFT_KEY) } catch (err) {}
+      self.setData({ submitting: false, content: '', contact: '', lastFeedbackText: '' })
+      self.loadLatest()
+      ui.alertModal('反馈已提交，感谢你！\n我们会尽快在后台查看；如果留了联系方式，需要时会联系你。')
+    }).catch(function (err) {
+      self.setData({ submitting: false })
+      const msg = (err && err.message) || '提交失败，请稍后重试'
+      if (err && err.code === 403) {
+        ui.alertModal(msg)
+      } else if (err && err.code === 429) {
+        ui.alertModal(msg)
+      } else {
+        ui.toast(msg)
       }
     })
   }

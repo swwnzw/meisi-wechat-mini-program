@@ -265,14 +265,15 @@ function buildOverview(collected) {
   active.forEach(function (item) {
     const price = num(item.price)
     totalAmount += price
-    wears += toInt(item.wearCount, 0)
     if (itemMonth(item) === currentMonth) {
       monthNew += 1
       monthAmount += price
     }
   })
+  // 累计穿着与「累计花费」口径一致：含已报废档案穿过的次数
   collected.all.forEach(function (item) {
     totalAmountAll += num(item.price)
+    wears += toInt(item.wearCount, 0)
   })
   return {
     total: active.length,

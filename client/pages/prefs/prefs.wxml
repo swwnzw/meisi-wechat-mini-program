@@ -43,7 +43,7 @@
       <view class="entry-icon">反</view>
       <view class="flex-1">
         <text class="entry-title">意见反馈</text>
-        <text class="entry-desc">写下问题，复制后发给开发者，不含档案内容</text>
+        <text class="entry-desc">写下问题直接提交到后台，不含档案内容</text>
       </view>
       <view class="list-arrow"></view>
     </view>
