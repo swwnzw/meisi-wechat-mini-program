@@ -118,7 +118,7 @@ Page({
   },
 
   switchAccount() {
-    ui.confirm('小程序使用你当前登录的微信账号，档案也按该账号保存。\n如需换号，请先在微信里切换账号，再重新打开小程序。', {
+    ui.confirm('小程序固定使用你当前登录的微信账号，一个微信对应一份档案。\n\n如果有多个微信账号：\n1. 先在微信「我 → 设置 → 切换账号」换到另一个号\n2. 再重新打开本小程序\n\n也可以用下面的按钮先退出当前账号。', {
       title: '切换账号',
       confirmText: '退出当前账号',
       cancelText: '知道了'
@@ -126,7 +126,6 @@ Page({
       if (!ok) return
       app.logout()
       wx.reLaunch({ url: '/pages/login/login' })
-      ui.toast('已退出，请在微信中切换账号后重新打开')
     }).catch(function (err) {
       ui.errorToast(err)
     })

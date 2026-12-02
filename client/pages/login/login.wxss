@@ -34,3 +34,9 @@
 .footer-note { text-align: center; padding: 24rpx 0 12rpx; }
 .footer-main { display: block; font-size: 22rpx; color: #B3A7AB; }
 .footer-sub { display: block; font-size: 20rpx; color: #C3B6BA; margin-top: 6rpx; }
+.login-last { margin: 0 24rpx 20rpx; padding: 22rpx 24rpx; }
+.login-last-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.login-last-label { font-size: 24rpx; color: #8C7F84; }
+.login-last-value { font-size: 24rpx; color: #6E6367; }
+.login-last-tip { display: block; margin-top: 8rpx; font-size: 22rpx; color: #B3A7AB; line-height: 1.6; }
+.login-help { margin-top: 22rpx; text-align: center; font-size: 24rpx; color: #B0415F; }

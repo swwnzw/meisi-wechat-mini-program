@@ -4,6 +4,7 @@ const ui = require('./utils/ui')
 const store = require('./utils/store')
 const PLACEHOLDER_ENV = '请填写你的云环境ID'
 const LOGOUT_KEY = 'ms:logged-out'
+const LAST_OPENID_KEY = 'ms:last-openid'
 const LOGIN_ROUTE = 'pages/login/login'
 function resolveEnv(envId) {
   if (!envId) return undefined
@@ -74,12 +75,20 @@ App({
   },
   _doLogin(extra) {
     return cloudApi.login(extra || {}).then((res) => {
-      const prevOpenid = this.globalData.openid
-      this.globalData.openid = res.openid || ''
-      if (prevOpenid && prevOpenid !== this.globalData.openid) {
+      const nextOpenid = res.openid || ''
+      let lastOpenid = ''
+      try {
+        lastOpenid = String(wx.getStorageSync(LAST_OPENID_KEY) || '')
+      } catch (err) {}
+      const prevOpenid = this.globalData.openid || lastOpenid
+      this.globalData.openid = nextOpenid
+      if (prevOpenid && nextOpenid && prevOpenid !== nextOpenid) {
         store.clearCache()
         store.markAllDirty()
       }
+      try {
+        if (nextOpenid) wx.setStorageSync(LAST_OPENID_KEY, nextOpenid)
+      } catch (err) {}
       this.globalData.user = res.user || null
       this.globalData.loginError = ''
       return res
@@ -100,9 +109,12 @@ App({
     return this.login()
   },
   logout() {
+    let lastOpenid = ''
     try {
+      lastOpenid = String(wx.getStorageSync(LAST_OPENID_KEY) || '')
       wx.clearStorageSync()
       wx.setStorageSync(LOGOUT_KEY, 1)
+      if (lastOpenid) wx.setStorageSync(LAST_OPENID_KEY, lastOpenid)
     } catch (err) {}
     store.clearCache()
     this.globalData.loggedOut = true
@@ -110,6 +122,16 @@ App({
     this.globalData.user = null
     this.globalData.loginReady = null
     this.globalData.loginError = ''
+  },
+  lastAccountMasked() {
+    try {
+      const id = String(wx.getStorageSync(LAST_OPENID_KEY) || '')
+      if (!id) return ''
+      if (id.length <= 10) return id
+      return id.slice(0, 4) + ' **** ' + id.slice(-4)
+    } catch (err) {
+      return ''
+    }
   },
   relogin() {
     try {

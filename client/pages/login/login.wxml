@@ -18,13 +18,20 @@
       <text class="login-point-text">随时可以导出备份，也可以清空全部数据</text>
     </view>
   </view>
+  <view wx:if="{{lastAccountMasked}}" class="card login-last">
+    <view class="login-last-row">
+      <text class="login-last-label">上次登录</text>
+      <text class="login-last-value">{{lastAccountMasked}}</text>
+    </view>
+    <text class="login-last-tip">小程序固定使用你当前登录的微信账号，登录后会显示该账号的档案</text>
+  </view>
   <view wx:if="{{error}}" class="card error-card">
     <text class="error-text">{{error}}</text>
     <view class="btn btn-ghost btn-sm error-retry" bindtap="retry">重试</view>
   </view>
   <view class="login-actions">
     <view class="btn btn-primary btn-block {{logging ? 'btn-disabled' : ''}}" bindtap="doLogin">{{logging ? '登录中…' : '微信一键登录'}}</view>
-    <view class="btn btn-ghost btn-block login-switch" bindtap="switchAccount">切换账号</view>
+    <view class="login-help" bindtap="openSwitchHelp">有多个微信账号？如何切换 ›</view>
     <text class="login-agreement">登录即表示同意 <text class="login-link" bindtap="goAgreement">用户协议与隐私政策</text></text>
   </view>
   <view class="footer-note">
