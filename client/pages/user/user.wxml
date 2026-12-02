@@ -65,9 +65,6 @@
         <view class="list-arrow"></view>
       </view>
     </view>
-    <view class="hint-bar">
-      <text class="hint-text">档案按微信账号隔离保存，换号后原账号的档案不会出现在新账号里。</text>
-    </view>
   </block>
   <feedback />
 </view>

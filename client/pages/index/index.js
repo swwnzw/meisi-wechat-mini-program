@@ -4,6 +4,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
+const wardrobe = require('../../utils/wardrobe')
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const SNAP_KEY = 'index'
 const SNAP_TTL = 30 * 1000
@@ -45,7 +46,12 @@ Page({
     loading: true,
     skeleton: true,
     busy: false,
-    skeletonCells: [1, 2, 3, 4, 5, 6]
+    skeletonCells: [1, 2, 3, 4, 5, 6],
+    wearBusy: false,
+    wearVisible: false,
+    wearTitle: '今天穿哪一条？',
+    wearOptions: [],
+    wearValue: -1
   },
   onLoad() {
     this._snapAt = 0
@@ -367,6 +373,61 @@ Page({
   },
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
+  },
+  // 「穿一条」：列出当前可穿的档案，选一条直接记一次穿着
+  onWearOne() {
+    if (this.data.wearBusy) return
+    const self = this
+    this.setData({ wearBusy: true })
+    app.ensureLogin().then(function () {
+      return wardrobe.wearableItems()
+    }).then(function (items) {
+      self.setData({ wearBusy: false })
+      const list = (items || []).slice(0, 20)
+      if (!list.length) {
+        ui.toast('还没有可穿的档案，先记一笔吧')
+        return
+      }
+      self._wearChoices = list
+      self.setData({
+        wearOptions: list.map(function (item) {
+          return {
+            label: fmt.itemTitle(item),
+            hint: fmt.formatMoney(item.price || 0) + (item.wearCount ? ' · 穿过 ' + item.wearCount + ' 次' : ' · 还没穿过')
+          }
+        }),
+        wearValue: -1,
+        wearVisible: true
+      })
+    }).catch(function (err) {
+      self.setData({ wearBusy: false })
+      ui.errorToast(err)
+    })
+  },
+  closeWear() {
+    this.setData({ wearVisible: false, wearValue: -1 })
+    this._wearChoices = null
+  },
+  onWearSelect(e) {
+    const index = e && e.detail ? e.detail.index : -1
+    const item = (this._wearChoices || [])[index]
+    this.setData({ wearVisible: false, wearValue: -1 })
+    this._wearChoices = null
+    if (!item) return
+    const self = this
+    cloudApi.stocking('wear', { id: item._id }).then(function () {
+      wardrobe.invalidate()
+      ui.toast('已记录穿着 · ' + fmt.itemTitle(item), 'success')
+      self.afterWrite()
+    }).catch(function (err) {
+      ui.errorToast(err)
+    })
+  },
+  // 写入后统一刷新：清快照 + 标记脏数据 + 重新拉首页
+  afterWrite() {
+    store.markAllDirty()
+    this.removeSnapshot()
+    return this.loadAll({ force: true })
   },
   goAllBills() {
     store.setIntent({ view: 'active', state: '' })

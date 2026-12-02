@@ -1,3 +1,5 @@
+const tabbar = require('../../utils/tabbar')
+
 Component({
   properties: {
     visible: { type: Boolean, value: false },
@@ -9,6 +11,10 @@ Component({
     rows: []
   },
   observers: {
+    visible(value) {
+      if (value) tabbar.hide()
+      else tabbar.show()
+    },
     options(list) { this.syncRows(list) }
   },
   lifetimes: {

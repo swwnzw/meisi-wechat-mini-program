@@ -77,13 +77,13 @@
         <view class="list-arrow"></view>
       </view>
     </view>
-    <view class="quick-single">
-      <view class="btn btn-primary btn-block" bindtap="goRecord">记一笔</view>
+    <view class="quick-row">
+      <view class="btn btn-primary quick-btn" bindtap="goRecord">记一笔</view>
+      <view class="btn btn-ghost quick-btn {{wearBusy ? 'btn-disabled' : ''}}" bindtap="onWearOne">{{wearBusy ? '读取中…' : '穿一条'}}</view>
     </view>
     <view wx:if="{{hasData && !loading && totalAll === 0}}" class="card onboard">
       <text class="onboard-title">从第一笔开始</text>
       <text class="onboard-desc">记录品牌、价格、购买日期与图片，之后的穿着和清洗都会沉淀成一份档案。</text>
-      <view class="btn btn-primary onboard-btn" bindtap="goRecord">记一笔</view>
     </view>
     <block wx:for="{{todoGroups}}" wx:key="key">
       <view class="card todo-card">
@@ -146,5 +146,13 @@
       </view>
     </view>
   </block>
+  <option-sheet
+    visible="{{wearVisible}}"
+    title="{{wearTitle}}"
+    options="{{wearOptions}}"
+    value="{{wearValue}}"
+    bindselect="onWearSelect"
+    bindclose="closeWear"
+  />
   <feedback />
 </view>

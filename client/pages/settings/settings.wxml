@@ -20,7 +20,7 @@
     </view>
   </block>
   <block wx:else>
-    <view class="profile-card" bindtap="goUser" hover-class="profile-card-hover">
+    <view class="profile-card">
       <view class="profile-cover">
         <view class="profile-cover-blob profile-cover-blob-a"></view>
         <view class="profile-cover-blob profile-cover-blob-b"></view>
@@ -33,77 +33,75 @@
         </view>
         <view class="flex-1 identity-main">
           <text class="identity-name">{{nickname || '丝物用户'}}</text>
-          <text class="identity-desc">头像、昵称与账号 · 点这里修改</text>
-        </view>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="profile-stats">
-        <view class="profile-stats-head">
-          <text class="profile-stats-title">我的数据</text>
-          <text class="profile-stats-desc">含已报废</text>
-        </view>
-        <view class="overview-row">
-          <view class="stat-cell">
-            <text class="stat-value">{{summary.count}}</text>
-            <text class="stat-label">在用档案</text>
-          </view>
-          <view class="stat-cell">
-            <text class="stat-value">{{summary.amountText}}</text>
-            <text class="stat-label">累计花费</text>
-          </view>
-          <view class="stat-cell">
-            <text class="stat-value">{{summary.monthNew}}</text>
-            <text class="stat-label">本月新增</text>
-          </view>
-          <view class="stat-cell">
-            <text class="stat-value">{{summary.wears}}</text>
-            <text class="stat-label">累计穿着</text>
-          </view>
+          <text class="identity-desc">资料在「设置 → 账号与资料」里改</text>
         </view>
       </view>
     </view>
-    <view class="card">
-      <view class="section-head">
-        <text class="section-title">设置</text>
-        <text class="section-desc">管理与支持</text>
+
+    <view class="fun-head">
+      <text class="fun-title">玩点有意思的</text>
+      <text class="fun-desc">别只数件数，先看看怎么穿</text>
+    </view>
+    <view class="fun-grid">
+      <view class="fun-tile" hover-class="fun-tile-hover" bindtap="onWearPick">
+        <view class="fun-icon fun-icon-wear">穿</view>
+        <text class="fun-name">今日穿哪条</text>
+        <text class="fun-tip">随机推荐一条</text>
       </view>
-      <view class="setting-row" bindtap="goData">
-        <view class="flex-1">
-          <text class="setting-title">数据管理</text>
-          <text class="setting-desc">数据概览、导出备份、清空数据</text>
-        </view>
-        <view class="list-arrow"></view>
+      <view class="fun-tile" hover-class="fun-tile-hover" bindtap="onRandomDetail">
+        <view class="fun-icon fun-icon-flip">翻</view>
+        <text class="fun-name">随便翻一条</text>
+        <text class="fun-tip">回顾旧档案</text>
       </view>
-      <view class="setting-row" bindtap="goHelp">
-        <view class="flex-1">
-          <text class="setting-title">使用帮助</text>
-          <text class="setting-desc">怎么记一笔、待洗是什么、怎么备份</text>
-        </view>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="setting-row" bindtap="copyFeedback">
-        <view class="flex-1">
-          <text class="setting-title">意见反馈</text>
-          <text class="setting-desc">复制问题信息发给开发者，不含档案内容</text>
-        </view>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="setting-row" bindtap="goAbout">
-        <view class="flex-1">
-          <text class="setting-title">关于丝物手记与隐私</text>
-          <text class="setting-desc">应用介绍、隐私政策与用户协议</text>
-        </view>
-        <text class="setting-value">v{{version}}</text>
-        <view class="list-arrow"></view>
+      <view class="fun-tile" hover-class="fun-tile-hover" bindtap="onHealthCheck">
+        <view class="fun-icon fun-icon-check">检</view>
+        <text class="fun-name">衣橱体检</text>
+        <text class="fun-tip">该洗该穿早知道</text>
       </view>
     </view>
-    <view class="logout-row" bindtap="logout">
-      <text class="logout-text">退出登录</text>
+
+    <view class="prefs-btn" hover-class="prefs-btn-hover" bindtap="goPrefs">
+      <view class="prefs-icon">设</view>
+      <view class="flex-1">
+        <text class="prefs-name">设置</text>
+        <text class="prefs-desc">账号、数据、帮助与隐私</text>
+      </view>
+      <view class="list-arrow"></view>
     </view>
-    <view class="footer-note">
-      <text class="footer-main">{{appName}} · v{{version}}</text>
-      <text class="footer-sub">档案与图片只保存在你的微信里，只有你能看到</text>
+
+    <view class="tip-card">
+      <view class="tip-label">小贴士</view>
+      <text class="tip-text">{{tip}}</text>
     </view>
   </block>
+
+  <view wx:if="{{pickVisible}}" class="mask" bindtap="closePick">
+    <view class="dialog" catchtap="noop">
+      <text class="dialog-title">今天就穿它？</text>
+      <view class="pick-card">
+        <text class="pick-name">{{pickItem.title}}</text>
+        <text class="pick-meta">{{pickItem.meta}}</text>
+      </view>
+      <view class="btn-row dialog-btns">
+        <view class="btn btn-plain" bindtap="repick">换一条</view>
+        <view class="btn btn-primary {{pickBusy ? 'btn-disabled' : ''}}" bindtap="wearPick">就它了</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{healthVisible}}" class="mask" bindtap="closeHealth">
+    <view class="dialog" catchtap="noop">
+      <text class="dialog-title">衣橱体检</text>
+      <view class="health-list">
+        <view wx:for="{{healthLines}}" wx:key="label" class="health-row">
+          <text class="health-label">{{item.label}}</text>
+          <text class="health-value">{{item.value}}</text>
+        </view>
+      </view>
+      <text class="health-tip">{{healthTip}}</text>
+      <view class="btn btn-primary btn-block" bindtap="closeHealth">知道了</view>
+    </view>
+  </view>
+
   <feedback />
 </view>

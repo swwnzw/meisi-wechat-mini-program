@@ -10,6 +10,7 @@
     "pages/about/about",
     "pages/login/login",
     "pages/user/user",
+    "pages/prefs/prefs",
     "pages/data/data"
   ],
   "window": {

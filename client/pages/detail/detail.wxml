@@ -184,13 +184,6 @@
       <view class="dialog" catchtap="noop">
         <text class="dialog-title">更多操作</text>
         <view class="more-list">
-          <view wx:if="{{!item.deleted}}" class="entry" bindtap="goEdit">
-            <view class="flex-1">
-              <text class="entry-title">编辑档案</text>
-              <text class="entry-desc">修改品牌、价格、图片等信息</text>
-            </view>
-            <view class="list-arrow"></view>
-          </view>
           <view class="entry" bindtap="copyInfo">
             <view class="flex-1">
               <text class="entry-title">复制档案信息</text>

@@ -1,0 +1,71 @@
+<view class="page prefs-page">
+  <nav-bar title="设置" />
+
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">账号</text>
+      <text class="section-desc">按微信账号保存</text>
+    </view>
+    <view class="entry" bindtap="goUser" hover-class="entry-hover">
+      <view class="entry-avatar">
+        <image wx:if="{{avatarUrl}}" class="entry-avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="entry-avatar-img entry-avatar-empty">{{avatarLetter}}</view>
+      </view>
+      <view class="flex-1">
+        <text class="entry-title">{{nickname || '丝物用户'}}</text>
+        <text class="entry-desc">头像、昵称、账号标识与切换账号</text>
+      </view>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">数据</text>
+      <text class="section-desc">只保存在你的微信里</text>
+    </view>
+    <view class="entry" bindtap="goData" hover-class="entry-hover">
+      <view class="entry-icon">数</view>
+      <view class="flex-1">
+        <text class="entry-title">数据管理</text>
+        <text class="entry-desc">导出备份、换手机恢复、清空全部数据</text>
+      </view>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+
+  <view class="card entry-card">
+    <view class="section-head entry-head">
+      <text class="section-title">帮助与关于</text>
+      <text class="section-desc">点开查看</text>
+    </view>
+    <view class="entry" bindtap="copyFeedback" hover-class="entry-hover">
+      <view class="entry-icon">反</view>
+      <view class="flex-1">
+        <text class="entry-title">意见反馈</text>
+        <text class="entry-desc">复制问题信息发给开发者，不含档案内容</text>
+      </view>
+      <view class="list-arrow"></view>
+    </view>
+    <view class="entry" bindtap="goAbout" hover-class="entry-hover">
+      <view class="entry-icon">关</view>
+      <view class="flex-1">
+        <text class="entry-title">关于、使用帮助与隐私</text>
+        <text class="entry-desc">应用介绍、常见问题、隐私政策与用户协议</text>
+      </view>
+      <text class="entry-value">v{{version}}</text>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+
+  <view class="logout-row" bindtap="logout">
+    <text class="logout-text">退出登录</text>
+  </view>
+
+  <view class="footer-note">
+    <text class="footer-main">{{appName}} · v{{version}}</text>
+    <text class="footer-sub">档案与图片只保存在你的微信里，只有你能看到</text>
+  </view>
+
+  <feedback />
+</view>
