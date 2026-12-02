@@ -34,6 +34,7 @@
 | 12 | 依赖版本浮动、本地残留 pre-privacy 备份分支 | `wx-server-sdk` 由 `~2.6.3` 锁定为 `2.6.3`；删除本地 `backup/pre-privacy-scrub` 分支并 `git gc`；push 脚本仅推 `main` |
 | 13 | 复制 openid / 导出含个人数据，缺少提示 | 复制账号标识前二次确认并提示不要公开；导出提示「含昵称、备注、图片文件名，勿粘贴到公共环境」 |
 | 14 | 死代码 / 重复样式 / 无用资源 | 删除未用导出与函数、合并重复 WXSS、移除 8 张 PNG 图标（改用自绘内联 SVG），包体积约减少 12 KB |
+| 15 | 反馈入库后无审核/处理界面，普通用户可能反复提交、投递广告 | 反馈改为入库（限流 10 分钟 1 次 + 24h 3 条 + 同内容拒绝）并做规则 + `msgSecCheck` 筛查；新增开发者后台（`admin` 云函数 + `pages/admin`）处理状态/回复/删除；`admin` 每个动作先校验 openid 白名单，非管理员 403 |
 
 ---
 
@@ -47,6 +48,7 @@
 4. **内容安全能力**：确认 `msgSecCheck` 已开通类目权限；如需图片审核，开通 `mediaCheckAsync`（当前未接入，见 4.1）。
 5. **用户隐私保护指引**：按 `PRIVACY-GUIDELINE-COPY.md` 的对照表逐项声明：微信昵称/头像、相册、摄像头、剪贴板（只写）；若后台要求，接入 `wx.requirePrivacyAuthorize` / `__usePrivacyCheck__`（当前代码未接入，见 4.6）。
 6. **实际依赖版本**：在云开发控制台查看云函数安装的 `protobufjs` / `axios` / `jsonwebtoken` / `xml2js` 版本（见第 5 节）。
+7. **开发者后台白名单**：确认 `cloudfunctions/admin/config.local.js`（或云函数环境变量 `ADMIN_OPENIDS`）里只有你自己的 openid；该文件已 gitignore，**不要提交**。检查 `feedbacks` 集合权限为「仅创建者可读写」，后台读写只走 `admin` 云函数。
 
 ---
 
@@ -87,6 +89,10 @@ JSON 含昵称、价格、备注、图片 fileID；剪贴板是系统共享资�
 
 ### 4.9 `purge` 不删除账号资料（低，已文档化）
 清空数据删除档案、记录、字典项与云端图片，**保留昵称与头像**；确认文案与隐私说明已明确写出这一例外。若需要「连账号一起删除」，属于另一个产品决策，需同时处理登录态重建。
+
+### 4.10 开发者后台白名单与审计（低）
+管理员 openid 白名单存放在 `cloudfunctions/admin/config.local.js`（已 gitignore，但它会随云函数代码上传到云端，有云开发控制台权限的人能看到）或环境变量；后台目前只记录 `handledBy`（脱敏 openid）/`updatedAt`，没有独立的操作审计表。
+**后续**：白名单改走环境变量并限制控制台权限；反馈状态变更与删除写入只追加的 `admin_logs` 集合；后台操作加二次确认（删除已有 confirm，清理已有 `CLEAN-TEST`）。
 
 ---
 

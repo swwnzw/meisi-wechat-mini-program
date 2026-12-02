@@ -1,0 +1,11 @@
+{
+  "name": "admin",
+  "version": "1.0.0",
+  "description": "丝物手记开发者后台云函数：反馈管理、数据概览与巡检（仅管理员 openid 可用）",
+  "main": "index.js",
+  "author": "丝物手记",
+  "license": "MIT",
+  "dependencies": {
+    "wx-server-sdk": "2.6.3"
+  }
+}

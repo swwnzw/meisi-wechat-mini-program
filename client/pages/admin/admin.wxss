@@ -1,0 +1,274 @@
+/* pages/admin/admin.wxss — 开发者后台：概览指标、反馈列表与巡检卡片 */
+.admin-page {
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 8rpx;
+  padding: 8rpx;
+  margin-bottom: 20rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  border: 1rpx solid #F4E9EB;
+}
+
+.admin-tab {
+  position: relative;
+  flex: 1;
+  height: 64rpx;
+  line-height: 64rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #9C8F94;
+  border-radius: 14rpx;
+}
+
+.admin-tab-on {
+  background: #FBEDF0;
+  color: #B0415F;
+  font-weight: 600;
+}
+
+.admin-dot {
+  position: absolute;
+  top: 6rpx;
+  right: 18rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  padding: 0 6rpx;
+  border-radius: 14rpx;
+  background: #B0415F;
+  color: #fff;
+  font-size: 18rpx;
+}
+
+.metric-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8rpx;
+}
+
+.metric {
+  width: 33.33%;
+  padding: 18rpx 0;
+  text-align: center;
+}
+
+.metric-value {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #2E2A2B;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-value.metric-warn {
+  color: #B3453B;
+}
+
+.metric-label {
+  display: block;
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #9C8F94;
+}
+
+.admin-rows {
+  border-top: 1rpx solid #F4E9EB;
+  margin-top: 8rpx;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #F7F0F1;
+  font-size: 25rpx;
+}
+
+.admin-row:last-child {
+  border-bottom: none;
+}
+
+.admin-row-label {
+  color: #6B6165;
+}
+
+.admin-row-value {
+  color: #2E2A2B;
+  max-width: 62%;
+  text-align: right;
+  word-break: break-all;
+}
+
+.admin-empty {
+  padding: 36rpx 0;
+  text-align: center;
+  color: #9C8F94;
+  font-size: 24rpx;
+}
+
+.admin-tip {
+  display: block;
+  font-size: 23rpx;
+  line-height: 1.7;
+  color: #8A7F84;
+  margin: 8rpx 0 16rpx;
+}
+
+.fb-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.fb-chip {
+  padding: 0 22rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  border-radius: 28rpx;
+  background: #fff;
+  border: 1rpx solid #F0E4E7;
+  color: #6B6165;
+  font-size: 24rpx;
+}
+
+.fb-chip-on {
+  background: #B0415F;
+  border-color: #B0415F;
+  color: #fff;
+}
+
+.fb-item {
+  padding: 22rpx 24rpx;
+}
+
+.fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fb-badge {
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
+  font-size: 21rpx;
+}
+
+.fb-badge-new {
+  background: #FBEDF0;
+  color: #B0415F;
+}
+
+.fb-badge-processing {
+  background: #FDF3E7;
+  color: #A9762F;
+}
+
+.fb-badge-done {
+  background: #EDF5EE;
+  color: #4E7A55;
+}
+
+.fb-time {
+  font-size: 22rpx;
+  color: #9C8F94;
+}
+
+.fb-content {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.65;
+  color: #2E2A2B;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.fb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 12rpx;
+  font-size: 21rpx;
+  color: #9C8F94;
+}
+
+.admin-detail {
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.admin-detail-content {
+  display: block;
+  margin: 16rpx 0;
+  font-size: 27rpx;
+  line-height: 1.7;
+  color: #2E2A2B;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.admin-reply {
+  width: 100%;
+  height: 150rpx;
+  margin: 8rpx 0;
+  padding: 16rpx;
+  box-sizing: border-box;
+  background: #FBF7F6;
+  border-radius: 16rpx;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.deny-card {
+  text-align: center;
+  padding: 56rpx 36rpx;
+}
+
+.deny-icon {
+  width: 96rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  margin: 0 auto 20rpx;
+  border-radius: 28rpx;
+  background: #FBEDF0;
+  color: #B0415F;
+  font-size: 40rpx;
+}
+
+.deny-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2E2A2B;
+}
+
+.deny-desc {
+  display: block;
+  margin: 16rpx 0 24rpx;
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: #8A7F84;
+}
+
+.deny-hint {
+  display: block;
+  margin-bottom: 24rpx;
+  padding: 16rpx;
+  border-radius: 14rpx;
+  background: #FDF3E7;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #A9762F;
+  text-align: left;
+}
+
+.fb-chip-on .admin-dot {
+  background: #fff;
+  color: #B0415F;
+}

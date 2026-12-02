@@ -62,7 +62,7 @@
     <text class="logout-text">退出登录</text>
   </view>
 
-  <view class="footer-note">
+  <view class="footer-note" bindlongpress="onFooterLongPress">
     <text class="footer-main">{{appName}} · v{{version}}</text>
     <text class="footer-sub">档案与图片只保存在你的微信里，只有你能看到</text>
   </view>

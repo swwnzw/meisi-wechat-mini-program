@@ -1,0 +1,213 @@
+<view class="page admin-page">
+  <nav-bar title="开发者后台" />
+
+  <block wx:if="{{checking}}">
+    <view class="card">
+      <view class="skeleton sk-line"></view>
+      <view class="skeleton sk-line"></view>
+    </view>
+  </block>
+
+  <block wx:elif="{{!isAdmin}}">
+    <view class="card deny-card">
+      <view class="deny-icon">锁</view>
+      <text class="deny-title">没有开发者权限</text>
+      <text class="deny-desc">这个页面只对开发者本人开放。如果你看到这个提示，说明当前微信账号不在白名单里。</text>
+      <text wx:if="{{!adminsConfigured}}" class="deny-hint">云函数 admin 还没配置白名单：部署时带上 config.local.js，或在云开发控制台给 admin 配置环境变量 ADMIN_OPENIDS。</text>
+      <view class="btn btn-primary btn-block" bindtap="back">返回</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="admin-tabs">
+      <view class="admin-tab {{tab === 'overview' ? 'admin-tab-on' : ''}}" data-tab="overview" bindtap="onTabTap">概览</view>
+      <view class="admin-tab {{tab === 'feedback' ? 'admin-tab-on' : ''}}" data-tab="feedback" bindtap="onTabTap">
+        反馈<text wx:if="{{fbCounts.new}}" class="admin-dot">{{fbCounts.new}}</text>
+      </view>
+      <view class="admin-tab {{tab === 'data' ? 'admin-tab-on' : ''}}" data-tab="data" bindtap="onTabTap">数据</view>
+      <view class="admin-tab {{tab === 'tools' ? 'admin-tab-on' : ''}}" data-tab="tools" bindtap="onTabTap">工具</view>
+    </view>
+
+    <!-- 概览 -->
+    <block wx:if="{{tab === 'overview'}}">
+      <view class="card">
+        <view class="section-head">
+          <text class="section-title">数据概览</text>
+          <text class="section-desc" bindtap="refresh">刷新</text>
+        </view>
+        <view wx:if="{{overview}}" class="metric-grid">
+          <view class="metric">
+            <text class="metric-value">{{overview.users}}</text>
+            <text class="metric-label">用户</text>
+          </view>
+          <view class="metric">
+            <text class="metric-value">{{overview.stockings.all}}</text>
+            <text class="metric-label">档案总数</text>
+          </view>
+          <view class="metric">
+            <text class="metric-value">{{overview.stockings.active}}</text>
+            <text class="metric-label">在用</text>
+          </view>
+          <view class="metric">
+            <text class="metric-value">{{overview.stockings.retired}}</text>
+            <text class="metric-label">报废</text>
+          </view>
+          <view class="metric">
+            <text class="metric-value">{{overview.events}}</text>
+            <text class="metric-label">事件记录</text>
+          </view>
+          <view class="metric">
+            <text class="metric-value {{overview.feedbacks.new ? 'metric-warn' : ''}}">{{overview.feedbacks.new}}</text>
+            <text class="metric-label">待处理反馈</text>
+          </view>
+        </view>
+        <view wx:if="{{overview}}" class="admin-rows">
+          <view class="admin-row">
+            <text class="admin-row-label">今日新增</text>
+            <text class="admin-row-value">档案 {{overview.today.stockings}} · 事件 {{overview.today.events}} · 反馈 {{overview.today.feedbacks}}</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">近 7 天</text>
+            <text class="admin-row-value">用户 {{overview.week.users}} · 档案 {{overview.week.stockings}} · 反馈 {{overview.week.feedbacks}}</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">含图档案 / 回收站</text>
+            <text class="admin-row-value">{{overview.stockings.withImage}} / {{overview.stockings.trash}}</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">云环境</text>
+            <text class="admin-row-value">{{overview.env || '—'}}</text>
+          </view>
+        </view>
+        <view wx:else class="admin-empty">加载中…</view>
+      </view>
+    </block>
+
+    <!-- 反馈 -->
+    <block wx:if="{{tab === 'feedback'}}">
+      <view class="fb-seg">
+        <view class="fb-chip {{fbStatus === 'new' ? 'fb-chip-on' : ''}}" data-status="new" bindtap="onFbStatus">待处理 {{fbCounts.new}}</view>
+        <view class="fb-chip {{fbStatus === 'processing' ? 'fb-chip-on' : ''}}" data-status="processing" bindtap="onFbStatus">处理中 {{fbCounts.processing}}</view>
+        <view class="fb-chip {{fbStatus === 'done' ? 'fb-chip-on' : ''}}" data-status="done" bindtap="onFbStatus">已处理 {{fbCounts.done}}</view>
+        <view class="fb-chip {{fbStatus === '' ? 'fb-chip-on' : ''}}" data-status="" bindtap="onFbStatus">全部 {{fbCounts.all}}</view>
+      </view>
+
+      <view wx:if="{{fbBusy}}" class="admin-empty">加载中…</view>
+      <view wx:elif="{{!fbList.length}}" class="card admin-empty">这个状态下还没有反馈</view>
+      <view wx:for="{{fbList}}" wx:key="id" class="card fb-item" data-id="{{item.id}}" bindtap="openFeedback">
+        <view class="fb-head">
+          <text class="fb-badge fb-badge-{{item.status}}">{{item.statusText}}</text>
+          <text class="fb-time">{{item.timeText}}</text>
+        </view>
+        <text class="fb-content">{{item.shortContent}}</text>
+        <view class="fb-meta">
+          <text>{{item.openidMasked}}</text>
+          <text wx:if="{{item.version}}">v{{item.version}}</text>
+          <text wx:if="{{item.contact}}">联系方式：{{item.contact}}</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- 数据 -->
+    <block wx:if="{{tab === 'data'}}">
+      <view class="card">
+        <view class="section-head">
+          <text class="section-title">数据巡检</text>
+          <text class="section-desc" bindtap="loadAudit">重新巡检</text>
+        </view>
+        <view wx:if="{{audit}}" class="admin-rows">
+          <view class="admin-row">
+            <text class="admin-row-label">测试档案</text>
+            <text class="admin-row-value {{audit.testStockings ? 'metric-warn' : ''}}">{{audit.testStockings}} 条</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">孤儿事件</text>
+            <text class="admin-row-value">{{audit.orphanEvents}} 条（扫描 {{audit.eventsScanned}} 条）</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">图片标识不一致</text>
+            <text class="admin-row-value">{{audit.imageMismatch}} 条</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">在用档案</text>
+            <text class="admin-row-value">{{audit.activeCount}} 条</text>
+          </view>
+          <view class="admin-row">
+            <text class="admin-row-label">未处理反馈</text>
+            <text class="admin-row-value">{{audit.feedbacksNew}} 条</text>
+          </view>
+        </view>
+        <view wx:else class="admin-empty">加载中…</view>
+      </view>
+      <view class="card">
+        <view class="section-head">
+          <text class="section-title">清理测试数据</text>
+          <text class="section-desc">真实档案不受影响</text>
+        </view>
+        <text class="admin-tip">删除品牌以「T-」开头、或名称含 CHK / 测试 的档案，以及它们的事件记录。需要二次输入 CLEAN-TEST。</text>
+        <view class="btn btn-danger btn-block {{cleanupBusy ? 'btn-disabled' : ''}}" bindtap="cleanTest">{{cleanupBusy ? '清理中…' : '清理测试档案'}}</view>
+      </view>
+    </block>
+
+    <!-- 工具 -->
+    <block wx:if="{{tab === 'tools'}}">
+      <view class="card">
+        <view class="section-head">
+          <text class="section-title">当前账号</text>
+          <text class="section-desc">仅本机可见</text>
+        </view>
+        <view class="admin-row" bindtap="copyOpenid">
+          <text class="admin-row-label">账号标识</text>
+          <text class="admin-row-value">{{maskedOpenid}} · 点击复制</text>
+        </view>
+        <view class="admin-row">
+          <text class="admin-row-label">白名单</text>
+          <text class="admin-row-value">{{adminsConfigured ? '已配置' : '未配置'}}</text>
+        </view>
+      </view>
+      <view class="card">
+        <view class="section-head">
+          <text class="section-title">入口与说明</text>
+          <text class="section-desc">v{{version}}</text>
+        </view>
+        <text class="admin-tip">入口：在「设置」页底部版本号上连续长按 5 次。权限由云函数 admin 的白名单决定（config.local.js 或环境变量 ADMIN_OPENIDS），普通用户打开本页只会看到「没有开发者权限」。</text>
+        <text class="admin-tip">反馈处理结果只保存在 feedbacks 集合（status / reply / handledBy / updatedAt），用户端不会看到回复，除非后续在反馈页增加「查看回复」。</text>
+      </view>
+    </block>
+  </block>
+
+  <view wx:if="{{detail}}" class="mask" bindtap="closeDetail">
+    <view class="dialog admin-detail" catchtap="noop">
+      <view class="fb-head">
+        <text class="fb-badge fb-badge-{{detail.status}}">{{detail.statusText}}</text>
+        <text class="fb-time">{{detail.timeText}}</text>
+      </view>
+      <text class="admin-detail-content">{{detail.content}}</text>
+      <view class="admin-rows">
+        <view class="admin-row">
+          <text class="admin-row-label">联系方式</text>
+          <text class="admin-row-value">{{detail.contact || '未填写'}}</text>
+        </view>
+        <view class="admin-row">
+          <text class="admin-row-label">来源</text>
+          <text class="admin-row-value">{{detail.page || '—'}} · {{detail.versionText || '—'}}</text>
+        </view>
+        <view class="admin-row">
+          <text class="admin-row-label">设备</text>
+          <text class="admin-row-value">{{detail.device || '—'}}</text>
+        </view>
+      </view>
+      <textarea class="admin-reply" value="{{replyText}}" maxlength="300" placeholder="回复内容（可选，最多 300 字）" bindinput="onReplyInput" />
+      <view class="btn-row dialog-btns">
+        <view class="btn btn-plain" data-status="processing" bindtap="setStatus">处理中</view>
+        <view class="btn btn-primary" data-status="done" bindtap="setStatus">标记已处理</view>
+      </view>
+      <view class="btn-row dialog-btns">
+        <view class="btn btn-plain" bindtap="saveReply">只保存回复</view>
+        <view class="btn btn-danger" bindtap="removeFeedback">删除</view>
+      </view>
+    </view>
+  </view>
+
+  <feedback />
+</view>

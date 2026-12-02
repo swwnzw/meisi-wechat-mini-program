@@ -50,11 +50,12 @@ miniprogram/
 │  │  ├─ gallery/               # 图片档案：双列瀑布流 + 状态筛选 + 懒加载
 │  │  ├─ settings/              # 我的：资料卡 + 三个趣味入口（今日穿哪条 / 随便翻一条 / 衣橱体检）+ 设置按钮 + 小贴士
 │  │  ├─ prefs/                 # 设置：账号与资料 / 数据管理 / 意见反馈 / 关于·帮助·隐私 / 退出登录
-│  │  ├─ feedback/              # 意见反馈：问题描述（草稿自动保存）+ 联系方式（选填）+ 自动附带环境信息，一键复制
+│  │  ├─ feedback/              # 意见反馈：问题描述（草稿自动保存）+ 联系方式 + 自动附带环境信息，提交到云端 feedbacks（限流 + 内容筛查）
 │  │  ├─ about/                 # 关于与隐私：版本、数据存储说明、隐私政策、用户协议、使用帮助
 │  │  ├─ login/                 # 登录：微信一键登录 / 切换账号说明（退出后不再自动登录）
 │  │  ├─ user/                  # 用户管理：头像（相册/相机 + 压缩）、昵称、账号标识、切换账号
-│  │  └─ data/                  # 数据管理：导出备份（JSON 复制）+ 清空全部数据（双确认）
+│  │  ├─ data/                  # 数据管理：导出备份（JSON 复制）+ 清空全部数据（双确认）
+│  │  └─ admin/                 # 开发者后台（隐藏）：长按设置页底部版本号 5 次进入；概览 / 反馈处理 / 数据巡检 / 工具
 │  ├─ components/
 │  │  ├─ feedback/              # 自定义提示：toast / 居中确认框 / 底部菜单 / loading（替代原生弹窗）
 │  │  ├─ nav-bar/               # 沉浸式顶部导航：状态栏/胶囊自适应 + 毛玻璃 + 返回/标题/品牌
@@ -73,7 +74,9 @@ miniprogram/
    ├─ stocking/                 # 档案主函数（增删改查 + 状态机 + 事件流水 + 导出 + 清空）
    ├─ stats/                    # 统计聚合
    ├─ dict/                     # 字典 list / add
-   └─ seed/                     # 幂等写入 8 类字典种子
+   ├─ seed/                     # 幂等写入 8 类字典种子
+   ├─ feedback/                 # 意见反馈：入库 + 限流 + 内容筛查
+   └─ admin/                    # 开发者后台：白名单校验 + 概览 / 反馈处理 / 巡检 / 清理测试数据
 ```
 
 > 每个云函数只有 `index.js` + `package.json`（依赖仅 `wx-server-sdk`），不含 `node_modules`；部署时由开发者工具「云端安装依赖」安装。
@@ -104,25 +107,29 @@ module.exports = {
 
 > 未填写时会退化为「默认环境」（即开发者工具当前选中的云环境）；正式发布前务必填写，`config.js` 里的占位文案会被自动忽略。
 
-### 2.3 上传并部署 5 个云函数
+### 2.3 上传并部署 7 个云函数
 
-在开发者工具左侧资源管理器展开 `cloudfunctions/`，分别右键以下 5 个目录 → **上传并部署：云端安装依赖（不上传 node_modules）**：
+在开发者工具左侧资源管理器展开 `cloudfunctions/`，分别右键以下 7 个目录 → **上传并部署：云端安装依赖（不上传 node_modules）**：
 
 | 云函数 | 作用 |
 | --- | --- |
 | `login` | 用 OPENID 在 `users` 集合 upsert 用户，返回 `{code, openid, user}` |
 | `stocking` | 档案增删改查、生命周期流转、事件流水 |
-| `stats` | 概览 / 状态 / 维度 / 趋势 / 成本 / 待办 |
+| `stats` | 概览 / 状态 / 维度 / 趋势 / 成本 / 使用 / 待办 |
 | `dict` | 字典 `list` / `add` |
 | `seed` | 幂等写入 8 类字典种子（品牌/颜色/款式/材质/渠道/尺码/季节/场景） |
+| `feedback` | 意见反馈入库 + 限流 + 内容筛查 |
+| `admin` | 开发者后台：白名单校验 + 概览 / 反馈处理 / 数据巡检 / 清理测试数据 |
 
-部署完成后可在「云开发控制台 → 云函数 → 函数列表」看到 5 个函数。
+部署完成后可在「云开发控制台 → 云函数 → 函数列表」看到 7 个函数。
+
+> `admin` 云函数的白名单写在 `cloudfunctions/admin/config.local.js`（已 gitignore，不会进公开仓库）或环境变量 `ADMIN_OPENIDS`（逗号分隔的 openid）。未配置时只有微信开发者工具里能看到入口提示，普通用户长按也进不去。
 
 **命令行部署（可选，适合批量）**：必须带 `-r`（云端安装依赖），否则线上会报 `Cannot find module 'wx-server-sdk'`。
 
 ```powershell
 # 逐个部署更稳（同时部署多个时，前一个函数可能仍处于 Updating 状态导致失败）
-foreach ($f in @('login','stocking','stats','dict','seed')) {
+foreach ($f in @('login','stocking','stats','dict','seed','feedback','admin')) {
   & '<微信开发者工具安装目录>\cli.bat' cloud functions deploy `
       --env <你的环境ID> --names $f -r --project .\miniprogram
   Start-Sleep -Seconds 8
@@ -295,12 +302,12 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 
 | 检查项 | 结果 |
 | --- | --- |
-| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、13 个页面 json、5 个云函数 `package.json`） | 全部通过 |
-| `node --check` 检查全部 32 个 JS（客户端 27 + 云函数 5） | 32/32 通过 |
-| `app.json` 的 13 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
+| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、14 个页面 json、7 个云函数 `package.json`） | 全部通过 |
+| `node --check` 检查全部 36 个 JS（客户端 29 + 云函数 7） | 36/36 通过 |
+| `app.json` 的 14 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
 | tabBar 4 个页面均在最外层 `custom-tab-bar/` 注册，图标为内联自绘 SVG（无 PNG / 无第三方图标库） | 通过 |
 | 仓库无字体文件（无 `@font-face`）、无 `node_modules`、无第三方 JS | 通过 |
-| `cloudfunctions/` 下 5 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
+| `cloudfunctions/` 下 7 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
 | 未创建 `node_modules`；未引用 `stockings/node_modules/@vue`（原生项目不需要 Vue） | 通过 |
 
 复跑方式：
@@ -346,6 +353,7 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 | 记录卡（全部 / 损耗） | 详情页 | 把「事件流水 + 损耗记录」合并为一个卡内 tab |
 | 数据导出 | 设置 → 数据管理 | `stocking.export` → JSON 字符串写入剪贴板，自行保存备份 |
 | 清空全部数据 | 设置 → 数据管理 | `stocking.purge`，双确认 + 输入「确认清空」 |
+| 开发者后台（隐藏） | 设置页底部版本号**长按 5 次** → `pages/admin/admin` | 云函数 `admin` 白名单校验；概览（用户/档案/事件/待处理反馈）、反馈处理（处理中/已处理/回复/删除）、数据巡检（测试档案/孤儿事件/图片不一致）、清理测试数据（需输入 `CLEAN-TEST`）；普通用户长按无反应 |
 | 意见反馈 | 设置 → 意见反馈（`pages/feedback/feedback`） | 问题描述（5–500 字，草稿自动保存）+ 联系方式（选填）+ 自动附带版本/设备/来源页/脱敏账号；提交到云函数 `feedback` 入库（同一账号 10 分钟 1 次、24h 最多 3 条，内容经规则 + msgSecCheck 筛查，不合规直接拒绝）；不读取任何档案、图片或昵称 |
 | 使用情况 | 统计页「使用」分段 | 累计穿着 / 平均每条 / 从未穿过 / 待报废 + 穿得最多 TOP5 + 破损待报废清单（来自 `stats.usage`；累计穿着只算在册，首页/概览的「累计穿着」含报废，二者口径已在页面注明） |
 | 关于与隐私 | 新页面 `pages/about/about` | 版本、数据存储说明、隐私政策、用户协议、复制诊断信息 |
@@ -478,6 +486,19 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
   - 客户端 `cloudApi.feedback(action, payload)` 统一封装；点「提交反馈」时按 403/429 分别弹窗提示（过短、含广告、太频繁等），提交成功清空输入并删除草稿。
 - **图库口径**：图库默认只列在册档案，当前 12 件 × 2 张 = 24 张；报废档案的图仍保留在详情页，回收站清空时才删云端文件。
 - **测试**：17 个自动化套件共 **441 项全部通过**（新增 v17 35 项覆盖历史数据分布/事件流水/反馈限流与筛查）；详见 [TEST-REPORT.md](TEST-REPORT.md) §22。
+
+### 9.12 开发者后台（本轮）
+
+- **不做独立 Web 管理端**：需要额外静态托管 + HTTP 触发器 + 另一套登录体系；改为「小程序内隐藏页面 + 服务端 openid 白名单」，复用微信身份，零额外部署。
+- **入口**：设置页（`pages/prefs`）最底部版本号**长按 5 次** → 调 `admin.whoami`，是白名单账号才 `navigateTo('/pages/admin/admin')`；普通用户长按无反应、页面提示「没有开发者权限」。
+- **白名单**：`cloudfunctions/admin/config.local.js` 的 `openids`（已 gitignore，随云函数部署但不进公开仓库）或环境变量 `ADMIN_OPENIDS`（逗号分隔）；两种都不配时 `whoami` 返回 `adminsConfigured:false`，入口不开放。
+- **页面四个页签**：
+  - 概览：用户数 / 档案总数 / 在用 / 报废 / 事件数 / 待处理反馈 + 今日新增、近 7 天、含图档案、回收站、云环境；
+  - 反馈：按「待处理 / 处理中 / 已处理 / 全部」筛选，点开看全文与环境信息，可回复（≤300 字）、标记处理中/已处理、删除（需确认）；
+  - 数据：巡检 —— 测试档案数、孤儿事件（抽样最近 200 条）、图片字段不一致、在用/未处理反馈；「清理测试数据」需再输入 `CLEAN-TEST`；
+  - 工具：脱敏账号标识（可复制）、白名单状态、入口说明。
+- **服务端保护**：`admin` 云函数每个动作都先 `cloud.getWXContext().OPENID` 校验白名单，非管理员一律 403；`feedbackRemove` / `cleanupTest` 需显式 confirm 字符串；所有写操作记录 `handledBy`（脱敏 openid）。
+- **测试**：v18 29 项（入口/权限/概览/反馈状态流转/删除/巡检/清理/真实档案数量不变）全通过；普通人发起 `whoami` 只返回 `isAdmin:false`，不泄露任何数据。
 
 ## 11. 仓库隐私
 

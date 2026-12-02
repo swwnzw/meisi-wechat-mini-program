@@ -1,8 +1,12 @@
 // pages/prefs/prefs.js — 设置入口页：展示账号信息与版本号，并跳转用户资料、数据管理、关于
 const app = getApp()
 const config = require('../../config')
+const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
+
+// 开发者入口：底部版本号连续长按 5 次；次数只存在内存里，离开页面即重置
+const DEV_TAP_NEED = 5
 
 Page({
   data: {
@@ -13,6 +17,9 @@ Page({
     avatarLetter: '丝',
     openidMasked: ''
   },
+
+  // 开发者入口计数：非管理员连点不会暴露任何信息
+  devTaps: 0,
 
   // 每次显示都刷新账号资料与脱敏 openid；登录失败静默处理，不影响各入口可用
   onShow() {
@@ -29,6 +36,21 @@ Page({
       })
     }).catch(function () {
       // 账号信息失败不阻塞设置页使用
+    })
+  },
+
+  // 长按底部版本号：累计 5 次后校验开发者身份，是管理员才进入后台；普通用户静默无反应
+  onFooterLongPress() {
+    const self = this
+    this.devTaps += 1
+    if (this.devTaps < DEV_TAP_NEED) return
+    this.devTaps = 0
+    cloudApi.admin('whoami').then(function (res) {
+      if (res && res.isAdmin) {
+        wx.navigateTo({ url: '/pages/admin/admin' })
+      }
+    }).catch(function () {
+      // 校验失败不提示，避免暴露入口
     })
   },
 

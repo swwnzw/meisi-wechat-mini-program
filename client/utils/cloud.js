@@ -151,6 +151,15 @@ function uploadFile(filePath, dir) {
     })
   })
 }
+/**
+ * 调用开发者后台云函数：所有动作由云函数内白名单校验，普通用户会被拒绝。
+ * @param {string} action 动作名（whoami/overview/feedbackList/feedbackUpdate/feedbackRemove/dataAudit/cleanupTest）
+ * @param {object} [payload] 动作参数
+ * @returns {Promise<object>} 云函数返回的 data
+ */
+function admin(action, payload) {
+  return callFunction('admin', Object.assign({ action: action }, payload || {}))
+}
 // 上传档案图片，统一放到 stockings 目录
 function uploadImage(tempFilePath) { return uploadFile(tempFilePath, 'stockings') }
 // 上传用户头像，统一放到 avatars 目录
@@ -160,6 +169,7 @@ module.exports = {
   stats: stats,
   dict: dict,
   feedback: feedback,
+  admin: admin,
   login: login,
   seed: seed,
   uploadImage: uploadImage,

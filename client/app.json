@@ -12,7 +12,8 @@
     "pages/user/user",
     "pages/prefs/prefs",
     "pages/data/data",
-    "pages/feedback/feedback"
+    "pages/feedback/feedback",
+    "pages/admin/admin"
   ],
   "window": {
     "navigationStyle": "custom",

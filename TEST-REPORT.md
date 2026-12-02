@@ -752,8 +752,48 @@
 
 ### 22.5 未覆盖 / 真机确认
 
-- 反馈后台暂无管理端页面（目前从云开发控制台查看 `feedbacks` 集合）；如需「已处理」标记/回复能力，可再加后台或用控制台改 `status`。
+- 反馈后台暂无管理端页面（目前从云开发控制台查看 `feedbacks` 集合）；如需「已处理」标记/回复能力，可再加后台或用控制台改 `status`。**（已由 §23 的开发者后台解决）**
 - 内容安全 `msgSecCheck` 在开发者工具中可命中规则，但高风险图片（`mediaCheckAsync`）仍未接入；开放实拍图上传统一前应补。
 - 真机仍需复核：限流提示弹窗、键盘遮挡、提交中 loading 状态、剪贴板（导出备份仍用剪贴板）。
 
 **截图**：shots/v18-home.png、v18-bills.png、v18-stats-usage.png、v18-stats-overview.png、v18-detail-damaged.png、v18-detail-retired.png、v18-feedback.png
+
+---
+
+## 23. 开发者后台（2026-12-03）
+
+### 23.1 设计取舍
+
+- **不做独立 Web 管理端**：需要静态网站托管 / HTTP 触发器 / 另一套登录态，且后台只在一个人手上用，投入产出比低。
+- 采用「小程序内隐藏页面 + 服务端 openid 白名单」：复用微信身份，客户端只负责渲染，所有数据读写都在 `admin` 云函数内校验，普通用户即使猜到页面路径也拿不到任何数据。
+
+### 23.2 入口与白名单
+
+| 项目 | 说明 |
+| --- | --- |
+| 入口 | 设置页（`pages/prefs`）最底部版本号**长按 5 次** → `admin.whoami` → `isAdmin` 才 `navigateTo('/pages/admin/admin')`；普通用户无反应、无提示 |
+| 白名单 | `cloudfunctions/admin/config.local.js` 的 `openids`（gitignore，随云函数部署但不进公开仓库）或环境变量 `ADMIN_OPENIDS`（逗号分隔） |
+| 未配置 | `whoami` 返回 `adminsConfigured:false`，页面显示配置提示，任何数据动作 403 |
+| 服务端校验 | 每个动作先取 `cloud.getWXContext().OPENID` 判白名单；`feedbackRemove` 需 `confirm:'DELETE-FEEDBACK'`、`cleanupTest` 需 `confirm:'CLEAN-TEST'` |
+
+### 23.3 页面能力
+
+- **概览**：用户数、档案总数、在用、报废、事件数、待处理反馈；今日新增（用户/档案/事件/反馈）、近 7 天（用户/档案/反馈）、含图档案、回收站、云环境 ID、最近刷新时间。
+- **反馈**：切换「待处理 / 处理中 / 已处理 / 全部」，列表含状态徽章、时间、内容摘要、脱敏 openid / 版本 / 联系方式；详情弹窗可回复（≤300 字）、标记处理中 / 已处理、只保存回复、删除（二次确认）。状态流转与删除都写 `handledBy`（脱敏）与 `updatedAt`。
+- **数据巡检**：测试档案数（brand 匹配 `^T-` / `CHK` / 测试）、扫描事件数、孤儿事件（最多抽样最近 200 条事件 × 500 条档案）、图片字段不一致（`hasImage` 与 `cloud://` images 是否一致）、在用档案数、未处理反馈数。
+- **清理测试数据**：只删 brand 命中的测试档案及其事件，需再输入 `CLEAN-TEST`；返回删除条数。
+- **工具**：脱敏账号标识（点击复制）、白名单状态、入口与集合说明。
+
+### 23.4 自动化（v18 · 29 项全绿）
+
+覆盖：长按 5 次入口 → 管理员校验 → 白名单已配置 → 概览数字与云端一致（用户 1 / 档案 15 / 在用 12 / 报废 3）→ 云环境不是 Symbol → 反馈提交后台 → 待处理列表 → 详情弹窗 → 标记处理中 + 回复 → 切「全部」后标记已处理 → 待处理计数归零 → 删除反馈（confirm）→ 列表清空 → 巡检三项为 0 → `cleanupTest` 缺确认 400 → `feedbackRemove` 错确认 400 → 未知 action 400 → 真实档案仍 12 条 → `feedbacks` 已清空。
+
+测试中发现并修复的真实 Bug：`onFbStatus` 用 `dataset.status || 'new'`，导致「全部」（空串）被当成「待处理」，已改成显式白名单判断。
+
+### 23.5 未覆盖
+
+- 后台页面在 390×844 模拟器下排版已检查，但未做真机（小屏 / 大字号 / 深色模式）复核。
+- 没有操作审计表；`cleanupTest` 会真正删除测试档案与事件，靠 confirm 字符串兜底。
+- 后台不显示用户昵称/头像（只显示脱敏 openid），避免后台页面截图泄漏个人信息。
+
+**截图**：shots/admin-01-overview.png、admin-02-feedback.png、admin-03-detail.png、admin-04-data.png、admin-05-tools.png

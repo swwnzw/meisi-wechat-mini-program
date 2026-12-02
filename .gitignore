@@ -6,3 +6,4 @@ client/config.js
 project.config.json
 project.private.config.json
 _privacy_backup/
+cloudfunctions/admin/config.local.js
