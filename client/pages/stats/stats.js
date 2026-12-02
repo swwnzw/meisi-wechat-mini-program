@@ -168,6 +168,53 @@ Page({
     })
   },
   /**
+   * 把 snapshot 接口（或预取缓存）返回的数据一次性写入页面：概览/状态/趋势/成本/使用/分类 + 保存快照。
+   * @param {object} payload snapshot 接口返回体；payload.legacy 为降级结构
+   */
+  applySnapshotPayload(payload) {
+    const data = payload || {}
+    if (data.legacy) {
+      this.applyLegacyParts(data.parts)
+      return
+    }
+    const patch = {}
+    Object.assign(patch, this.buildOverview(data.overview || {}))
+    Object.assign(patch, this.buildStates(data.states || {}))
+    Object.assign(patch, this.buildTrend(data.trend || {}))
+    Object.assign(patch, this.buildCost(data.cost || {}))
+    Object.assign(patch, this.buildUsage(data.usage || {}))
+    Object.assign(patch, this.buildDimension(data.dimension || {}))
+    patch.hasData = true
+    patch.loading = false
+    patch.refreshing = false
+    patch.dimLoading = false
+    patch.dimError = ''
+    patch.partialError = ''
+    this.setData(patch)
+    this.saveSnapshot()
+    this._snapAt = Date.now()
+  },
+  /**
+   * 首次进入时尝试用启动预取的统计快照秒开，命中后立即触发一次后台静默刷新。
+   * 只在默认维度（品牌/全部周期）下生效，避免维度不一致时闪错数据。
+   * @param {string} dimKey 当前分类维度
+   * @param {string} periodKey 当前统计周期
+   * @returns {boolean} 是否已用预取数据渲染
+   */
+  applyPrefetch(dimKey, periodKey) {
+    if (this._prefetchDone || dimKey !== 'brand' || periodKey !== 'all') return false
+    const payload = store.cacheGet('prefetch:stats', 90 * 1000)
+    if (!payload || !payload.overview) return false
+    this._prefetchDone = true
+    store.cacheRemove('prefetch:stats')
+    this.applySnapshotPayload(payload)
+    const self = this
+    setTimeout(function () {
+      if (!self._inflight) self.loadAll({ background: true })
+    }, 40)
+    return true
+  },
+  /**
    * 一次性拉取统计快照（overview/states/trend/cost/dimension）；旧接口不支持时自动降级为并行分批请求。
    * @param {Object} [options] background=true 表示后台静默刷新，不切 loading 态
    * @returns {Promise<void>} 请求完成即 resolve
@@ -180,6 +227,8 @@ Page({
     const seq = ++this._seq
     const dimKey = this.data.dimKey
     const periodKey = this.data.periodKey
+    // 命中启动预取：先秒开，再后台刷新最新数据
+    if (!background && this.applyPrefetch(dimKey, periodKey)) return Promise.resolve()
     if (!background) {
       this.setData(this.data.hasData
         ? { refreshing: true, error: '', partialError: '' }
@@ -187,35 +236,21 @@ Page({
     } else {
       this.setData({ error: '', partialError: '' })
     }
-    this._inflight = app.ensureLogin().then(function () {
-      return cloudApi.stats('snapshot', { dim: dimKey, period: periodKey, months: 12, limit: 10 })
+    this._inflight = new Promise(function (resolve) {
+      // 与登录请求并行：只有明确退出登录时才跳过请求
+      if (app.globalData.loggedOut) {
+        const err = new Error('尚未登录')
+        err.type = 'NEED_LOGIN'
+        throw err
+      }
+      resolve(cloudApi.stats('snapshot', { dim: dimKey, period: periodKey, months: 12, limit: 10 }))
     }).catch(function (err) {
       if (err && err.code === 400) return self.loadAllLegacy(dimKey, periodKey)
       throw err
     }).then(function (res) {
       self._inflight = null
       if (seq !== self._seq) return
-      const payload = res || {}
-      if (payload.legacy) {
-        self.applyLegacyParts(payload.parts)
-        return
-      }
-      const patch = {}
-      Object.assign(patch, self.buildOverview(payload.overview || {}))
-      Object.assign(patch, self.buildStates(payload.states || {}))
-      Object.assign(patch, self.buildTrend(payload.trend || {}))
-      Object.assign(patch, self.buildCost(payload.cost || {}))
-      Object.assign(patch, self.buildUsage(payload.usage || {}))
-      Object.assign(patch, self.buildDimension(payload.dimension || {}))
-      patch.hasData = true
-      patch.loading = false
-      patch.refreshing = false
-      patch.dimLoading = false
-      patch.dimError = ''
-      patch.partialError = ''
-      self.setData(patch)
-      self.saveSnapshot()
-      self._snapAt = Date.now()
+      self.applySnapshotPayload(res || {})
     }).catch(function (err) {
       self._inflight = null
       if (seq !== self._seq) return

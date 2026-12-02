@@ -3,6 +3,7 @@ const config = require('./config')
 const cloudApi = require('./utils/cloud')
 const ui = require('./utils/ui')
 const store = require('./utils/store')
+const logger = require('./utils/logger')
 const PLACEHOLDER_ENV = '请填写你的云环境ID'
 const LOGOUT_KEY = 'ms:logged-out'
 const LAST_OPENID_KEY = 'ms:last-openid'
@@ -32,9 +33,36 @@ App({
       this.globalData.loggedOut = true
       return
     }
-    this.login().catch((err) => {
+    this.login().then(() => this.prefetchExtras()).catch((err) => {
       console.warn('[app] 登录失败：', ui.errorText(err))
     })
+  },
+  // 全局脚本错误与未捕获的 Promise 异常统一记入实时日志，便于上线后定位（不上报任何档案内容）
+  onError(message) {
+    logger.error('app', 'onError', message)
+  },
+  onUnhandledRejection(res) {
+    const reason = res && (res.reason || res)
+    logger.error('app', 'unhandledRejection', reason)
+  },
+  /**
+   * 启动后的低优先级预取：统计快照与字典选项各一份，写入本地缓存，用户稍后切页时直接命中。
+   * 延迟执行避免和首页首屏抢网络；失败静默，不影响任何功能。
+   */
+  prefetchExtras() {
+    if (this._prefetchStarted || this.globalData.loggedOut) return
+    this._prefetchStarted = true
+    setTimeout(() => {
+      if (this.globalData.loggedOut) return
+      cloudApi.stats('snapshot', { dim: 'brand', period: 'all', months: 12, limit: 10 })
+        .then((payload) => store.cacheSet('prefetch:stats', payload, 90 * 1000))
+        .catch((err) => logger.warn('app', '预取统计快照失败', err))
+      cloudApi.dict('list', {})
+        .then((res) => {
+          if (res && res.map) store.cacheSet('dict', { map: res.map }, 5 * 60 * 1000)
+        })
+        .catch((err) => logger.warn('app', '预取字典失败', err))
+    }, 1200)
   },
   // 回到前台时若仍处于已退出状态，把任意非登录页重定向回登录页
   onShow() {

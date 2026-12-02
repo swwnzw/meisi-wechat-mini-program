@@ -49,23 +49,52 @@ Page({
       .catch(function () { wx.stopPullDownRefresh() })
   },
   /**
-   * 拉档案详情并顺带加载事件与损耗记录；失败时写入页面错误文案
+   * 拉档案详情：优先用合并接口 detail（一次拿到档案 + 首页事件 + 首页损耗记录），
+   * 旧版云函数返回 400（没有 detail 动作）时自动退回 get + 两组记录接口。
    * @returns {Promise<void>} 详情与记录加载结束后 resolve
    */
   loadDetail() {
     const self = this
     this.setData({ loading: true, error: '' })
+    return cloudApi.stocking('detail', { id: this.data.id, pageSize: RECORD_PAGE_SIZE }).then(function (res) {
+      if (!res || !res.item) throw new Error('档案不存在或已被删除')
+      self.applyItem(res.item)
+      const ev = res.events || {}
+      const dm = res.damages || {}
+      self.setData({
+        events: self.buildEvents(ev.list || []),
+        eventTotal: ev.total || 0,
+        eventPage: 1,
+        eventHasMore: !!ev.hasMore,
+        damages: self.buildDamages(dm.list || []),
+        damageTotal: dm.total || 0,
+        damagePage: 1,
+        damageHasMore: !!dm.hasMore,
+        recordError: ''
+      })
+    }).catch(function (err) {
+      if (err && err.code === 400) return self.loadDetailLegacy()
+      self.setData({ error: ui.plainError(err) })
+    }).then(function () { self.setData({ loading: false }) })
+  },
+  // 把档案本体写入页面（详情、视图文案、图片、可执行动作、生命周期提示）
+  applyItem(item) {
+    this.setData({
+      item: item, view: this.buildView(item), images: fmt.imageList(item),
+      actions: this.buildActions(item), lifecycleHint: this.buildLifecycleHint(item)
+    })
+  },
+  // 兼容旧版云函数：先 get 档案，再并发拉两组记录
+  loadDetailLegacy() {
+    const self = this
     return cloudApi.stocking('get', { id: this.data.id }).then(function (res) {
       const item = res && res.item
       if (!item) throw new Error('档案不存在或已被删除')
-      self.setData({
-        item: item, view: self.buildView(item), images: fmt.imageList(item),
-        actions: self.buildActions(item), lifecycleHint: self.buildLifecycleHint(item)
-      })
+      self.applyItem(item)
       return self.loadRecords()
     }).catch(function (err) {
       self.setData({ error: ui.plainError(err) })
-    }).then(function () { self.setData({ loading: false }) })
+    })
   },
   /**
    * 并发拉取第一页事件记录与损耗记录，任一失败都不影响另一个

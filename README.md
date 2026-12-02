@@ -500,6 +500,30 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - **服务端保护**：`admin` 云函数每个动作都先 `cloud.getWXContext().OPENID` 校验白名单，非管理员一律 403；`feedbackRemove` / `cleanupTest` 需显式 confirm 字符串；所有写操作记录 `handledBy`（脱敏 openid）。
 - **测试**：v18 29 项（入口/权限/概览/反馈状态流转/删除/巡检/清理/真实档案数量不变）全通过；普通人发起 `whoami` 只返回 `isAdmin:false`，不泄露任何数据。
 
+### 9.13 响应时间优化与上线评审（本轮）
+
+- **诊断**：慢的主因不是统计算法，而是「串行云调用次数」与「等待期间无反馈」。单次云调用本身约 0.45–0.55 s，冷启动更慢；旧实现首页先 `ensureLogin` 再请求、详情页串行 3 次调用（档案被读 3 次）、统计每次切维度全表重算、列表一次请求 count + query + sum 三次扫描。
+- **改动**（客户端 + 2 个云函数，已重新部署 `stats` / `stocking`）：
+  - `stocking` 新增 **`detail`** 动作：一次返回档案 + 首页事件 + 首页损耗（事件/损耗各 `Promise.all([count, 分页查询])`），详情页由 3 次云调用降为 1 次，客户端保留 `get + loadRecords` 降级路径应对旧版云函数；
+  - `stocking.list`：去掉独立 `count()`，改为 `Promise.all([列表查询, needSum ? 一次聚合(金额+条数) : count()])`；
+  - `stats`：`collect()` 内全表读取与回收站计数并行，`home()` 内统计与「最近 3 条」并行；
+  - 首页与统计页：取消「先登录再请求」，登录与首页请求并行；
+  - 登录成功后延迟 1.2 s 预取 `stats.snapshot`（默认「品牌 · 全部」）与 `dict.list`，统计页命中预取时先秒开再后台补最新（静默刷新，不闪烁）；
+  - 只读请求 5 s 超时 + 失败自动重试一次（写动作永不重试、不超时），同参并发去重；
+  - 新增 `client/utils/logger.js`（`wx.getRealtimeLogManager` 优先），`app.js` 补 `onError` / `onUnhandledRejection`，只记错误与耗时，不记档案内容。
+- **实测（云调用耗时，3 次均值；页面级数字受 `switchTab` 自身约 3 s 阻塞影响，不作准）**：
+
+  | 场景 | 优化前 | 优化后 |
+  | --- | ---: | ---: |
+  | 首页 `stats.home` | 505–551 ms | 约 450 ms（与登录并行） |
+  | 统计 `stats.snapshot` | 461 ms | 约 438 ms，且命中预取时先渲染 |
+  | 详情页（档案 + 事件 + 损耗） | **1338 ms**（3 次串行） | **546 ms**（`stocking.detail` 一次），约 −59% |
+  | 衣橱列表 `stocking.list` | 455–560 ms（3 次扫描） | 458–502 ms（并行，重数据下更稳） |
+  | 字典 `dict.list` | 冷启动 2192 ms | 登录后预取，5 分钟缓存 |
+
+- **上线评审**：新增 [`docs/PRODUCTION-READINESS.md`](docs/PRODUCTION-READINESS.md)，按「顶级大厂上线标准」梳理 9 个维度（功能地图 / 合规审核 / 工程质量 / 性能容量 / 稳定性可观测 / 数据安全 / 运营增长 / 风险登记 / 30 项签字清单），逐项给出现状、缺口、优先级与动作；P0 缺口集中在备案、后台隐私指引、云开发付费环境、账号注销、图片内容安全、云函数告警与真机验证。
+- **测试**：18 个套件 **470 项**全绿（原 441 + v18 29），真实档案 12 条在册 / 3 条报废、¥400.11、累计穿着 42，数据零污染。
+
 ## 11. 仓库隐私
 
 - 本仓库为公开仓库，已移除：云环境 ID、小程序 AppID、本机绝对路径、真实账号信息与个人档案数据。

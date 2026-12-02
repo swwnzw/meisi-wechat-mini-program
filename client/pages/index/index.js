@@ -150,8 +150,14 @@ Page({
     if (!background) {
       this.setData({ loading: !this.data.hasData, skeleton: !this.data.hasData, loginError: '' })
     }
-    this._loading = app.ensureLogin().then(function () {
-      return cloudApi.stats('home')
+    this._loading = new Promise(function (resolve) {
+      // 未登录/主动退出时直接失败，避免无意义的云调用；否则不等登录结果，让首页请求与登录请求并行
+      if (app.globalData.loggedOut) {
+        const err = new Error('尚未登录')
+        err.type = 'NEED_LOGIN'
+        throw err
+      }
+      resolve(cloudApi.stats('home'))
     }).catch(function (err) {
       if (err && err.code === 400) return self.loadHomeLegacy()
       throw err

@@ -23,7 +23,7 @@ const PRICE_MAX = 99999, QUANTITY_MAX = 20, DENIER_MAX = 500, KEYWORD_MAX = 40, 
 const EXPORT_STOCKINGS_MAX = 2000, EXPORT_EVENTS_MAX = 5000, EXPORT_DICTS_MAX = 1000, EXPORT_VERSION = 2
 const RATE_WINDOW_MS = 60 * 1000, RATE_CREATE_MAX = 30, RATE_WRITE_MAX = 60, RATE_READ_MAX = 300, RATE_KEY_MAX = 2000
 const WRITE_ACTIONS = ['create', 'update', 'remove', 'restore', 'force', 'wear', 'wash', 'damage', 'retire', 'resume', 'purge']
-const READ_ACTIONS = ['list', 'get', 'events', 'damages', 'export']
+const READ_ACTIONS = ['list', 'get', 'detail', 'events', 'damages', 'export']
 const rateBuckets = new Map()
 const LIST_KEYS = '_id brand color style material channel price quantity purchaseDate size season denier scenario ' +
   'tags note images hasImage state wearCount washCount damageCount lastWorn lastWashed retiredAt createdAt updatedAt batchId deleted'
@@ -321,45 +321,56 @@ async function list(event, openid) {
   if (batchId) where.batchId = batchId
   const keyword = cleanText(event.keyword, KEYWORD_MAX)
   if (keyword) where.searchText = db.RegExp({ regexp: escapeRegExp(keyword.toLowerCase()), options: 'i' })
-  const countRes = await db.collection(COL_STOCKINGS).where(where).count()
-  const total = countRes.total || 0
-  const listRes = await db.collection(COL_STOCKINGS).where(where).field(LIST_FIELDS)
-    .orderBy(sort, order).skip((pos.page - 1) * pos.pageSize).limit(pos.pageSize).get()
-  const rows = listRes.data
   // 只需要总数的场景（首页回收站角标、图库、随机推荐）不触发求和聚合
   const needSum = event.needSum !== false
-  const sum = needSum ? await sumOf(where, total, openid) : { amount: 0, count: total }
+  // 列表、求和聚合、计数三路并行：needSum 时聚合结果已含条数，省掉一次单独 count
+  const parts = await Promise.all([
+    db.collection(COL_STOCKINGS).where(where).field(LIST_FIELDS)
+      .orderBy(sort, order).skip((pos.page - 1) * pos.pageSize).limit(pos.pageSize).get(),
+    needSum ? sumOf(where) : null,
+    needSum ? null : db.collection(COL_STOCKINGS).where(where).count()
+  ])
+  const rows = (parts[0] && parts[0].data) || []
+  const sum = parts[1] || { amount: 0, count: (parts[2] && parts[2].total) || 0 }
+  const total = sum.count
   return ok({ list: rows, total: total, page: pos.page, pageSize: pos.pageSize,
     hasMore: (pos.page - 1) * pos.pageSize + rows.length < total, sum: sum })
 }
 /**
- * 计算筛选条件下的金额合计：优先用聚合求和；聚合条数与筛选总数不一致或聚合失败时，回退逐页累加。
+ * 计算筛选条件下的金额合计与条数：用一次聚合同时拿到 sum 与 count；
+ * 聚合不可用时回退「count + 逐页累加」。
  * @param {object} where 查询条件（与列表查询保持一致）
- * @param {number} total 筛选结果在数据库中的真实总数
- * @param {string} openid 微信用户身份（仅用于日志脱敏）
- * @returns {Promise<{amount: number, count: number}>} 两位小数金额与总数
+ * @returns {Promise<{amount: number, count: number}>} 两位小数金额与筛选条数
  */
-async function sumOf(where, total, openid) {
+async function sumOf(where) {
   let amount = 0
+  let count = 0
   let aggregated = false
   try {
     const res = await db.collection(COL_STOCKINGS).aggregate().match(where)
       .group({ _id: null, amount: $.sum('$price'), count: $.sum(1) }).end()
     const rows = (res && res.list) || []
-    const row = rows.length ? rows[0] : null
-    const aggCount = row ? toInt(row.count, -1) : 0
-    const aggAmount = row ? parseFloat(row.amount) : 0
-    if (aggCount === total && !isNaN(aggAmount)) {
-      amount = aggAmount
+    if (!rows.length) {
+      // 没有任何匹配：聚合返回空数组，本身就是确定的 0，无需回退
       aggregated = true
     } else {
-      console.warn('[stocking] list 聚合条数与筛选条数不一致（' + aggCount + ' != ' + total + '），回退逐页累加')
+      const aggCount = toInt(rows[0].count, -1)
+      const aggAmount = parseFloat(rows[0].amount)
+      if (aggCount >= 0 && !isNaN(aggAmount)) {
+        amount = aggAmount
+        count = aggCount
+        aggregated = true
+      }
     }
   } catch (err) {
-    console.warn('[stocking] list 聚合求和失败，回退逐页累加：' + sanitizeError(err, openid))
+    console.warn('[stocking] list 聚合求和失败，回退逐页累加：' + sanitizeError(err, ''))
   }
-  if (!aggregated) amount = await sumFallback(where)
-  return { amount: round2(amount), count: total }
+  if (!aggregated) {
+    const countRes = await db.collection(COL_STOCKINGS).where(where).count()
+    count = countRes.total || 0
+    amount = await sumFallback(where)
+  }
+  return { amount: round2(amount), count: count }
 }
 // 聚合不可用时的兜底：逐页读取 price 字段累加（每页 100、最多 200 页），仅用于展示
 async function sumFallback(where) {
@@ -779,8 +790,41 @@ async function events(event, openid) {
 async function damages(event, openid) {
   return queryEvents(event, openid, 'damage')
 }
+/**
+ * 详情合并接口：一次返回档案本体 + 首页事件 + 首页损耗记录，避免详情页连续发 3 次云调用。
+ * 档案只按属主读一次，两组记录并行计数与查询（各 2 次 DB 操作并行）。
+ * @param {object} event 小程序入参，含 id、pageSize
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { item, events, damages }，记录结构与 events/damages 接口一致
+ */
+async function detail(event, openid) {
+  const item = await loadOwned(openid, event.id)
+  if (!item) return fail(404, '档案不存在或无权访问')
+  const page = clamp(toInt(event.page, 1), 1, PAGE_MAX)
+  const pageSize = clamp(toInt(event.pageSize, 20), 1, PAGE_SIZE_MAX)
+  const base = { _openid: openid, stockingId: item._id }
+  const evWhere = Object.assign({}, base)
+  const dmWhere = Object.assign({}, base, { type: 'damage' })
+  const pick = function (where) {
+    return Promise.all([
+      db.collection(COL_EVENTS).where(where).count(),
+      db.collection(COL_EVENTS).where(where).orderBy('createdAt', 'desc')
+        .skip((page - 1) * pageSize).limit(pageSize).get()
+    ])
+  }
+  const parts = await Promise.all([pick(evWhere), pick(dmWhere)])
+  const build = function (pair) {
+    const total = (pair[0] && pair[0].total) || 0
+    const rows = (pair[1] && pair[1].data) || []
+    return {
+      list: rows.map(stripPrivate), total: total, page: page, pageSize: pageSize,
+      hasMore: (page - 1) * pageSize + rows.length < total
+    }
+  }
+  return ok({ item: stripPrivate(item), events: build(parts[0]), damages: build(parts[1]) })
+}
 const HANDLERS = {
-  list: list, get: get, create: create, update: update, remove: remove, restore: restore, force: force,
+  list: list, get: get, detail: detail, create: create, update: update, remove: remove, restore: restore, force: force,
   wear: wear, wash: wash, damage: damage, retire: retire, resume: resume, events: events, damages: damages,
   export: exportAll, purge: purge
 }

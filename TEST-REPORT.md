@@ -797,3 +797,50 @@
 - 后台不显示用户昵称/头像（只显示脱敏 openid），避免后台页面截图泄漏个人信息。
 
 **截图**：shots/admin-01-overview.png、admin-02-feedback.png、admin-03-detail.png、admin-04-data.png、admin-05-tools.png
+
+## 24. 响应时间优化 + 上线评审（2026-12-03）
+
+### 24.1 优化项
+
+| # | 改动 | 位置 | 效果 |
+| --- | --- | --- | --- |
+| 1 | 新增 `stocking.detail`：一次返回档案 + 首页事件 + 首页损耗（各 `Promise.all([count, 分页])`） | `cloudfunctions/stocking/index.js` | 详情页云调用 3 次 → 1 次，1.34 s → 0.55 s |
+| 2 | `stocking.list` 去掉独立 `count()`，`needSum` 时用一次聚合同时拿金额与条数 | 同上 | 列表 3 次扫描 → 并行 2 条请求，重数据下更稳 |
+| 3 | `stats.collect()` 全表读取与回收站计数并行；`home()` 统计与 recent 并行 | `cloudfunctions/stats/index.js` | home/snapshot 各省一次串行等待 |
+| 4 | 首页、统计页取消「先登录再请求」，登录与业务请求并行 | `client/pages/index/index.js`、`client/pages/stats/stats.js` | 首屏少等一次登录往返 |
+| 5 | 登录后延迟 1.2 s 预取 `stats.snapshot`（品牌·全部）与 `dict.list`；统计页命中预取先秒开、40 ms 后静默补最新 | `client/app.js`、`client/pages/stats/stats.js` | 冷启动字典从 2.1 s 降到缓存命中 |
+| 6 | 只读请求 5 s 超时 + `CALL_FAIL` 重试一次；同参并发去重；写动作不重试不超时 | `client/utils/cloud.js` | 失败可见、避免重复写入 |
+| 7 | 新增 `client/utils/logger.js`（实时日志优先）+ `app.js` 的 `onError` / `onUnhandledRejection` | `client/utils/logger.js`、`client/app.js` | 线上问题可查，不记档案内容 |
+
+### 24.2 性能实测（云调用耗时，3 次均值）
+
+| 场景 | 优化前 | 优化后 | 说明 |
+| --- | ---: | ---: | --- |
+| 首页 `stats.home` | 551 ms（冷 3847 ms） | 约 450 ms | 登录并行后首屏不再叠加登录往返 |
+| 统计 `stats.snapshot` | 461 ms | 约 438 ms | 命中预取时先渲染再静默刷新 |
+| 详情（档案 + 事件 + 损耗） | **1338 ms** | **546 ms** | 下降约 59% |
+| 衣橱 `stocking.list` | 455–560 ms | 458–502 ms | 并行化，数据量增加时波动更小 |
+| 字典 `dict.list` | 2192 ms（冷启动） | 预取缓存 5 分钟 | 无网络请求 |
+| 登录 `login` | 479 ms | 479 ms | 未改动 |
+
+注：页面级「从进入到有内容」耗时不可作为指标——`switchTab` / `reLaunch` 经 automator 本身阻塞约 3 s，谓词命中均在 5–14 ms，只采信云函数耗时与 `setData` 渲染耗时。
+
+### 24.3 回归（18 套件 470 项全绿）
+
+v2-api 26、v2-ui 36、v3-interact 21、v4 11、v5 14、v6 9、v7 12、v8 14、v9 10、v10 9、v11 24、v12 62、v13 36、v14 32、v15 46、v16 44、v17 35、v18 29。
+
+### 24.4 过程中修复的问题
+
+- `client/pages/stats/stats.js` 改 `loadAll` 时漏定义 `applySnapshotPayload` / `applyPrefetch`，统计页整页 `hasData=false`、数字全 0（异常被 catch）——已补两个方法并在 `loadAll` 开头接入预取分支。
+- 真实档案「蒋大猫·浅肤」`326dba496b10589d0058381643a1bceb` 留有历史测试写入的 `damage` + `resume` 事件（damageCount 与事件不一致）→ 用小程序端 `wx.cloud.database()` 删除该档案 2 条事件、`damageCount` 归 0，v17 恢复 35/35。
+- v18 偶发失败：设置页进 prefs 的固定等待不足，改为轮询 `currentPage` 最多 20×400 ms。
+
+### 24.5 数据完整性
+
+在册 12（可穿 7 / 待洗 3 / 损耗 2）、报废 3、回收站 0、用户 1；在册合计 ¥400.11；累计穿着 42（在册 37）；`feedbacks` 已清空；测试后与测试前逐条比对无变化。
+
+### 24.6 上线评审
+
+`docs/PRODUCTION-READINESS.md`（705 行）给出 8 维评分（综合 5.9/10，低于 6.0 门禁）与 P0×10 / P1×14 / P2×6 风险清单；本轮补齐「客户端错误上报、请求超时与重试、串行改并行、详情合并接口」后，研发侧修订分约 6.2/10，剩余阻塞项是备案、后台隐私指引、云开发付费环境、账号注销、图片内容安全、云函数告警、控制台配置证据与真机矩阵（详见附录 F）。
+
+**截图**：shots/v18-home.png、v18-bills.png、v18-stats-usage.png、v18-stats-overview.png、v18-detail-damaged.png、v18-detail-retired.png、v18-feedback.png、admin-01…05。

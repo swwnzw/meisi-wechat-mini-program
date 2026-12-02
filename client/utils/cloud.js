@@ -1,4 +1,28 @@
 // utils/cloud.js — 云函数与云存储统一封装：错误文案标准化、业务码透传、图片上传
+const logger = require('./logger')
+// 只读动作允许失败后重试一次，写动作（create/wear/feedback submit 等）绝不重试，避免重复写入
+const READ_ACTIONS = {
+  stats: ['overview', 'states', 'dimension', 'trend', 'cost', 'usage', 'todos', 'snapshot', 'home'],
+  stocking: ['list', 'get', 'detail', 'events', 'damages', 'export'],
+  dict: ['list'],
+  admin: ['whoami', 'overview', 'feedbackList', 'dataAudit']
+}
+// 并发去重窗口内相同只读请求复用同一个 Promise，避免页面 onShow 与预取同时发起两次相同调用
+const inflight = {}
+let inflightSeq = 0
+/**
+ * 判断一次调用是否为可安全重试/复用的只读动作。
+ * @param {string} name 云函数名
+ * @param {object} data 入参
+ * @returns {boolean} true 表示只读
+ */
+function isReadAction(name, data) {
+  const list = READ_ACTIONS[name]
+  if (!list) return name === 'login'
+  const action = String((data && data.action) || '')
+  return list.indexOf(action) >= 0
+}
+
 /**
  * 构造带业务类型的错误，方便调用方按 err.type 区分处理。
  * @param {string} message 给用户看的错误文案
@@ -38,12 +62,12 @@ function friendlyError(err) {
   return raw.replace(/^cloud\.callFunction:fail\s*/i, '') ? '暂时连不上，请稍后重试' : '网络不太稳定，请稍后重试'
 }
 /**
- * 调用云函数：把 result.code !== 0 统一转成业务错误，成功时只返回 data（没有 data 字段则返回整个 result）。
+ * 执行一次真实的云函数调用（不含重试/去重），把 result.code !== 0 统一转成业务错误，成功时只返回 data。
  * @param {string} name 云函数名
- * @param {Object} [data] 入参
+ * @param {Object} data 入参
  * @returns {Promise<*>} 云函数业务数据
  */
-function callFunction(name, data) {
+function callOnce(name, data) {
   return new Promise(function (resolve, reject) {
     if (!wx.cloud) {
       reject(makeError('当前微信版本过低，请升级微信后再试'))
@@ -71,6 +95,55 @@ function callFunction(name, data) {
       }
     })
   })
+}
+/**
+ * 调用云函数：带耗时上报、只读请求并发去重与失败重试（仅网络类失败、最多一次）。
+ * 写动作不重试，避免重复创建档案或重复提交反馈。
+ * @param {string} name 云函数名
+ * @param {Object} [data] 入参
+ * @returns {Promise<*>} 云函数业务数据
+ */
+function callFunction(name, data) {
+  const payload = data || {}
+  const readOnly = isReadAction(name, payload)
+  const key = readOnly ? name + ':' + JSON.stringify(payload) : ''
+  if (key && inflight[key]) return inflight[key]
+  const started = Date.now()
+  const run = function (attempt) {
+    const pending = callOnce(name, payload)
+    // 只读请求最多等 5 秒：超时按网络错误抛出，避免骨架屏无限转；写请求不设超时，防止“已写入但客户端以为失败”
+    const limited = readOnly ? Promise.race([pending, new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        const err = makeError('网络有点慢，请稍后重试', 'TIMEOUT')
+        err.code = 408
+        reject(err)
+      }, 5000)
+    })]) : pending
+    return limited.then(function (res) {
+      logger.perf(name, payload.action, Date.now() - started, true)
+      return res
+    }).catch(function (err) {
+      if (attempt === 1 && readOnly && err && err.type === 'CALL_FAIL') {
+        logger.warn('cloud', '网络失败，重试 ' + name + '.' + (payload.action || '-'))
+        return new Promise(function (resolve) {
+          setTimeout(resolve, 250)
+        }).then(function () {
+          return run(attempt + 1)
+        })
+      }
+      logger.perf(name, payload.action, Date.now() - started, false)
+      throw err
+    })
+  }
+  const promise = run(1)
+  if (key) {
+    inflight[key] = promise
+    const clear = function () {
+      if (inflight[key] === promise) delete inflight[key]
+    }
+    promise.then(clear, clear)
+  }
+  return promise
 }
 /**
  * 调用 stocking 云函数（档案、穿着、清洗、导出等主业务）。
