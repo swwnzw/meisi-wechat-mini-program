@@ -28,12 +28,12 @@
         <text class="identity-name">{{nickname || '美丝用户'}}</text>
         <text class="identity-desc">头像、昵称与账号</text>
       </view>
-      <view class="btn btn-ghost btn-sm identity-btn">用户管理</view>
+      <view class="list-arrow"></view>
     </view>
-    <view class="card overview-card" bindtap="goStats">
+    <view class="card overview-card">
       <view class="section-head">
         <text class="section-title">我的数据</text>
-        <text class="section-desc">点击查看统计</text>
+        <text class="section-desc">含已报废</text>
       </view>
       <view class="overview-row">
         <view class="stat-cell">
@@ -56,50 +56,29 @@
     </view>
     <view class="card">
       <view class="section-head">
-        <text class="section-title">常用</text>
-        <text class="section-desc">一键直达</text>
-      </view>
-      <view class="grid-4">
-        <view class="grid-cell" bindtap="goRecord">
-          <view class="grid-btn grid-btn-primary">记</view>
-          <text class="grid-label">记一笔</text>
-        </view>
-        <view class="grid-cell" bindtap="goGallery">
-          <view class="grid-btn">图</view>
-          <text class="grid-label">图片档案</text>
-        </view>
-        <view class="grid-cell" bindtap="goStats">
-          <view class="grid-btn">统</view>
-          <text class="grid-label">统计</text>
-        </view>
-        <view class="grid-cell" bindtap="goTrash">
-          <view class="grid-btn">收</view>
-          <text class="grid-label">回收站</text>
-        </view>
-      </view>
-    </view>
-    <view class="card">
-      <view class="section-head">
         <text class="section-title">设置</text>
         <text class="section-desc">管理与支持</text>
       </view>
-      <view class="grid-4">
-        <view class="grid-cell" bindtap="goUser">
-          <view class="grid-btn">用</view>
-          <text class="grid-label">用户管理</text>
+      <view class="setting-row" bindtap="goData">
+        <view class="flex-1">
+          <text class="setting-title">数据管理</text>
+          <text class="setting-desc">数据概览、导出备份、清空数据</text>
         </view>
-        <view class="grid-cell" bindtap="goData">
-          <view class="grid-btn">数</view>
-          <text class="grid-label">数据管理</text>
+        <view class="list-arrow"></view>
+      </view>
+      <view class="setting-row" bindtap="goHelp">
+        <view class="flex-1">
+          <text class="setting-title">使用帮助</text>
+          <text class="setting-desc">怎么记一笔、待洗是什么、怎么备份</text>
         </view>
-        <view class="grid-cell" bindtap="goHelp">
-          <view class="grid-btn">帮</view>
-          <text class="grid-label">使用帮助</text>
+        <view class="list-arrow"></view>
+      </view>
+      <view class="setting-row" bindtap="copyFeedback">
+        <view class="flex-1">
+          <text class="setting-title">意见反馈</text>
+          <text class="setting-desc">复制问题信息发给开发者，不含档案内容</text>
         </view>
-        <view class="grid-cell" bindtap="copyFeedback">
-          <view class="grid-btn">反</view>
-          <text class="grid-label">意见反馈</text>
-        </view>
+        <view class="list-arrow"></view>
       </view>
       <view class="setting-row" bindtap="goAbout">
         <view class="flex-1">
@@ -107,13 +86,6 @@
           <text class="setting-desc">应用介绍、隐私政策与用户协议</text>
         </view>
         <text class="setting-value">v{{version}}</text>
-        <view class="list-arrow"></view>
-      </view>
-      <view class="setting-row" bindtap="switchAccount">
-        <view class="flex-1">
-          <text class="setting-title">切换账号</text>
-          <text class="setting-desc">需在微信中换号后重新打开</text>
-        </view>
         <view class="list-arrow"></view>
       </view>
     </view>

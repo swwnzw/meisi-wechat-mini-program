@@ -49,16 +49,4 @@ Page({
   toggleTerms() {
     this.setData({ showTerms: !this.data.showTerms })
   },
-  copyDiagnostics() {
-    const data = ['【美丝 · 反馈信息】', '版本：v' + this.data.version, '时间：' + new Date().toLocaleString()].join('\n')
-    wx.setClipboardData({
-      data: data,
-      success: function () {
-        ui.toast('已复制，可发给开发者')
-      },
-      fail: function () {
-        ui.toast('复制失败，请手动记录版本和时间')
-      }
-    })
-  }
 })

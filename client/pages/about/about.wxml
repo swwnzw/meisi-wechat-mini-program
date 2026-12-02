@@ -77,21 +77,6 @@
       <text wx:for="{{termsParas}}" wx:key="*this" class="about-p">{{item}}</text>
     </view>
   </view>
-  <view class="card">
-    <view class="section-head">
-      <text class="section-title">反馈与支持</text>
-      <text class="section-desc">不收集任何数据</text>
-    </view>
-    <view class="entry" bindtap="copyDiagnostics">
-      <view class="entry-icon">i</view>
-      <view class="flex-1">
-        <text class="entry-title">复制反馈信息</text>
-        <text class="entry-desc">版本与时间，反馈问题时一起发给开发者</text>
-      </view>
-      <text class="copy-text">复制</text>
-    </view>
-    <text class="contact-tip">应用内没有分享或公开个人数据的功能。遇到问题可以先看上面的「使用帮助」；仍解决不了时，复制反馈信息发给开发者。</text>
-  </view>
   <view class="footer-note">
     <text>{{appName}} · v{{version}}</text>
   </view>
