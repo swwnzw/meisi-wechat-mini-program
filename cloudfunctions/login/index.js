@@ -41,7 +41,7 @@ exports.main = async function (event) {
       user = Object.assign({}, exist, patch)
     } else {
       const doc = {
-        _openid: OPENID, openid: OPENID, nickname: nickname || '美丝用户',
+        _openid: OPENID, openid: OPENID, nickname: nickname || '丝物用户',
         avatarUrl: avatarUrl, createdAt: now, lastLoginAt: now
       }
       const addRes = await users.add({ data: doc })

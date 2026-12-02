@@ -1,6 +1,6 @@
 <view class="page about-page">
   <view class="about-hero">
-    <view class="about-logo">美</view>
+    <view class="about-logo">丝</view>
     <text class="about-name">{{appName}}</text>
     <text class="about-version">v{{version}} · 私密记录工具</text>
     <text class="about-slogan">把每一双丝袜的购买、穿着、清洗与损耗，沉淀成只属于你的私密档案。</text>
@@ -23,15 +23,15 @@
   </view>
   <view class="card">
     <view class="section-head">
-      <text class="section-title">关于美丝</text>
+      <text class="section-title">关于丝物手记</text>
       <text class="section-desc">私密记录工具</text>
     </view>
-    <text class="about-p">美丝用于记录购买与价格，跟踪「全新 → 可穿 → 待洗 → 损耗 → 报废」的变化，支持按图片浏览档案，并在统计页查看状态分布、月度趋势与单件成本。</text>
+    <text class="about-p">丝物手记用于记录购买与价格，跟踪「全新 → 可穿 → 待洗 → 损耗 → 报废」的变化，支持按图片浏览档案，并在统计页查看状态分布、月度趋势与单件成本。</text>
     <text class="about-p">不提供社交或公开主页功能；别人打开小程序时是空白的，看不到你的记录。</text>
     <view class="kv-grid">
       <view class="kv-cell">
         <text class="kv-label">应用名称</text>
-        <text class="kv-value">美丝 · 丝袜记录</text>
+        <text class="kv-value">丝物手记</text>
       </view>
       <view class="kv-cell">
         <text class="kv-label">当前版本</text>

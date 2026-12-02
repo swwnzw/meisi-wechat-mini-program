@@ -3,7 +3,7 @@ const config = require('../../config')
 const ui = require('../../utils/ui')
 Page({
   data: {
-    appName: config.APP_NAME || '美丝',
+    appName: config.APP_NAME || '丝物手记',
     version: config.APP_VERSION || '2.0.0',
     logging: false,
     error: ''

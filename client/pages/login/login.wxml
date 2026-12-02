@@ -1,6 +1,6 @@
 <view class="page login-page">
   <view class="login-hero">
-    <view class="login-logo">美</view>
+    <view class="login-logo">丝</view>
     <text class="login-name">{{appName}}</text>
     <text class="login-slogan">把每一双丝袜的购买、穿着、清洗与损耗，沉淀成只属于你的私密档案。</text>
   </view>

@@ -25,7 +25,7 @@
         <view wx:else class="identity-img identity-empty">{{avatarLetter}}</view>
       </view>
       <view class="flex-1 identity-main">
-        <text class="identity-name">{{nickname || '美丝用户'}}</text>
+        <text class="identity-name">{{nickname || '丝物用户'}}</text>
         <text class="identity-desc">头像、昵称与账号</text>
       </view>
       <view class="list-arrow"></view>
@@ -82,7 +82,7 @@
       </view>
       <view class="setting-row" bindtap="goAbout">
         <view class="flex-1">
-          <text class="setting-title">关于美丝与隐私</text>
+          <text class="setting-title">关于丝物手记与隐私</text>
           <text class="setting-desc">应用介绍、隐私政策与用户协议</text>
         </view>
         <text class="setting-value">v{{version}}</text>

@@ -73,7 +73,7 @@ Page({
   },
   onShareAppMessage() {
     return {
-      title: '美丝 · 记录我的丝袜档案',
+      title: '丝物手记 · 记录我的丝袜',
       path: '/pages/index/index'
     }
   },

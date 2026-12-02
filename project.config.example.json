@@ -1,7 +1,7 @@
 {
-  "description": "美丝 · 丝袜记录（微信云开发版）",
+  "description": "丝物手记（微信云开发版）",
   "appid": "<你的小程序AppID>",
-  "projectname": "meisi-miniprogram",
+  "projectname": "siwu-shouji",
   "compileType": "miniprogram",
   "miniprogramRoot": "client/",
   "cloudfunctionRoot": "cloudfunctions/",

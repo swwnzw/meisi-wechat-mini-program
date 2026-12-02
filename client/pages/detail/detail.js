@@ -278,7 +278,7 @@ Page({
     })
   },
   buildCopyText(item, view) {
-    const lines = ['美丝 · 档案信息', view.title]
+    const lines = ['丝物手记 · 档案信息', view.title]
     lines.push('状态：' + view.stateLabel + (item.deleted ? '（回收站）' : ''))
     view.fields.forEach(function (row) {
       lines.push(row.label + '：' + (row.value === '—' ? '未填写' : row.value))

@@ -9,7 +9,7 @@ Page({
     loaded: false,
     nickname: '',
     avatarUrl: '',
-    avatarLetter: '美',
+    avatarLetter: '丝',
     openidMasked: '未登录',
     saving: false
   },
@@ -34,7 +34,7 @@ Page({
       loaded: true,
       nickname: nickname,
       avatarUrl: (user && user.avatarUrl) || '',
-      avatarLetter: nickname ? nickname.slice(0, 1) : '美',
+      avatarLetter: nickname ? nickname.slice(0, 1) : '丝',
       openidMasked: fmt.maskOpenid(openid)
     })
   },
@@ -96,7 +96,7 @@ Page({
       self.setData({
         saving: false,
         nickname: user.nickname || nickname,
-        avatarLetter: (user.nickname || nickname).slice(0, 1) || '美'
+        avatarLetter: (user.nickname || nickname).slice(0, 1) || '丝'
       })
       store.markDirty('index')
       ui.toast('资料已保存', 'success')

@@ -13,10 +13,10 @@ Page({
     loginError: '',
     nickname: '',
     avatarUrl: '',
-    avatarLetter: '美',
+    avatarLetter: '丝',
     openidMasked: '',
     version: config.APP_VERSION || '2.0.0',
-    appName: config.APP_NAME || '美丝',
+    appName: config.APP_NAME || '丝物手记',
     summary: { count: 0, amountText: '¥0.00', monthNew: 0, wears: 0 }
   },
 
@@ -49,7 +49,7 @@ Page({
       loginError: '',
       nickname: nickname,
       avatarUrl: (user && user.avatarUrl) || '',
-      avatarLetter: nickname ? nickname.slice(0, 1) : '美',
+      avatarLetter: nickname ? nickname.slice(0, 1) : '丝',
       openidMasked: fmt.maskOpenid(openid)
     })
   },
@@ -92,7 +92,7 @@ Page({
 
   copyFeedback() {
     wx.setClipboardData({
-      data: ['【美丝 · 反馈信息】', '版本：v' + this.data.version, '时间：' + new Date().toLocaleString(), '本人标识：' + (this.data.openidMasked || '未登录')].join('\n'),
+      data: ['【丝物手记 · 反馈信息】', '版本：v' + this.data.version, '时间：' + new Date().toLocaleString(), '本人标识：' + (this.data.openidMasked || '未登录')].join('\n'),
       success: function () { ui.toast('反馈信息已复制') },
       fail: function () { ui.toast('复制失败，请稍后重试') }
     })
