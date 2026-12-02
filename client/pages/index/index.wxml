@@ -1,4 +1,5 @@
-<view class="page index-page">
+<view class="page index-page tab-page">
+  <nav-bar brand back="{{false}}" />
   <view wx:if="{{loginError && !skeleton}}" class="warn-banner">
     <view class="warn-main">
       <text class="warn-title">暂时连不上</text>
@@ -27,9 +28,13 @@
     </view>
   </block>
   <block wx:else>
-    <view class="hero">
-      <view class="hero-greeting">{{greeting}}{{nickname ? '，' + nickname : ''}}</view>
-      <view class="hero-date">{{dateText}}</view>
+    <view class="hero hero-{{period}}">
+      <view class="hero-blob hero-blob-a"></view>
+      <view class="hero-blob hero-blob-b"></view>
+      <view class="hero-top">
+        <view class="hero-greeting">{{greeting}}{{nickname ? '，' + nickname : ''}}</view>
+        <text class="hero-date">{{dateText}}</text>
+      </view>
       <view class="hero-meta">
         <view class="hero-meta-cell">
           <text class="hero-meta-value">{{overview.totalAmountText}}</text>

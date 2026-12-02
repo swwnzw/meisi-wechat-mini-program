@@ -1,21 +1,23 @@
 /* pages/bills/bills.wxss — 衣橱私有样式（错误态与 pick-* 公共块见 app.wxss） */
-.bills-page { padding-bottom: 200rpx; }
+.bills-page { padding-bottom: calc(250rpx + env(safe-area-inset-bottom)); }
 /* ---------- 顶部筛选 ---------- */
 .filter-card {
-  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.92);
   border: 1rpx solid #F4E9EB;
-  border-radius: 24rpx;
+  border-radius: 28rpx;
   padding: 20rpx;
   margin-bottom: 20rpx;
+  box-shadow: 0 8rpx 24rpx rgba(120, 60, 80, 0.05);
 }
 .search-row { display: flex; flex-direction: row; align-items: center; }
 .search-box {
   flex: 1;
   min-width: 0;
   height: 72rpx;
-  background: #FBF7F6;
+  background: #FBF5F6;
+  border: 1rpx solid #F3E8EA;
   border-radius: 36rpx;
-  padding: 0 20rpx;
+  padding: 0 22rpx;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -156,20 +158,20 @@
   margin-top: -4rpx;
 }
 
-/* ---------- 新增档案 FAB（含安全区） ---------- */
+/* ---------- 新增档案 FAB（含安全区，悬浮在毛玻璃底栏之上） ---------- */
 .fab {
   position: fixed;
   right: 32rpx;
-  bottom: calc(40rpx + env(safe-area-inset-bottom));
+  bottom: calc(176rpx + env(safe-area-inset-bottom));
   height: 88rpx;
   line-height: 88rpx;
   padding: 0 36rpx;
   border-radius: 44rpx;
-  background: #B0415F;
+  background: linear-gradient(135deg, #C1577A 0%, #A93C5A 100%);
   color: #FFFFFF;
   font-size: 28rpx;
   font-weight: 500;
-  box-shadow: 0 8rpx 24rpx rgba(176, 65, 95, 0.18);
+  box-shadow: 0 10rpx 26rpx rgba(169, 60, 90, 0.28);
   z-index: 20;
 }
 .hint-action { flex: none; margin-left: 16rpx; color: #B0415F; font-size: 22rpx; }

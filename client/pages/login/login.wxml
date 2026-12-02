@@ -1,4 +1,5 @@
 <view class="page login-page">
+  <nav-bar plain back="{{false}}" />
   <view class="login-hero">
     <view class="login-logo">丝</view>
     <text class="login-name">{{appName}}</text>

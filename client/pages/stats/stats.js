@@ -75,6 +75,7 @@ Page({
     this.restoreSnapshot()
   },
   onShow() {
+    this.syncTabBar()
     const dirty = store.consumeDirty('stats')
     if (dirty) {
       store.snapshotRemove(SNAP_KEY)
@@ -88,6 +89,11 @@ Page({
     if (dirty || Date.now() - (this._snapAt || 0) >= SNAP_TTL) {
       this.loadAll({ background: true })
     }
+  },
+  syncTabBar() {
+    if (typeof this.getTabBar !== 'function') return
+    const tabBar = this.getTabBar()
+    if (tabBar) tabBar.setData({ selected: 2, hidden: false })
   },
   onPullDownRefresh() {
     const done = function () {

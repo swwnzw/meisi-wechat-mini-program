@@ -1,1 +1,1 @@
-{"navigationBarTitleText":"图片档案","enablePullDownRefresh":true,"backgroundTextStyle":"dark","onReachBottomDistance":120,"usingComponents":{"feedback":"/components/feedback/feedback"}}
+{"navigationBarTitleText":"图片档案","enablePullDownRefresh":true,"backgroundTextStyle":"dark","onReachBottomDistance":120,"usingComponents":{"feedback":"/components/feedback/feedback","nav-bar":"/components/nav-bar/nav-bar"}}

@@ -1,4 +1,5 @@
 <view class="page data-page">
+  <nav-bar title="数据管理" />
   <view class="card overview-card">
     <view class="section-head">
       <text class="section-title">数据概览</text>

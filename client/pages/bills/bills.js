@@ -3,6 +3,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
+const tabbar = require('../../utils/tabbar')
 const PAGE_SIZE = 20
 const HISTORY_KEY = 'ms:search-history'
 const HISTORY_MAX = 8
@@ -67,6 +68,7 @@ Page({
     this.loadHistory()
   },
   onShow() {
+    this.syncTabBar()
     const intent = store.takeIntent()
     const hasIntent = !!(intent && (intent.view || intent.state || intent.keyword || intent.batchId))
     if (hasIntent) this.applyIntent(intent)
@@ -83,6 +85,11 @@ Page({
       return
     }
     this.loadList()
+  },
+  syncTabBar() {
+    if (typeof this.getTabBar !== 'function') return
+    const tabBar = this.getTabBar()
+    if (tabBar) tabBar.setData({ selected: 1, hidden: false })
   },
   onUnload() {
     if (this._hideTimer) {
@@ -488,9 +495,11 @@ Page({
       dialogSortIndex: this.data.sortIndex,
       dialogOrder: this.data.order
     })
+    tabbar.hide()
   },
   closeFilter() {
     this.setData({ sortActive: false })
+    tabbar.show()
   },
   noop() {},
   onDialogSort(e) {
@@ -513,6 +522,7 @@ Page({
     })
     this.refreshFlag()
     this.loadList()
+    tabbar.show()
   },
   resetFilter() {
     this.setData({
@@ -524,6 +534,7 @@ Page({
     })
     this.refreshFlag()
     this.loadList()
+    tabbar.show()
   },
   clearFilters() {
     this.setData({

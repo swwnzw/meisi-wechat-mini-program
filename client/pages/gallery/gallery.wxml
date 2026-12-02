@@ -1,4 +1,5 @@
 <view class="page gallery-page">
+  <nav-bar title="图片档案" />
   <view class="gallery-head">
     <view class="flex-1">
       <text class="gallery-count">{{urls.length}} 张图片</text>

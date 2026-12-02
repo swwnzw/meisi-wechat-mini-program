@@ -40,6 +40,7 @@ miniprogram/
 │  ├─ app.js  app.json  app.wxss
 │  ├─ config.js                 # ENV_ID（云环境 ID）/ APP_VERSION 等配置
 │  ├─ sitemap.json
+│  ├─ custom-tab-bar/           # 自定义悬浮毛玻璃底栏（tabBar.custom=true；tab 页 onShow 同步选中态）
 │  ├─ pages/
 │  │  ├─ index/                 # 首页：问候 + 「我的丝袜」六格总览（可点直达）+ 待办 + 最近添加 + 快捷操作
 │  │  ├─ bills/                 # 我的衣橱：分页 + 搜索（防抖 / 历史）+ 状态筛选 + 排序弹层 + 长按菜单
@@ -54,11 +55,13 @@ miniprogram/
 │  │  └─ data/                  # 数据管理：数据概览、导出备份、换机说明、清空全部数据
 │  ├─ components/
 │  │  ├─ feedback/              # 自定义提示：toast / 居中确认框 / 底部菜单 / loading（替代原生弹窗）
+│  │  ├─ nav-bar/               # 沉浸式顶部导航：状态栏/胶囊自适应 + 毛玻璃 + 返回/标题/品牌
 │  │  └─ option-sheet/          # 底部选择器：选项右侧单选圆点 + 选中对勾
 │  ├─ utils/
 │  │  ├─ cloud.js               # 云函数调用封装（统一错误提示 / 图片上传）
 │  │  ├─ store.js               # 跨页状态：脏标记 / tab 跳转意图 / 带 TTL 缓存（减少云函数调用）
 │  │  ├─ bus.js                 # 极简事件总线（ui.js 与 feedback 组件通信）
+│  │  ├─ tabbar.js              # 自定义底栏显隐（弹层/遮罩出现时收起）
 │  │  ├─ format.js              # 日期、金额、标题、防抖等格式化
 │  │  ├─ constants.js           # 状态机、动作、字典分类、统计维度等常量
 │  │  └─ ui.js                  # toast / 确认框 / 输入框 / 动作菜单 / loading（优先自定义组件，无组件时原生兜底）
@@ -291,9 +294,9 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 | 检查项 | 结果 |
 | --- | --- |
 | JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、11 个页面 json、5 个云函数 `package.json`） | 全部通过 |
-| `node --check` 检查全部 27 个 JS（客户端 22 + 云函数 5） | 27/27 通过 |
+| `node --check` 检查全部 30 个 JS（客户端 25 + 云函数 5） | 30/30 通过 |
 | `app.json` 的 11 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
-| tabBar 4 个页面 × 2 张图标文件存在，且均为 81×81 PNG | 8/8 通过 |
+| tabBar 4 个页面 × 2 张图标文件存在，且均为 81×81 PNG；`custom-tab-bar/` 四件套齐全 | 通过 |
 | `cloudfunctions/` 下 5 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
 | 未创建 `node_modules`；未引用 `stockings/node_modules/@vue`（原生项目不需要 Vue） | 通过 |
 
@@ -368,7 +371,6 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - 「我的」页只保留用户真正会用的入口：资料、数据与备份、帮助与反馈、关于；与 tabBar 重复的入口（我的档案/统计）和技术类「高级选项」均已移除。
 
 ### 9.5 上线前检查（微信公众平台后台，代码已就绪）
-
 1. **用户隐私保护指引**：勾选「头像、昵称」「相册（选择图片）」「摄像头（拍照）」并填写用途，否则正式版 `chooseMedia` / `chooseAvatar` 会被拦截。
 2. **数据库权限**：`users` / `stockings` / `events` / `dicts` 设为「所有用户不可读写」（客户端不直连数据库，只需云函数可访问）。
 3. **云存储权限**：保持「仅创建者可读写」。
@@ -412,6 +414,14 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 | WXSS 行数 | 3,856 | 1,251 | **-67.6%** |
 | 主包体积（client/） | 298,930 B (291.9 KB) | **273,085 B (266.7 KB)** | -8.6%，2 MB 上限的 13% |
 | 单页面最大 JS | 20,451 B | 15,240 B | -25.5% |
+
+### 9.7 视觉与导航（本轮）
+
+- **底部导航改为自定义悬浮毛玻璃底栏**（`custom-tab-bar/`）：半透明 + `backdrop-filter` 模糊、大圆角胶囊悬浮、选中项软胶囊高亮，与页面内容分离更轻；`app.json` 开启 `tabBar.custom`。
+- **顶部改为沉浸式自定义导航**（`components/nav-bar/`）：读取状态栏高度与微信胶囊位置自适应，毛玻璃背景，支持「返回 + 标题」「品牌 + 标题」「纯透明」三种形态；所有 11 个页面统一接入。
+- **个性化首页**：问候语按时间段（清晨/上午/中午/下午/傍晚/夜间）切换 Hero 渐变氛围色，配光斑与大圆角数据条。
+- **「我的」页重做资料卡**：渐变封面 + 头像叠加 + 数据概览合并为一张卡，个人身份更突出。
+- **统一细节**：卡片圆角 26rpx、柔和投影、主按钮渐变、遮罩轻微模糊、底部操作栏毛玻璃；弹层/遮罩/loading 出现时自定义底栏自动收起，避免浮在遮罩之上。
 
 
 ## 11. 仓库隐私

@@ -1,4 +1,5 @@
 const bus = require('../../utils/bus')
+const tabbar = require('../../utils/tabbar')
 const ANIM_OUT = 200
 const TOAST_DEFAULT = 1800
 function isFunction(fn) { return typeof fn === 'function' }
@@ -46,6 +47,13 @@ Component({
   },
   methods: {
     noop: function () {},
+    // 弹层/遮罩出现时收起自定义底栏，避免底栏浮在遮罩之上
+    _syncTabBar: function () {
+      const d = this.data
+      const covered = !!(d.dialog && d.dialog.show) || !!(d.sheet && d.sheet.show) || !!(d.loading && d.loading.show)
+      if (covered) tabbar.hide()
+      else tabbar.show()
+    },
     _bindBus: function () {
       if (this._bound) return
       this._bound = true
@@ -118,6 +126,7 @@ Component({
         dialog: { show: true, closing: false, mode: mode, title: toText(p.title, 40), content: toText(p.content, 600), confirmText: toText(p.confirmText, 8) || '确定', cancelText: toText(p.cancelText, 8) || '取消', danger: p.danger === true, input: mode === 'prompt', placeholder: toText(p.placeholder, 40), value: toText(p.value, 200), focus: mode === 'prompt', single: mode === 'alert' },
         'sheet.show': false, 'sheet.closing': false
       })
+      this._syncTabBar()
     },
     onDialogInput: function (e) {
       this.setData({ 'dialog.value': e && e.detail ? e.detail.value : '' })
@@ -154,6 +163,7 @@ Component({
         sheet: { show: true, closing: false, title: toText(p.title, 40), items: items, listHeight: visibleRows * 88 },
         'dialog.show': false, 'dialog.closing': false
       })
+      this._syncTabBar()
     },
     onSheetSelect: function (e) {
       const dataset = e && e.currentTarget ? e.currentTarget.dataset : null
@@ -180,6 +190,7 @@ Component({
     },
     _hideModalNow: function () {
       this.setData({ 'dialog.show': false, 'dialog.closing': false, 'sheet.show': false, 'sheet.closing': false })
+      this._syncTabBar()
     },
     _dismissModal: function (value) {
       const shape = this._modalShape
@@ -194,6 +205,7 @@ Component({
         self._modalTimer = null
         if (shape === 'dialog') self.setData({ 'dialog.show': false, 'dialog.closing': false })
         if (shape === 'sheet') self.setData({ 'sheet.show': false, 'sheet.closing': false })
+        self._syncTabBar()
       }, ANIM_OUT)
     },
     _finishPendingModal: function (value) {
@@ -219,16 +231,19 @@ Component({
       const title = toText(p.title, 60) || '加载中'
       this._loadingCount += 1
       this.setData(this.data.loading.show ? { 'loading.title': title } : { 'loading.show': true, 'loading.title': title })
+      this._syncTabBar()
     },
     _onLoadingHide: function () {
       this._loadingCount -= 1
       if (this._loadingCount > 0) return
       this._loadingCount = 0
       if (this.data.loading.show) this.setData({ 'loading.show': false })
+      this._syncTabBar()
     },
     _resetLoading: function () {
       this._loadingCount = 0
       if (this.data.loading.show) this.setData({ 'loading.show': false })
+      this._syncTabBar()
     }
   }
 })

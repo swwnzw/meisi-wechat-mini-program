@@ -1,1 +1,1 @@
-{"navigationBarTitleText":"登录","backgroundTextStyle":"dark","usingComponents":{"feedback":"/components/feedback/feedback"}}
+{"navigationBarTitleText":"登录","backgroundTextStyle":"dark","usingComponents":{"feedback":"/components/feedback/feedback","nav-bar":"/components/nav-bar/nav-bar"}}

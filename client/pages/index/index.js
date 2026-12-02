@@ -27,6 +27,7 @@ Page({
     greeting: '你好',
     nickname: '',
     dateText: '',
+    period: 'morning',
     overview: {
       total: 0,
       totalAmountText: '¥0.00',
@@ -53,6 +54,7 @@ Page({
     this.restoreSnapshot()
   },
   onShow() {
+    this.syncTabBar()
     this.refreshHeader()
     const dirty = store.consumeDirty('index')
     if (dirty) {
@@ -81,12 +83,18 @@ Page({
     const now = new Date()
     const hour = now.getHours()
     let greeting = '晚上好'
-    if (hour < 6) greeting = '夜深了'
-    else if (hour < 11) greeting = '早上好'
-    else if (hour < 14) greeting = '中午好'
-    else if (hour < 18) greeting = '下午好'
+    let period = 'evening'
+    if (hour < 6) { greeting = '夜深了'; period = 'night' }
+    else if (hour < 11) { greeting = '早上好'; period = 'morning' }
+    else if (hour < 14) { greeting = '中午好'; period = 'noon' }
+    else if (hour < 18) { greeting = '下午好'; period = 'afternoon' }
     const dateText = (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + WEEKDAYS[now.getDay()]
-    this.setData({ greeting: greeting, dateText: dateText })
+    this.setData({ greeting: greeting, dateText: dateText, period: period })
+  },
+  syncTabBar() {
+    if (typeof this.getTabBar !== 'function') return
+    const tabBar = this.getTabBar()
+    if (tabBar) tabBar.setData({ selected: 0, hidden: false })
   },
   removeSnapshot() {
     store.snapshotRemove(SNAP_KEY)

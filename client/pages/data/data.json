@@ -2,6 +2,7 @@
   "navigationBarTitleText": "数据管理",
   "backgroundTextStyle": "dark",
   "usingComponents": {
-    "feedback": "/components/feedback/feedback"
+    "feedback": "/components/feedback/feedback",
+    "nav-bar": "/components/nav-bar/nav-bar"
   }
 }

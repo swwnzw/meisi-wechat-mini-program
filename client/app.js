@@ -19,9 +19,11 @@ App({
     envConfigured: false,
     loginError: '',
     loginReady: null,
-    loggedOut: false
+    loggedOut: false,
+    navMetrics: null
   },
   onLaunch() {
+    this.initNavMetrics()
     this.initCloud()
     if (this.hasLoggedOut()) {
       this.globalData.loggedOut = true
@@ -39,6 +41,25 @@ App({
       setTimeout(() => {
         wx.reLaunch({ url: '/' + LOGIN_ROUTE })
       }, 0)
+    }
+  },
+  // 自定义导航/毛玻璃底栏需要的尺寸：状态栏高度、导航条高度、胶囊位置
+  initNavMetrics() {
+    let statusBarHeight = 20
+    let navBarHeight = 44
+    try {
+      const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+      if (win && win.statusBarHeight) statusBarHeight = win.statusBarHeight
+      const rect = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null
+      if (rect && rect.height && rect.top >= statusBarHeight) {
+        navBarHeight = (rect.top - statusBarHeight) * 2 + rect.height
+      }
+    } catch (err) {}
+    if (!navBarHeight || navBarHeight < 32) navBarHeight = 44
+    this.globalData.navMetrics = {
+      statusBarHeight: statusBarHeight,
+      navBarHeight: navBarHeight,
+      totalHeight: statusBarHeight + navBarHeight
     }
   },
   initCloud() {

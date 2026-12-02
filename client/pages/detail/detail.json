@@ -1,1 +1,1 @@
-{"navigationBarTitleText":"档案详情","enablePullDownRefresh":true,"backgroundTextStyle":"dark","usingComponents":{"option-sheet":"/components/option-sheet/option-sheet","feedback":"/components/feedback/feedback"}}
+{"navigationBarTitleText":"档案详情","enablePullDownRefresh":true,"backgroundTextStyle":"dark","usingComponents":{"option-sheet":"/components/option-sheet/option-sheet","feedback":"/components/feedback/feedback","nav-bar":"/components/nav-bar/nav-bar"}}

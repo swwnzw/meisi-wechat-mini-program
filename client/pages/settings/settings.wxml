@@ -1,4 +1,5 @@
-<view class="page settings-page">
+<view class="page settings-page tab-page">
+  <nav-bar title="我的" back="{{false}}" />
   <view wx:if="{{loginError}}" class="card error-card">
     <text class="error-text">{{loginError}}</text>
     <view class="btn btn-ghost btn-sm error-retry" bindtap="retry">重新同步</view>
@@ -19,38 +20,45 @@
     </view>
   </block>
   <block wx:else>
-    <view class="card identity" bindtap="goUser">
-      <view class="identity-avatar">
-        <image wx:if="{{avatarUrl}}" class="identity-img" src="{{avatarUrl}}" mode="aspectFill" />
-        <view wx:else class="identity-img identity-empty">{{avatarLetter}}</view>
+    <view class="profile-card" bindtap="goUser" hover-class="profile-card-hover">
+      <view class="profile-cover">
+        <view class="profile-cover-blob profile-cover-blob-a"></view>
+        <view class="profile-cover-blob profile-cover-blob-b"></view>
+        <text class="profile-cover-tag">私密档案</text>
       </view>
-      <view class="flex-1 identity-main">
-        <text class="identity-name">{{nickname || '丝物用户'}}</text>
-        <text class="identity-desc">头像、昵称与账号</text>
+      <view class="profile-main">
+        <view class="identity-avatar profile-avatar">
+          <image wx:if="{{avatarUrl}}" class="identity-img" src="{{avatarUrl}}" mode="aspectFill" />
+          <view wx:else class="identity-img identity-empty">{{avatarLetter}}</view>
+        </view>
+        <view class="flex-1 identity-main">
+          <text class="identity-name">{{nickname || '丝物用户'}}</text>
+          <text class="identity-desc">头像、昵称与账号 · 点这里修改</text>
+        </view>
+        <view class="list-arrow"></view>
       </view>
-      <view class="list-arrow"></view>
-    </view>
-    <view class="card overview-card">
-      <view class="section-head">
-        <text class="section-title">我的数据</text>
-        <text class="section-desc">含已报废</text>
-      </view>
-      <view class="overview-row">
-        <view class="stat-cell">
-          <text class="stat-value">{{summary.count}}</text>
-          <text class="stat-label">在用档案</text>
+      <view class="profile-stats">
+        <view class="profile-stats-head">
+          <text class="profile-stats-title">我的数据</text>
+          <text class="profile-stats-desc">含已报废</text>
         </view>
-        <view class="stat-cell">
-          <text class="stat-value">{{summary.amountText}}</text>
-          <text class="stat-label">累计花费</text>
-        </view>
-        <view class="stat-cell">
-          <text class="stat-value">{{summary.monthNew}}</text>
-          <text class="stat-label">本月新增</text>
-        </view>
-        <view class="stat-cell">
-          <text class="stat-value">{{summary.wears}}</text>
-          <text class="stat-label">累计穿着</text>
+        <view class="overview-row">
+          <view class="stat-cell">
+            <text class="stat-value">{{summary.count}}</text>
+            <text class="stat-label">在用档案</text>
+          </view>
+          <view class="stat-cell">
+            <text class="stat-value">{{summary.amountText}}</text>
+            <text class="stat-label">累计花费</text>
+          </view>
+          <view class="stat-cell">
+            <text class="stat-value">{{summary.monthNew}}</text>
+            <text class="stat-label">本月新增</text>
+          </view>
+          <view class="stat-cell">
+            <text class="stat-value">{{summary.wears}}</text>
+            <text class="stat-label">累计穿着</text>
+          </view>
         </view>
       </view>
     </view>

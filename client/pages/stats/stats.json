@@ -1,1 +1,1 @@
-{"navigationBarTitleText":"统计","enablePullDownRefresh":true,"backgroundTextStyle":"dark","usingComponents":{"feedback":"/components/feedback/feedback"}}
+{"navigationBarTitleText":"统计","enablePullDownRefresh":true,"backgroundTextStyle":"dark","usingComponents":{"feedback":"/components/feedback/feedback","nav-bar":"/components/nav-bar/nav-bar"}}

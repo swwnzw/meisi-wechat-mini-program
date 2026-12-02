@@ -1,6 +1,9 @@
 /* app.wxss — 全局设计系统：暖色 #FBF7F6/#B0415F、rpx、圆角 16/24/28rpx、无重阴影；跨页公共块集中于此 */
 page {
-  background: #FBF7F6;
+  background-color: #FBF7F6;
+  background-image: radial-gradient(circle at 8% 0%, #FDEEF2 0%, rgba(253, 238, 242, 0) 42%),
+    radial-gradient(circle at 92% 4%, #F4EDF7 0%, rgba(244, 237, 247, 0) 38%);
+  background-repeat: no-repeat;
   color: #2E2A2B;
   font-size: 28rpx;
   line-height: 1.6;
@@ -36,12 +39,13 @@ button::after { border: none; }
 .card {
   background: #FFFFFF;
   border: 1rpx solid #F4E9EB;
-  border-radius: 24rpx;
+  border-radius: 26rpx;
   padding: 28rpx;
   margin-bottom: 20rpx;
-  box-shadow: 0 4rpx 16rpx rgba(176, 65, 95, 0.04);
+  box-shadow: 0 6rpx 20rpx rgba(120, 60, 80, 0.05);
 }
 .card-tight { padding: 20rpx 24rpx; }
+.card-hover { background: #FDF9F9; }
 .divider { height: 1rpx; background: #F4E9EB; margin: 20rpx 0; }
 .section-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
 .section-title { font-size: 30rpx; font-weight: 600; color: #2E2A2B; }
@@ -60,8 +64,8 @@ button::after { border: none; }
   font-weight: 500;
   text-align: center;
 }
-.btn-primary { background: #B0415F; color: #FFFFFF; }
-.btn-primary:active { background: #993751; }
+.btn-primary { background: linear-gradient(135deg, #C1577A 0%, #A93C5A 100%); color: #FFFFFF; box-shadow: 0 6rpx 18rpx rgba(169, 60, 90, 0.18); }
+.btn-primary:active { background: linear-gradient(135deg, #A93C5A 0%, #932F4C 100%); }
 .btn-ghost { background: #FFFFFF; color: #B0415F; border: 1rpx solid #E7CBD2; }
 .btn-ghost:active { background: #FBF1F3; }
 .btn-plain { background: #F6F1F2; color: #6E6367; }
@@ -249,8 +253,10 @@ button::after { border: none; }
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(46, 42, 43, 0.45);
-  z-index: 100;
+  background: rgba(46, 42, 43, 0.42);
+  backdrop-filter: blur(6rpx);
+  -webkit-backdrop-filter: blur(6rpx);
+  z-index: 200;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -273,7 +279,9 @@ button::after { border: none; }
   right: 0;
   bottom: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-top: 1rpx solid #F4E9EB;
   padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
 }
@@ -292,6 +300,8 @@ button::after { border: none; }
 
 /* ---------- 跨页公共块（原各页重复定义，上移合并） ---------- */
 .index-page, .stats-page, .gallery-page, .settings-page, .about-page { padding-bottom: 60rpx; }
+/* tab 页底部让位给悬浮毛玻璃底栏（栏高 112rpx + 悬浮间距 + 安全区） */
+.tab-page { padding-bottom: calc(228rpx + env(safe-area-inset-bottom)); }
 .error-card { display: flex; flex-direction: column; align-items: flex-start; }
 .error-title { font-size: 28rpx; font-weight: 600; color: #B3453B; margin-bottom: 8rpx; }
 .error-text { font-size: 24rpx; color: #B3453B; line-height: 1.6; }

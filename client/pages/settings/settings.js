@@ -21,7 +21,14 @@ Page({
   },
 
   onShow() {
+    this.syncTabBar()
     this.load()
+  },
+
+  syncTabBar() {
+    if (typeof this.getTabBar !== 'function') return
+    const tabBar = this.getTabBar()
+    if (tabBar) tabBar.setData({ selected: 3, hidden: false })
   },
 
   onPullDownRefresh() {

@@ -370,3 +370,49 @@
 **新增回归 v9 账号流程（10/10）**：退出→登录页显示上次账号且无直接退出式「切换账号」→ 一键登录回首页且数据可用 → 模拟换号（写入旧 last-openid 与旧快照）登录后**旧快照被清理、账号标识更新** → 用户管理切换账号弹窗内容包含微信换号说明。
 
 **全量回归**：页面 35/35、设置 8/8、账号 8/8、组件 12/12、一致性 16/16、接口 26/26 通过（v2-ui 首次因时序偶发 1 项，重跑通过）。截图：shots/acct-01-login.png、acct-02-help.png、acct-03-user.png、acct-04-switch.png。
+
+---
+
+## 17. 视觉体系：悬浮毛玻璃底栏 + 沉浸式顶部（本轮）
+
+**目标**：底部导航改毛玻璃悬浮胶囊；顶部改沉浸式毛玻璃导航；页面布局与个性化统一。
+
+**改动清单**
+
+| 位置 | 改动 |
+| --- | --- |
+| `client/app.json` | `window.navigationStyle = custom`；`tabBar.custom = true`（保留 4 项 list 供 `wx.switchTab`） |
+| `client/custom-tab-bar/*` | 新组件：4 tab、选中软胶囊 + 主色图标、半透明白 + `backdrop-filter`、悬浮圆角、隐藏态过渡 |
+| `client/components/nav-bar/*` | 新组件：状态栏 / 微信胶囊自适应、返回按钮、标题 / 副标题 / 品牌三种形态、透明模式（登录页） |
+| `client/utils/tabbar.js` | 弹层、遮罩、loading 出现时收起底栏；tab 页 `onShow` 复位 |
+| `client/app.js` | `onLaunch` 计算 `navMetrics`（statusBarHeight / navBarHeight），供导航组件使用 |
+| `client/app.wxss` | 背景光晕、卡片柔和投影、主按钮渐变、遮罩轻模糊、底部操作栏毛玻璃、tab 页底部留白 228rpx + 安全区 |
+| 11 个页面 | 统一接入 `nav-bar`；tab 页 `onShow` 同步底栏选中态；衣橱 FAB 上移避开底栏 |
+| 首页 | Hero 按时间段换渐变（morning / noon / afternoon / evening / night）+ 光斑 + 数据条 |
+| 我的 | 资料卡改为「渐变封面 + 头像叠加 + 数据概览」一体化卡片 |
+| 统计 | 状态图例改单列（原 50% 两列在窄屏挤成一行）；柱状图渐变；分段不再吸顶（避免被导航遮挡） |
+| 详情 / 记一笔 / 图库 / 关于 / 数据 / 用户 / 登录 | 顶部统一毛玻璃导航；登录页用透明占位模式 |
+
+**验证（自动化，ws 9433 / 9434）**
+
+| 用例 | 结果 |
+| --- | --- |
+| v10 外壳 / 导航（新增） | 9/9：登录页 → 回首页、首屏内容在导航之下、四 tab 选中态、点击底栏切页、底栏位置 |
+| v2 页面 UI | 35/35 |
+| v3 交互 | 21/21 |
+| v4 我的 / 用户 / 数据 | 8/8 |
+| v5 提示体系 | 14/14 |
+| v6 账号 | 8/8 |
+| v7 组件 | 12/12 |
+| v8 一致性 | 16/16 |
+| v9 账号流程 | 10/10 |
+
+**实现说明 / 边界**
+
+- `backdrop-filter` 不可用的旧机型回退为半透明白，文字仍可读。
+- 自定义底栏由框架渲染在页面之上，页面内 `z-index` 无法压过它；因此弹层 / 遮罩 / loading 出现时用 `utils/tabbar.js` 收起底栏（bills 排序弹层与 feedback 弹层均已接入）。
+- 下拉刷新仍可用，刷新指示器位于毛玻璃导航之下（动效被弱化，功能正常）。
+- 版本号保持 v2.0.0（本轮为视觉与导航重构，不改数据与接口）。
+
+**截图**：shots/final-index.png、final-index-scrolled.png、final-bills.png、final-bills-filter.png、final-stats.png、final-settings.png、final-detail.png、final-detail-scrolled.png、final-record.png、new-login.png、new-about.png、new-data.png、new-user.png、new-gallery.png
+

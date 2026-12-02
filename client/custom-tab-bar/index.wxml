@@ -1,0 +1,18 @@
+<view class="tabbar {{hidden ? 'tabbar-hidden' : ''}}">
+  <view
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    class="tabbar-item {{selected === index ? 'on' : ''}}"
+    data-index="{{index}}"
+    bindtap="onTap"
+    hover-class="tabbar-item-hover"
+    hover-stay-time="60"
+  >
+    <image
+      class="tabbar-icon"
+      src="{{selected === index ? item.activeIcon : item.icon}}"
+      mode="aspectFit"
+    />
+    <text class="tabbar-text">{{item.text}}</text>
+  </view>
+</view>

@@ -1,0 +1,64 @@
+/* custom-tab-bar/index.wxss — 悬浮毛玻璃底栏（圆角胶囊 + 背景模糊 + 选中软胶囊） */
+.tabbar {
+  position: fixed;
+  left: 24rpx;
+  right: 24rpx;
+  bottom: calc(16rpx + env(safe-area-inset-bottom));
+  height: 112rpx;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 8rpx 10rpx;
+  border-radius: 38rpx;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1rpx solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 10rpx 34rpx rgba(122, 62, 82, 0.12), 0 2rpx 6rpx rgba(122, 62, 82, 0.05);
+  z-index: 120;
+  box-sizing: border-box;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.tabbar-hidden {
+  transform: translateY(180rpx);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabbar-item {
+  position: relative;
+  flex: 1;
+  height: 96rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 30rpx;
+}
+
+.tabbar-item-hover {
+  background: rgba(176, 65, 95, 0.05);
+}
+
+.tabbar-item.on {
+  background: rgba(176, 65, 95, 0.1);
+}
+
+.tabbar-icon {
+  width: 44rpx;
+  height: 44rpx;
+}
+
+.tabbar-text {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  line-height: 1.2;
+  color: #8A8085;
+  letter-spacing: 1rpx;
+}
+
+.tabbar-item.on .tabbar-text {
+  color: #A93C5A;
+  font-weight: 600;
+}

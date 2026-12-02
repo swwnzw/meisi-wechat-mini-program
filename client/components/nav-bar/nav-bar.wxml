@@ -1,0 +1,23 @@
+<view class="nav-holder" style="height:{{holderH}}px">
+  <view class="nav {{plain ? 'nav-plain' : ''}}" style="padding-top:{{statusH}}px">
+    <view class="nav-inner" style="height:{{navH}}px">
+      <view
+        wx:if="{{back}}"
+        class="nav-back"
+        hover-class="nav-back-hover"
+        hover-stay-time="60"
+        bindtap="onBack"
+      >
+        <view class="nav-back-icon"></view>
+      </view>
+      <view wx:if="{{brand}}" class="nav-brand">
+        <view class="nav-mark">丝</view>
+        <text class="nav-brand-name">丝物手记</text>
+      </view>
+      <block wx:elif="{{title}}">
+        <text class="nav-title">{{title}}</text>
+        <text wx:if="{{subtitle}}" class="nav-subtitle">{{subtitle}}</text>
+      </block>
+    </view>
+  </view>
+</view>

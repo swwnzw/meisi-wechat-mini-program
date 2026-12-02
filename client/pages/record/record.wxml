@@ -1,4 +1,5 @@
 <view class="page record-page">
+  <nav-bar title="{{mode === 'edit' ? '编辑档案' : '记一笔'}}" />
   <block wx:if="{{pageLoading}}">
     <view class="sk-card">
       <view class="skeleton sk-line-lg"></view>

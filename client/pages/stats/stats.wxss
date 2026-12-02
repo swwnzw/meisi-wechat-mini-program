@@ -1,13 +1,13 @@
 /* pages/stats/stats.wxss — 统计页私有样式（错误态、chips-wrap、inline-empty 基线见 app.wxss） */
 .chips-wrap { margin-bottom: 4rpx; }
-/* ---------- 吸顶分段 ---------- */
-.stats-tabs { position: sticky; top: 0; z-index: 10; padding: 4rpx 0 16rpx; background: #FBF7F6; }
-.stats-tabs .seg { border: 1rpx solid #F4E9EB; }
+/* ---------- 分段 ---------- */
+.stats-tabs { padding: 0 0 16rpx; }
+.stats-tabs .seg { border: 1rpx solid #F4E9EB; background: rgba(255, 255, 255, 0.74); }
 
 /* ---------- 概览 ---------- */
 .overview-card { padding-bottom: 20rpx; }
-.overview-row { display: flex; flex-direction: row; padding: 8rpx 0 4rpx; }
-.overview-value { font-size: 30rpx; font-weight: 600; color: #6E6367; }
+.overview-row { display: flex; flex-direction: row; padding: 10rpx 0 4rpx; }
+.overview-value { font-size: 32rpx; font-weight: 600; color: #3A2E31; }
 .overview-extra { display: block; font-size: 22rpx; color: #9C8F94; padding-top: 12rpx; }
 .overview-links { display: flex; flex-direction: row; flex-wrap: wrap; }
 .overview-link { font-size: 24rpx; color: #B0415F; margin-right: 32rpx; padding: 4rpx 0; }
@@ -17,25 +17,33 @@
 .stack-bar {
   display: flex;
   flex-direction: row;
-  height: 28rpx;
-  border-radius: 14rpx;
+  height: 32rpx;
+  border-radius: 16rpx;
   overflow: hidden;
   background: #F6EFF1;
   margin: 8rpx 0 24rpx;
 }
 .stack-seg { height: 100%; min-width: 2rpx; }
 .legend { display: flex; flex-direction: row; flex-wrap: wrap; }
-.legend-cell { width: 50%; display: flex; flex-direction: row; align-items: center; padding: 10rpx 0; }
-.legend-label { font-size: 24rpx; color: #4A3C40; margin-left: 10rpx; }
+.legend-cell {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #F8F0F1;
+}
+.legend-cell:last-child { border-bottom: none; }
+.legend-label { font-size: 26rpx; color: #4A3C40; margin-left: 12rpx; }
 .legend-count {
   flex: 1;
   text-align: right;
-  font-size: 24rpx;
+  font-size: 26rpx;
   color: #2E2A2B;
   font-weight: 600;
-  padding-right: 10rpx;
+  padding-right: 12rpx;
 }
-.legend-pct { width: 72rpx; text-align: right; font-size: 22rpx; color: #9C8F94; font-variant-numeric: tabular-nums; }
+.legend-pct { width: 80rpx; text-align: right; font-size: 22rpx; color: #9C8F94; font-variant-numeric: tabular-nums; }
 
 /* ---------- 柱状图 ---------- */
 .chart {
@@ -63,7 +71,7 @@
   align-items: flex-end;
   justify-content: center;
 }
-.chart-bar { width: 24rpx; border-radius: 12rpx 12rpx 4rpx 4rpx; background: #D9A6B4; transition: height 0.25s ease; }
+.chart-bar { width: 24rpx; border-radius: 12rpx 12rpx 4rpx 4rpx; background: linear-gradient(180deg, #DCA9B9 0%, #B0415F 100%); transition: height 0.25s ease; }
 .chart-bar-zero { background: #EBD9DD; border-radius: 4rpx; }
 .chart-label { font-size: 18rpx; color: #B3A7AB; margin-top: 8rpx; white-space: nowrap; }
 .chart-foot { font-size: 22rpx; color: #B3A7AB; text-align: center; padding-top: 8rpx; }
@@ -73,9 +81,10 @@
 .cost-summary {
   display: flex;
   flex-direction: row;
-  background: #FBF7F6;
-  border-radius: 16rpx;
-  padding: 20rpx 0;
+  background: linear-gradient(150deg, #FDF6F8 0%, #FAEEF1 100%);
+  border: 1rpx solid #F5E6EA;
+  border-radius: 22rpx;
+  padding: 22rpx 0;
   margin-bottom: 20rpx;
 }
 .cost-block { flex: 1; display: flex; flex-direction: column; align-items: center; }

@@ -13,6 +13,7 @@
     "pages/data/data"
   ],
   "window": {
+    "navigationStyle": "custom",
     "navigationBarBackgroundColor": "#FBF7F6",
     "navigationBarTitleText": "丝物手记",
     "navigationBarTextStyle": "black",
@@ -21,6 +22,7 @@
     "enablePullDownRefresh": false
   },
   "tabBar": {
+    "custom": true,
     "color": "#8A8A90",
     "selectedColor": "#B0415F",
     "backgroundColor": "#FFFFFF",
