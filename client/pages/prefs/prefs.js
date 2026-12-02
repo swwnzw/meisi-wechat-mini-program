@@ -47,13 +47,9 @@ Page({
     wx.navigateTo({ url: '/pages/about/about' })
   },
 
-  // 把版本、时间、账号标识拼成反馈信息写入剪贴板，方便反馈问题时附上
-  copyFeedback() {
-    wx.setClipboardData({
-      data: ['【丝物手记 · 反馈信息】', '版本：v' + this.data.version, '时间：' + new Date().toLocaleString(), '本人标识：' + (this.data.openidMasked || '未登录')].join('\n'),
-      success: function () { ui.toast('反馈信息已复制') },
-      fail: function () { ui.toast('复制失败，请稍后重试') }
-    })
+  // 进入意见反馈页：填写问题与联系方式，自动附带版本/设备等环境信息
+  goFeedback() {
+    wx.navigateTo({ url: '/pages/feedback/feedback' })
   },
 
   // 退出登录：二次确认后清本地登录态并重启到登录页，云端档案不动

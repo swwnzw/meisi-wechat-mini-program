@@ -46,14 +46,15 @@ miniprogram/
 │  │  ├─ bills/                 # 我的衣橱：分页 + 搜索（防抖 / 历史）+ 状态筛选 + 排序弹层 + 长按菜单
 │  │  ├─ detail/                # 档案详情：图片九宫格 + 生命周期 + 「记录」卡（全部/损耗）+ 编辑/更多
 │  │  ├─ record/                # 记一笔 / 编辑档案：分组表单 + 图片压缩上传 + 底部固定保存栏
-│  │  ├─ stats/                 # 统计：概览（含状态分布）/ 趋势 / 成本 / 维度 四段
+│  │  ├─ stats/                 # 统计：概览（含状态分布）/ 使用（穿着次数·待报废）/ 趋势 / 成本 / 维度 五段
 │  │  ├─ gallery/               # 图片档案：双列瀑布流 + 状态筛选 + 懒加载
 │  │  ├─ settings/              # 我的：资料卡 + 三个趣味入口（今日穿哪条 / 随便翻一条 / 衣橱体检）+ 设置按钮 + 小贴士
 │  │  ├─ prefs/                 # 设置：账号与资料 / 数据管理 / 意见反馈 / 关于·帮助·隐私 / 退出登录
+│  │  ├─ feedback/              # 意见反馈：问题描述（草稿自动保存）+ 联系方式（选填）+ 自动附带环境信息，一键复制
 │  │  ├─ about/                 # 关于与隐私：版本、数据存储说明、隐私政策、用户协议、使用帮助
 │  │  ├─ login/                 # 登录：微信一键登录 / 切换账号说明（退出后不再自动登录）
 │  │  ├─ user/                  # 用户管理：头像（相册/相机 + 压缩）、昵称、账号标识、切换账号
-│  │  └─ data/                  # 数据管理：数据概览、导出备份、换机说明、清空全部数据
+│  │  └─ data/                  # 数据管理：导出备份（JSON 复制）+ 清空全部数据（双确认）
 │  ├─ components/
 │  │  ├─ feedback/              # 自定义提示：toast / 居中确认框 / 底部菜单 / loading（替代原生弹窗）
 │  │  ├─ nav-bar/               # 沉浸式顶部导航：状态栏/胶囊自适应 + 毛玻璃 + 返回/标题/品牌
@@ -294,9 +295,9 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 
 | 检查项 | 结果 |
 | --- | --- |
-| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、12 个页面 json、5 个云函数 `package.json`） | 全部通过 |
+| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、13 个页面 json、5 个云函数 `package.json`） | 全部通过 |
 | `node --check` 检查全部 32 个 JS（客户端 27 + 云函数 5） | 32/32 通过 |
-| `app.json` 的 12 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
+| `app.json` 的 13 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
 | tabBar 4 个页面均在最外层 `custom-tab-bar/` 注册，图标为内联自绘 SVG（无 PNG / 无第三方图标库） | 通过 |
 | 仓库无字体文件（无 `@font-face`）、无 `node_modules`、无第三方 JS | 通过 |
 | `cloudfunctions/` 下 5 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
@@ -343,8 +344,10 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 | 排序筛选弹层 | 衣橱页 | 排序 + 正倒序收进底部弹层，顶部只留搜索 + 视图 + 状态芯片 |
 | 同批次筛选 | 衣橱页 + `stocking.list` 的 `batchId` | 详情页「更多 → 查看同批次」可直接看拆分前的整批档案 |
 | 记录卡（全部 / 损耗） | 详情页 | 把「事件流水 + 损耗记录」合并为一个卡内 tab |
-| 数据导出 | 我的 → 数据管理 | `stocking.export` → JSON 字符串写入剪贴板，自行保存备份 |
-| 清空全部数据 | 我的 → 数据管理 | `stocking.purge`，双确认 + 输入「确认清空」 |
+| 数据导出 | 设置 → 数据管理 | `stocking.export` → JSON 字符串写入剪贴板，自行保存备份 |
+| 清空全部数据 | 设置 → 数据管理 | `stocking.purge`，双确认 + 输入「确认清空」 |
+| 意见反馈 | 设置 → 意见反馈（新页面 `pages/feedback/feedback`） | 问题描述（≥5 字，草稿自动保存）+ 联系方式（选填）+ 自动附带版本/设备/来源页/脱敏账号，校验后整段写入剪贴板；不读取任何档案、图片或昵称 |
+| 使用情况 | 统计页「使用」分段 | 累计穿着 / 平均每条 / 从未穿过 / 待报废 + 穿得最多 TOP5 + 破损待报废清单（来自 `stats.usage`，与 `overview.wears` 同源） |
 | 关于与隐私 | 新页面 `pages/about/about` | 版本、数据存储说明、隐私政策、用户协议、复制诊断信息 |
 | 头像 / 昵称 | 我的 | 头像通过系统相册/相机选择（512px 压缩后上传）+ `type="nickname"` 昵称，保存写回 `users` |
 | 状态说明 | 详情页生命周期 | 显示「当前状态 → 可用操作」，避免误操作 |
@@ -378,7 +381,7 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 3. **云存储权限**：保持「仅创建者可读写」。
 4. **索引**：`stockings(_openid, deleted, state, createdAt)`、`events(_openid, stockingId, createdAt)`、`events(_openid, type, createdAt)`、`dicts(_openid, category, sortOrder)`。
 5. **订阅消息**（可选）：需要先申请模板（如「待清洗提醒」）后再接定时提醒。
-6. **客服**（可选）：后台配置客服后，可把「我的 → 反馈」从复制诊断信息升级为 `wx.openCustomerServiceChat`。
+6. **客服**（可选）：后台配置客服后，可把「设置 → 意见反馈」的复制诊断信息升级为 `wx.openCustomerServiceChat`。
 
 
 
@@ -443,6 +446,25 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - **安全加固**：导出补 `totals/truncated/dicts`；彻底删除与清空会删除云端图片；图片与头像只接受 `cloud://`；内容安全检测扩展到所有用户可写文本；状态流转改 CAS；读接口补限流；`wx-server-sdk` 锁定 `2.6.3`；删除本地 pre-privacy 备份分支。
 - **合规文件**：新增 `LICENSE`（MIT）、`THIRD-PARTY-NOTICES.md`（第三方依赖/字体/图标声明）、`SECURITY.md`（漏洞扫描结论、残余风险、控制台核对清单）。
 - 详细结论与仍需在云开发控制台核对的 6 项，见 [SECURITY.md](SECURITY.md)。
+
+
+### 9.10 数据页精简、反馈页、使用统计与图片档案（本轮）
+
+- **数据管理页精简**：「数据概览」卡与「换手机 / 重装怎么办」入口移除（换手机说明已在关于页 FAQ），页面只保留「导出备份」与「清空全部数据」两件事，不再重复统计页的数据。
+- **意见反馈独立成页**（`pages/feedback/feedback`）：问题描述（500 字上限，少于 5 字拦截，草稿自动保存/恢复）、联系方式（选填）、自动附带版本 / 设备型号 / 系统 / 微信版本 / 来源页面 / 脱敏账号 ID；「复制反馈并发送」把整段写入剪贴板并提示发送给开发者。内容只读当前页面上下文，**不读取档案、图片、昵称**。原设置页的「复制反馈信息」改为跳转本页。
+- **统计新增「使用」分段**（`stats.usage` + `stats.snapshot.usage`）：累计穿着、平均每条穿着次数、从未穿过、待报废数量、穿得最多 TOP5、破损待报废清单（含「待报废」标签与损耗次数）。数据与概览的「累计穿着」同源（都用 `wearCount` 求和），不额外增加云调用：snapshot 一次返回 5 个分段所需数据。
+- **图片档案**：为 15 条真实档案各配 2 张示意图（640×800 JPEG，共 30 张，云端 `stockings/real/` 目录），衣橱列表显示缩略图、详情页九宫格、图库瀑布流均已打通。图片为按品牌/颜色/厚度生成的示意图，后续可直接在「编辑档案」里替换为实拍图。
+- **性能实测**（devtools 自动化 + 云端 60 条压力数据，15 条 → 75 条）：
+
+| 项目 | 15 条 | 75 条 | 说明 |
+| --- | ---: | ---: | --- |
+| `stats.snapshot` 云调用 | ~489 ms | ~447 ms | 与条数无关，一次取全 5 段 |
+| `stocking.list` 30 条 | ~517 ms | ~460 ms | 分页 + 字段投影，条数不敏感 |
+| 衣橱列表渲染（setData） | 37 ms | 106 ms | 200 行时 222 ms，仍在 1 帧~2 帧内可接受 |
+| 统计 Tab 本地切换 ×3 | 266 ms | 289 ms | 只切 tab 不重新请求 |
+
+  > 结论：**数据量增加不会明显卡顿**——耗时主要在云函数往返（约 0.4–0.6 s，与条数基本无关），列表渲染 75 条约 0.1 s；真正影响首屏的是网络往返，已有快照优先渲染兜底。
+
 
 
 ## 11. 仓库隐私

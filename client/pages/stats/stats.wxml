@@ -60,6 +60,7 @@
       <text wx:if="{{overviewExtra}}" class="overview-extra">{{overviewExtra}}</text>
       <view class="divider"></view>
       <view class="overview-links">
+        <text class="overview-link" data-key="usage" bindtap="onTabTap">看使用情况</text>
         <text class="overview-link" data-key="trend" bindtap="onTabTap">看月度趋势</text>
         <text class="overview-link" data-key="cost" bindtap="onTabTap">看单件成本</text>
         <text class="overview-link" data-key="dim" bindtap="onTabTap">看分类统计</text>
@@ -94,6 +95,76 @@
         <text class="empty-desc">记一笔之后，这里会显示全新 / 可穿 / 待洗 / 损耗 / 报废的比例</text>
         <view class="btn btn-primary empty-btn" bindtap="goRecord">去记一笔</view>
       </view>
+    </view>
+  </block>
+  <block wx:if="{{tab === 'usage' && hasData}}">
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">使用概览</text>
+        <text class="section-desc">在用档案 · 共 {{usage.total}} 件</text>
+      </view>
+      <view class="cost-summary usage-summary">
+        <view class="cost-block">
+          <text class="cost-value">{{usage.totalWears}}</text>
+          <text class="cost-label">累计穿着</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{usage.avgWearsText}}</text>
+          <text class="cost-label">平均每条</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{usage.neverWorn}}</text>
+          <text class="cost-label">从未穿过</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{usage.damaged.count}}</text>
+          <text class="cost-label">待报废</text>
+        </view>
+      </view>
+      <text class="cost-sub-title">穿得最多 TOP5</text>
+      <block wx:if="{{usage.topWorn.length}}">
+        <view
+          wx:for="{{usage.topWorn}}"
+          wx:key="id"
+          class="cost-row"
+          data-id="{{item.id}}"
+          bindtap="goDetail"
+        >
+          <view class="flex-1">
+            <text class="cost-row-title ellipsis">{{item.title}}</text>
+            <text class="cost-row-meta">最近穿着 {{item.lastWornText}}</text>
+          </view>
+          <text class="cost-row-value">{{item.wearCount}} 次</text>
+          <view class="list-arrow"></view>
+        </view>
+      </block>
+      <view wx:else class="inline-empty">还没有穿着记录，在档案详情里点「穿一件」后就会出现在这里</view>
+    </view>
+    <view class="card">
+      <view class="section-head">
+        <text class="section-title">破损待报废</text>
+        <text class="section-desc">损耗状态 · 共 {{usage.damaged.count}} 件</text>
+      </view>
+      <block wx:if="{{usage.damaged.list.length}}">
+        <view
+          wx:for="{{usage.damaged.list}}"
+          wx:key="id"
+          class="cost-row"
+          data-id="{{item.id}}"
+          bindtap="goDetail"
+        >
+          <view class="flex-1">
+            <text class="cost-row-title ellipsis">{{item.title}}</text>
+            <text class="cost-row-meta">穿过 {{item.wearCount}} 次 · 损耗 {{item.damageCount}} 次 · 最近穿着 {{item.lastWornText}}</text>
+          </view>
+          <text class="usage-damage-tag">待报废</text>
+          <view class="list-arrow"></view>
+        </view>
+        <view class="cost-tip">
+          <text class="tiny muted">点条目可查看详情，处理完可选择「报废」移入回收站</text>
+        </view>
+      </block>
+      <view wx:else class="inline-empty">没有待报废的档案，衣橱状态良好</view>
     </view>
   </block>
   <block wx:if="{{tab === 'trend' && hasData}}">

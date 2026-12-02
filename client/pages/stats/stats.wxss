@@ -105,6 +105,18 @@
 }
 .cost-tip { text-align: center; padding-top: 16rpx; }
 
+/* ---------- 使用情况 ---------- */
+.usage-summary { padding: 20rpx 0; }
+.usage-damage-tag {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 10rpx;
+  background: #FBECEA;
+  color: #B3453B;
+  font-size: 20rpx;
+}
+
 /* ---------- 维度 ---------- */
 .period-seg { margin: 8rpx 0 20rpx; }
 .dim-row { padding: 12rpx 0; }

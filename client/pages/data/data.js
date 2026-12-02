@@ -1,7 +1,5 @@
-// pages/data/data.js — 数据管理页：展示数据概览、导出备份到剪贴板、清空全部数据
-const app = getApp()
+// pages/data/data.js — 数据管理页：导出备份到剪贴板、清空全部数据
 const cloudApi = require('../../utils/cloud')
-const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const store = require('../../utils/store')
 
@@ -9,48 +7,8 @@ const PURGE_CONFIRM_TEXT = '确认清空'
 
 Page({
   data: {
-    summary: { count: 0, amountText: '¥0.00', monthNew: 0, wears: 0 },
     exporting: false,
     purging: false
-  },
-
-  // 每次显示都刷新数据概览（有脏标记或缓存过期才会真正请求）
-  onShow() {
-    this.loadSummary()
-  },
-
-  // 下拉刷新：强制重新拉取概览，结束后收起刷新动画
-  onPullDownRefresh() {
-    this.loadSummary(true).then(function () {
-      wx.stopPullDownRefresh()
-    }).catch(function () {
-      wx.stopPullDownRefresh()
-    })
-  },
-
-  /**
-   * 加载数据概览：非强制且数据没变脏时优先用 30 秒缓存，避免重复请求。
-   * @param {boolean} [force] 传 true 跳过缓存强制请求
-   * @returns {Promise<void>} 请求结束即 resolve
-   */
-  loadSummary(force) {
-    const self = this
-    const dirty = store.consumeDirty('settings')
-    if (!force && !dirty) {
-      const cached = store.cacheGet('data:overview', 30000)
-      if (cached) { this.setData({ summary: cached }); return Promise.resolve() }
-    }
-    return cloudApi.stats('overview').then(function (res) {
-      const data = res || {}
-      const summary = {
-        count: data.total || 0,
-        amountText: fmt.formatMoney(typeof data.totalAmountAll === 'number' ? data.totalAmountAll : (data.totalAmount || 0)),
-        monthNew: data.monthNew || 0,
-        wears: data.wears || 0
-      }
-      self.setData({ summary: summary })
-      store.cacheSet('data:overview', summary, 30000)
-    }).catch(function () {})
   },
 
   // 导出备份：把云函数返回的全量数据转成 JSON 文本复制到剪贴板，并提示档案/记录条数
@@ -98,15 +56,6 @@ Page({
     })
   },
 
-  // 换手机/重装后的数据恢复说明弹窗
-  copySyncTip() {
-    ui.confirm('数据保存在你的微信里，换手机或重装后，用同一个微信打开小程序即可恢复。\n如果暂时看不到，下拉刷新或重新进入即可。', {
-      title: '换手机 / 重装',
-      confirmText: '知道了',
-      cancelText: '关闭'
-    })
-  },
-
   // 清空数据三步确认：危险确认 → 手动输入「确认清空」→ 调用清空接口
   purgeAll() {
     if (this.data.purging) return
@@ -137,7 +86,7 @@ Page({
     const loading = ui.loading('正在清空')
     return cloudApi.stocking('purge', { confirm: 'DELETE-ALL' }).then(function (res) {
       loading.hide()
-      self.setData({ purging: false, summary: { count: 0, amountText: '¥0.00', monthNew: 0, wears: 0 } })
+      self.setData({ purging: false })
       store.markAllDirty()
       store.clearCache()
       const counts = (res && res.counts) || {}

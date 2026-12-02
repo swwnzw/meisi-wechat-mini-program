@@ -11,7 +11,8 @@
     "pages/login/login",
     "pages/user/user",
     "pages/prefs/prefs",
-    "pages/data/data"
+    "pages/data/data",
+    "pages/feedback/feedback"
   ],
   "window": {
     "navigationStyle": "custom",

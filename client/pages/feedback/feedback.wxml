@@ -1,0 +1,61 @@
+<view class="page feedback-page">
+  <nav-bar title="意见反馈" />
+  <view class="card">
+    <view class="section-head">
+      <text class="section-title">遇到什么问题？</text>
+      <text class="section-desc">{{content.length}}/500</text>
+    </view>
+    <textarea
+      class="field-textarea feedback-textarea"
+      placeholder="例如：在衣橱筛选「待洗」时列表没有更新；或想要的功能建议…"
+      placeholder-class="input-placeholder"
+      maxlength="500"
+      value="{{content}}"
+      bindinput="onContentInput"
+    />
+    <text class="field-hint">写清楚「在哪一步、看到什么」最有助于定位问题</text>
+  </view>
+  <view class="card">
+    <view class="section-head">
+      <text class="section-title">联系方式</text>
+      <text class="section-desc">选填，方便回复你</text>
+    </view>
+    <view class="field-control">
+      <input
+        class="field-input"
+        value="{{contact}}"
+        maxlength="40"
+        placeholder="微信号 / 邮箱（选填）"
+        placeholder-class="field-placeholder"
+        bindinput="onContactInput"
+      />
+    </view>
+  </view>
+  <view class="card feedback-env">
+    <view class="section-head">
+      <text class="section-title">环境信息</text>
+      <text class="section-desc">自动附带，便于定位</text>
+    </view>
+    <view class="env-row">
+      <text class="env-label">版本</text>
+      <text class="env-value">v{{version}} · {{appName}}</text>
+    </view>
+    <view class="env-row">
+      <text class="env-label">设备</text>
+      <text class="env-value">{{deviceText || '未获取到'}}</text>
+    </view>
+    <view class="env-row">
+      <text class="env-label">来源页面</text>
+      <text class="env-value">{{fromPage || '—'}}</text>
+    </view>
+    <view class="env-row">
+      <text class="env-label">账号标识</text>
+      <text class="env-value">{{openidMasked || '未登录'}}</text>
+    </view>
+  </view>
+  <view class="btn btn-primary btn-block {{copying ? 'btn-disabled' : ''}}" bindtap="submit">{{copying ? '正在复制…' : '复制反馈并发送'}}</view>
+  <view class="hint-bar">
+    <text class="hint-text">只复制你填写的内容与环境信息，不包含档案、图片或昵称；返回到别处时未发送的内容会保留。</text>
+  </view>
+  <feedback />
+</view>

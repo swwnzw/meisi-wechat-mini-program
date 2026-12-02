@@ -1,0 +1,35 @@
+.feedback-page {
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+}
+.feedback-textarea {
+  min-height: 220rpx;
+}
+.feedback-env {
+  padding-bottom: 8rpx;
+}
+.env-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #F7EFF0;
+}
+.env-row:last-child {
+  border-bottom: none;
+}
+.env-label {
+  width: 140rpx;
+  flex-shrink: 0;
+  font-size: 24rpx;
+  color: #9C8F94;
+  line-height: 34rpx;
+}
+.env-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 24rpx;
+  color: #6E6367;
+  line-height: 34rpx;
+  text-align: right;
+  word-break: break-all;
+}

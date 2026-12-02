@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "意见反馈",
+  "usingComponents": {
+    "feedback": "/components/feedback/feedback",
+    "nav-bar": "/components/nav-bar/nav-bar"
+  }
+}

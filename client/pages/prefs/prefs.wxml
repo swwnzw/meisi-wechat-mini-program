@@ -28,7 +28,7 @@
       <view class="entry-icon">数</view>
       <view class="flex-1">
         <text class="entry-title">数据管理</text>
-        <text class="entry-desc">导出备份、换手机恢复、清空全部数据</text>
+        <text class="entry-desc">导出备份、清空全部数据</text>
       </view>
       <view class="list-arrow"></view>
     </view>
@@ -39,11 +39,11 @@
       <text class="section-title">帮助与关于</text>
       <text class="section-desc">点开查看</text>
     </view>
-    <view class="entry" bindtap="copyFeedback" hover-class="entry-hover">
+    <view class="entry" bindtap="goFeedback" hover-class="entry-hover">
       <view class="entry-icon">反</view>
       <view class="flex-1">
         <text class="entry-title">意见反馈</text>
-        <text class="entry-desc">复制问题信息发给开发者，不含档案内容</text>
+        <text class="entry-desc">写下问题，复制后发给开发者，不含档案内容</text>
       </view>
       <view class="list-arrow"></view>
     </view>

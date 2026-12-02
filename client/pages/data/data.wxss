@@ -1,15 +1,6 @@
 .data-page {
   padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
 }
-.overview-card {
-  padding-bottom: 12rpx;
-}
-.overview-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding-top: 8rpx;
-}
 .entry-icon-danger {
   background: #FBECEA;
   color: #B3453B;

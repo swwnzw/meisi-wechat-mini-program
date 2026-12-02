@@ -1,32 +1,8 @@
 <view class="page data-page">
   <nav-bar title="数据管理" />
-  <view class="card overview-card">
-    <view class="section-head">
-      <text class="section-title">数据概览</text>
-      <text class="section-desc">只统计你的数据</text>
-    </view>
-    <view class="overview-row">
-      <view class="stat-cell">
-        <text class="stat-value">{{summary.count}}</text>
-        <text class="stat-label">在用档案</text>
-      </view>
-      <view class="stat-cell">
-        <text class="stat-value">{{summary.amountText}}</text>
-        <text class="stat-label">累计花费</text>
-      </view>
-      <view class="stat-cell">
-        <text class="stat-value">{{summary.monthNew}}</text>
-        <text class="stat-label">本月新增</text>
-      </view>
-      <view class="stat-cell">
-        <text class="stat-value">{{summary.wears}}</text>
-        <text class="stat-label">累计穿着</text>
-      </view>
-    </view>
-  </view>
   <view class="card entry-card">
     <view class="section-head entry-head">
-      <text class="section-title">备份与恢复</text>
+      <text class="section-title">备份</text>
       <text class="section-desc">数据只保存在你的微信里</text>
     </view>
     <view class="entry" bindtap="exportData">
@@ -36,14 +12,6 @@
         <text class="entry-desc">复制为文本，可粘贴到备忘录或文件传输助手保存</text>
       </view>
       <text class="entry-value">{{exporting ? '准备中…' : ''}}</text>
-      <view class="list-arrow"></view>
-    </view>
-    <view class="entry" bindtap="copySyncTip">
-      <view class="entry-icon">同</view>
-      <view class="flex-1">
-        <text class="entry-title">换手机 / 重装怎么办</text>
-        <text class="entry-desc">用同一个微信打开即可，数据自动恢复</text>
-      </view>
       <view class="list-arrow"></view>
     </view>
   </view>

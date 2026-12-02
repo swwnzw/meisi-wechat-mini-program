@@ -1,4 +1,4 @@
-// pages/stats/stats.js — 统计页：概览/趋势/成本/分类四个 Tab，组合云函数快照数据，并做快照缓存与旧接口降级
+// pages/stats/stats.js — 统计页：概览/使用/趋势/成本/分类五个 Tab，组合云函数快照数据，并做快照缓存与旧接口降级
 const app = getApp()
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
@@ -12,6 +12,7 @@ const BAR_MIN_HEIGHT = 8
 const BAR_BASE_HEIGHT = 6
 const TABS = [
   { key: 'overview', label: '概览' },
+  { key: 'usage', label: '使用' },
   { key: 'trend', label: '趋势' },
   { key: 'cost', label: '成本' },
   { key: 'dim', label: '分类' }
@@ -62,6 +63,16 @@ Page({
       neverWorn: 0,
       highest: [],
       lowest: []
+    },
+    usage: {
+      total: 0,
+      totalWears: 0,
+      avgWears: 0,
+      avgWearsText: '0',
+      neverWorn: 0,
+      wornCount: 0,
+      topWorn: [],
+      damaged: { count: 0, list: [] }
     },
     dimensions: C.STATS_DIMENSIONS,
     periods: C.PERIODS,
@@ -130,6 +141,7 @@ Page({
     if (snapshot.trendMaxText) patch.trendMaxText = snapshot.trendMaxText
     if (typeof snapshot.trendAllZero === 'boolean') patch.trendAllZero = snapshot.trendAllZero
     if (snapshot.cost) patch.cost = snapshot.cost
+    if (snapshot.usage) patch.usage = snapshot.usage
     if (snapshot.dimensionList) patch.dimensionList = snapshot.dimensionList
     if (snapshot.dimKey) patch.dimKey = snapshot.dimKey
     if (snapshot.periodKey) patch.periodKey = snapshot.periodKey
@@ -149,6 +161,7 @@ Page({
       trendMaxText: this.data.trendMaxText,
       trendAllZero: this.data.trendAllZero,
       cost: this.data.cost,
+      usage: this.data.usage,
       dimensionList: this.data.dimensionList,
       dimKey: this.data.dimKey,
       periodKey: this.data.periodKey
@@ -192,6 +205,7 @@ Page({
       Object.assign(patch, self.buildStates(payload.states || {}))
       Object.assign(patch, self.buildTrend(payload.trend || {}))
       Object.assign(patch, self.buildCost(payload.cost || {}))
+      Object.assign(patch, self.buildUsage(payload.usage || {}))
       Object.assign(patch, self.buildDimension(payload.dimension || {}))
       patch.hasData = true
       patch.loading = false
@@ -226,6 +240,7 @@ Page({
       guard(cloudApi.stats('states')),
       guard(cloudApi.stats('trend', { months: 12 })),
       guard(cloudApi.stats('cost')),
+      guard(cloudApi.stats('usage')),
       guard(cloudApi.stats('dimension', { dim: dimKey, period: periodKey, limit: 10 }))
     ]).then(function (results) {
       const failed = results.filter(function (row) {
@@ -247,12 +262,13 @@ Page({
     if (parts[1].ok) Object.assign(patch, self.buildStates(parts[1].data))
     if (parts[2].ok) Object.assign(patch, self.buildTrend(parts[2].data))
     if (parts[3].ok) Object.assign(patch, self.buildCost(parts[3].data))
-    if (parts[4].ok) Object.assign(patch, self.buildDimension(parts[4].data))
+    if (parts[4].ok) Object.assign(patch, self.buildUsage(parts[4].data))
+    if (parts[5].ok) Object.assign(patch, self.buildDimension(parts[5].data))
     patch.hasData = true
     patch.loading = false
     patch.refreshing = false
     patch.dimLoading = false
-    patch.dimError = parts[4].ok ? '' : '分类数据没加载出来'
+    patch.dimError = parts[5].ok ? '' : '分类数据没加载出来'
     const failed = parts.filter(function (row) {
       return !row.ok
     })
@@ -365,6 +381,36 @@ Page({
       }
     }
   },
+  // 整理使用情况：累计/平均穿着、从未穿过、穿得最多 TOP5 与待报废清单
+  buildUsage(usage) {
+    const data = usage || {}
+    // 把单条档案的穿着/损耗数据转成列表可渲染结构
+    function mapItem(item) {
+      return {
+        id: (item && item._id) || '',
+        title: (item && item.title) || fmt.itemTitle(item),
+        wearCount: fmt.toNumber(item && item.wearCount, 0),
+        damageCount: fmt.toNumber(item && item.damageCount, 0),
+        lastWornText: item && item.lastWorn ? fmt.formatDate(item.lastWorn) : '—'
+      }
+    }
+    const damaged = data.damaged || {}
+    return {
+      usage: {
+        total: fmt.toNumber(data.total, 0),
+        totalWears: fmt.toNumber(data.totalWears, 0),
+        avgWears: fmt.toNumber(data.avgWears, 0),
+        avgWearsText: String(fmt.round(data.avgWears || 0, 1)),
+        neverWorn: fmt.toNumber(data.neverWorn, 0),
+        wornCount: fmt.toNumber(data.wornCount, 0),
+        topWorn: (data.topWorn || []).map(mapItem),
+        damaged: {
+          count: fmt.toNumber(damaged.count, 0),
+          list: (damaged.list || []).slice(0, 20).map(mapItem)
+        }
+      }
+    }
+  },
   // 把分类统计结果转成带占比的列表，占比以最高项为 100%
   buildDimension(res) {
     const list = (res && res.list) || []
@@ -407,7 +453,7 @@ Page({
       self.setData({ dimLoading: false, dimError: '分类数据没加载出来' })
     })
   },
-  // 切换顶部 Tab（概览/趋势/成本/分类）
+  // 切换顶部 Tab（概览/使用/趋势/成本/分类）
   onTabTap(e) {
     const key = e.currentTarget.dataset.key
     if (!key || key === this.data.tab) return

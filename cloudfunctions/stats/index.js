@@ -22,9 +22,10 @@ const FIELDS = {
   states: ['state'],
   trend: ['price', 'purchaseDate', 'createdAt'],
   cost: ['brand', 'color', 'style', 'price', 'wearCount'],
+  usage: ['brand', 'color', 'style', 'state', 'wearCount', 'lastWorn', 'damageCount'],
   todos: ['brand', 'color', 'style', 'state', 'price', 'purchaseDate', 'lastWorn', 'wearCount', 'damageCount', 'createdAt']
 }
-const SNAPSHOT_FIELDS = ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount', 'brand', 'color', 'style']
+const SNAPSHOT_FIELDS = ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount', 'lastWorn', 'damageCount', 'brand', 'color', 'style']
 const RECENT_FIELDS = {
   _id: true,
   brand: true,
@@ -419,6 +420,50 @@ function buildCost(items) {
     lowest: sorted.slice(-5).reverse()
   }
 }
+// 汇总使用情况：累计/平均穿着次数、从未穿过、穿得最多 TOP5 与待报废（损耗中）清单
+function buildUsage(items) {
+  let totalWears = 0
+  let neverWorn = 0
+  const worn = []
+  const damaged = []
+  items.forEach(function (item) {
+    const wears = toInt(item.wearCount, 0)
+    totalWears += wears
+    if (wears <= 0) neverWorn += 1
+    const row = {
+      _id: item._id,
+      title: titleOf(item),
+      brand: item.brand || '',
+      color: item.color || '',
+      state: item.state || '',
+      wearCount: wears,
+      damageCount: toInt(item.damageCount, 0),
+      lastWorn: item.lastWorn || ''
+    }
+    if (wears > 0) worn.push(row)
+    if (item.state === 'DAMAGED') damaged.push(row)
+  })
+  const topWorn = worn.slice().sort(function (a, b) {
+    if (b.wearCount !== a.wearCount) return b.wearCount - a.wearCount
+    return a.title < b.title ? -1 : (a.title > b.title ? 1 : 0)
+  }).slice(0, 5)
+  // 待报废清单按最近穿着时间倒序，最容易先看到的排前面
+  const pending = damaged.slice().sort(function (a, b) {
+    return String(b.lastWorn || '').localeCompare(String(a.lastWorn || ''))
+  })
+  return {
+    total: items.length,
+    totalWears: totalWears,
+    avgWears: items.length ? round2(totalWears / items.length) : 0,
+    neverWorn: neverWorn,
+    wornCount: worn.length,
+    topWorn: topWorn,
+    damaged: {
+      count: pending.length,
+      list: pending.slice(0, 20)
+    }
+  }
+}
 // 汇总待办：待洗、损耗待处理、闲置超 90 天的档案（每类最多返回 20 条）
 function buildTodos(items) {
   const wash = items.filter(function (item) {
@@ -518,10 +563,20 @@ async function todos(event, openid) {
   return ok(buildTodos(items))
 }
 /**
- * 快照统计：一次读取同时算出概览、状态分布、趋势、成本与维度分布，减少前端多次调用。
+ * 使用情况统计：累计/平均穿着次数、从未穿过数量、穿得最多 TOP5、待报废清单。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { total, totalWears, avgWears, neverWorn, wornCount, topWorn, damaged }
+ */
+async function usage(event, openid) {
+  const items = await fetchAll(openid, false, FIELDS.usage)
+  return ok(buildUsage(items))
+}
+/**
+ * 快照统计：一次读取同时算出概览、状态分布、趋势、成本、使用情况与维度分布，减少前端多次调用。
  * @param {object} event 小程序入参（dim/period/months/limit）
  * @param {string} openid 微信用户身份
- * @returns {Promise<object>} { overview, states, trend, cost, dimension }
+ * @returns {Promise<object>} { overview, states, trend, cost, usage, dimension }
  */
 async function snapshot(event, openid) {
   const dim = resolveDim(event.dim)
@@ -535,6 +590,7 @@ async function snapshot(event, openid) {
     states: buildStates(collected.all),
     trend: buildTrend(collected.active, months),
     cost: buildCost(collected.active),
+    usage: buildUsage(collected.active),
     dimension: buildDimension(collected.active, dim, period, limit)
   })
 }
@@ -577,6 +633,7 @@ exports.main = async function (event) {
     dimension: dimension,
     trend: trend,
     cost: cost,
+    usage: usage,
     todos: todos,
     snapshot: snapshot,
     home: home

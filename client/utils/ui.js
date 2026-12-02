@@ -256,5 +256,6 @@ function loading(title) {
 }
 module.exports = {
   errorText: errorText, plainError: plainError, optionList: optionList, toast: toast,
-  errorToast: errorToast, confirm: confirm, prompt: prompt, actionSheet: actionSheet, loading: loading
+  errorToast: errorToast, confirm: confirm, prompt: prompt, actionSheet: actionSheet, loading: loading,
+  alertModal: alertModal
 }

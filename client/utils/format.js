@@ -160,6 +160,6 @@ function debounce(fn, wait) {
 module.exports = {
   formatDate: formatDate, formatDateTime: formatDateTime, monthLabel: monthLabel, today: today,
   toNumber: toNumber, formatMoney: formatMoney, relativeTime: relativeTime, daysText: daysText,
-  itemTitle: itemTitle, itemSubtitle: itemSubtitle, imageSrc: imageSrc, imageList: imageList,
+  round: round, itemTitle: itemTitle, itemSubtitle: itemSubtitle, imageSrc: imageSrc, imageList: imageList,
   parseTags: parseTags, maskOpenid: maskOpenid, debounce: debounce
 }
