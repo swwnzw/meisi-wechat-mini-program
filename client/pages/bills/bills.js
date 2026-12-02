@@ -1,3 +1,4 @@
+// 档案列表页：按归属（在用/已报废/回收站）、状态、关键词和排序分页查询档案，支持本地即时过滤、快照缓存与长按操作菜单
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
@@ -9,6 +10,11 @@ const HISTORY_KEY = 'ms:search-history'
 const HISTORY_MAX = 8
 const SNAP_PREFIX = 'bills'
 const SNAP_TTL = 30 * 1000
+/**
+ * 把接口错误翻译成列表页的提示文案，连不上时引导用户重新加载
+ * @param {*} err 原始错误
+ * @returns {string} 给用户看的错误文案
+ */
 function plainError(err) {
   const raw = String(ui.errorText(err) || '')
   if (!raw || /云|环境|集合|部署|字典|身份|基础库|超时|网络|fail|collection|env/i.test(raw)) {
@@ -16,6 +22,7 @@ function plainError(err) {
   }
   return raw
 }
+// 生成状态筛选 chip：第一项是「全部」，其余来自状态字典
 function buildStateFilters() {
   return [{ key: '', label: '全部' }].concat(C.STATES.map(function (item) {
     return { key: item.key, label: item.label }
@@ -53,6 +60,7 @@ Page({
     hasFilter: false,
     filterCount: 0
   },
+  // 页面加载：初始化请求序号、快照时间与基础数据副本，创建防抖搜索，读取本地搜索历史
   onLoad() {
     this._seq = 0
     this._hideTimer = null
@@ -67,6 +75,7 @@ Page({
     }.bind(this), 350)
     this.loadHistory()
   },
+  // 页面每次显示：同步 tabBar，消费跳转意图与脏标记，再决定读快照还是重新拉列表
   onShow() {
     this.syncTabBar()
     const intent = store.takeIntent()
@@ -86,17 +95,20 @@ Page({
     }
     this.loadList()
   },
+  // 让自定义 tabBar 选中「档案」并取消隐藏
   syncTabBar() {
     if (typeof this.getTabBar !== 'function') return
     const tabBar = this.getTabBar()
     if (tabBar) tabBar.setData({ selected: 1, hidden: false })
   },
+  // 页面卸载：清掉搜索框失焦的延迟隐藏定时器
   onUnload() {
     if (this._hideTimer) {
       clearTimeout(this._hideTimer)
       this._hideTimer = null
     }
   },
+  // 下拉刷新：重新拉第一页，请求结束无论成败都收起下拉动画
   onPullDownRefresh() {
     this.loadList().then(function () {
       wx.stopPullDownRefresh()
@@ -104,9 +116,14 @@ Page({
       wx.stopPullDownRefresh()
     })
   },
+  // 触底：加载下一页
   onReachBottom() {
     this.loadMore()
   },
+  /**
+   * 把从首页或详情页带过来的筛选意图写进页面（视图、状态、批次、关键词），并刷新筛选标记
+   * @param {object} intent store.takeIntent 取出的跳转意图
+   */
   applyIntent(intent) {
     const view = intent.view === 'retired' || intent.view === 'trash' ? intent.view : 'active'
     const batchId = String(intent.batchId || '').trim()
@@ -121,6 +138,11 @@ Page({
     this.refreshFlag()
     if (this.data.loaded) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
+  /**
+   * 按当前视图/状态/批次/关键词/排序拼出列表接口参数
+   * @param {number} page 页码
+   * @returns {object} 接口参数对象
+   */
   buildParams(page) {
     const params = {
       page: page,
@@ -135,9 +157,14 @@ Page({
     if (keyword) params.keyword = keyword
     return params
   },
+  // 用影响结果的筛选维度拼出快照缓存键
   snapshotKey(params) {
     return SNAP_PREFIX + ':' + [params.view, params.state || '', params.batchId || '', params.sort, params.order].join('|')
   },
+  /**
+   * 用当前筛选对应的快照回填列表；正在搜索或没有快照时直接返回 false
+   * @returns {boolean} 是否命中快照
+   */
   restoreSnapshot() {
     if ((this.data.keyword || '').trim()) return false
     const entry = store.snapshotGet(this.snapshotKey(this.buildParams(1)))
@@ -163,6 +190,14 @@ Page({
     })
     return true
   },
+  /**
+   * 把第一页结果写入快照缓存（搜索态不缓存），并更新快照时间
+   * @param {Array} decorated 装饰后的展示列表
+   * @param {Array} raw 接口原始列表
+   * @param {number} total 记录总数
+   * @param {string} sumText 合计金额文案
+   * @param {boolean} hasMore 是否还有下一页
+   */
   saveSnapshot(decorated, raw, total, sumText, hasMore) {
     if ((this.data.keyword || '').trim()) return
     store.snapshotSet(this.snapshotKey(this.buildParams(1)), {
@@ -174,6 +209,12 @@ Page({
     })
     this._snapAt = Date.now()
   },
+  /**
+   * 拉第一页列表：更新基础列表与快照；若请求期间关键词变了则退回本地过滤
+   * @param {object} [options] 加载选项
+   * @param {boolean} [options.background] 后台刷新，不显示骨架屏
+   * @returns {Promise<void>} 本次请求结束（含失败）时 resolve
+   */
   loadList(options) {
     const opts = options || {}
     const background = !!opts.background
@@ -238,6 +279,7 @@ Page({
       if (seq === self._seq) self.setData({ loading: false })
     })
   },
+  // 追加下一页：拼到当前列表尾部，并把基础列表与快照一起更新
   loadMore() {
     if (this.data.loading || !this.data.hasMore) return
     const seq = this._seq
@@ -272,6 +314,7 @@ Page({
       if (seq === self._seq) self.setData({ loading: false })
     })
   },
+  // 不发请求，用已缓存的基础列表按关键词本地过滤，并重算命中条数的合计金额
   applyLocalFilter(keyword) {
     const kw = String(keyword || '').trim()
     if (!kw) {
@@ -306,6 +349,12 @@ Page({
       emptyText: '没有匹配「' + kw + '」的档案'
     })
   },
+  /**
+   * 判断档案的品牌/颜色/款式/材质/渠道/尺码/标签等文本是否命中关键词
+   * @param {object} item 档案原始数据
+   * @param {string} needle 已转小写的关键词
+   * @returns {boolean} 是否命中
+   */
   matchKeyword(item, needle) {
     if (!item) return false
     const parts = [item.brand, item.color, item.style, item.material, item.channel, item.size, item.season, item.scenario, item.note]
@@ -318,11 +367,13 @@ Page({
       .toLowerCase()
     return text.indexOf(needle) >= 0
   },
+  // 把接口返回的金额合计转成「合计 ¥x」文案，缺失时返回空串
   sumTextOf(sum) {
     if (!sum || typeof sum !== 'object') return ''
     if (typeof sum.amount !== 'number') return ''
     return '合计 ' + fmt.formatMoney(sum.amount)
   },
+  // 把接口档案装饰成列表展示项（标题、状态色、待洗/损耗角标、价格、日期、首图）
   decorateItem(item) {
     const meta = C.stateMeta(item.state)
     let flagLabel = ''
@@ -354,6 +405,7 @@ Page({
       thumb: fmt.imageList(item)[0] || ''
     }
   },
+  // 按当前视图、批次、关键词和状态给出列表空态文案
   emptyText(viewKey) {
     const view = viewKey || this.data.view
     if (view === 'trash') return '回收站是空的'
@@ -364,6 +416,7 @@ Page({
     if (this.data.stateKey) return '没有「' + C.stateMeta(this.data.stateKey).label + '」状态的档案'
     return '还没有档案'
   },
+  // 重算筛选是否生效以及生效的筛选数，用于页面上的筛选提示
   refreshFlag() {
     const stateKey = this.data.stateKey
     const keyword = (this.data.keyword || '').trim()
@@ -379,11 +432,17 @@ Page({
       filterCount: count
     })
   },
+  // 清掉「同次购买」批次筛选并重新拉列表
   clearBatch() {
     this.setData({ batchId: '' })
     this.refreshFlag()
     this.loadList()
   },
+  /**
+   * 在当前已加载的列表里按 id 查找列表项
+   * @param {string} id 档案 id
+   * @returns {object|null} 找到的列表项，未找到为 null
+   */
   findItem(id) {
     const list = this.data.list
     for (let i = 0; i < list.length; i++) {
@@ -391,9 +450,11 @@ Page({
     }
     return null
   },
+  // 点卡片进入该档案的详情页
   onTapItem(e) {
     wx.navigateTo({ url: '/pages/detail/detail?id=' + e.currentTarget.dataset.id })
   },
+  // 切换「在用 / 已报废 / 回收站」视图：重置分页与筛选后重新拉列表
   onViewTap(e) {
     const key = e.currentTarget.dataset.key
     if (key === this.data.view) return
@@ -403,6 +464,7 @@ Page({
     this.refreshFlag()
     this.loadList()
   },
+  // 切换状态筛选后重新拉列表
   onStateTap(e) {
     const key = e.currentTarget.dataset.key || ''
     if (key === this.data.stateKey) return
@@ -410,6 +472,7 @@ Page({
     this.refreshFlag()
     this.loadList()
   },
+  // 搜索框聚焦：有搜索历史时把历史浮层展示出来
   onSearchFocus() {
     if (this._hideTimer) {
       clearTimeout(this._hideTimer)
@@ -417,6 +480,7 @@ Page({
     }
     this.setData({ historyVisible: this.data.history.length > 0 })
   },
+  // 搜索框失焦：延迟 200ms 再收起历史，避免点历史词时被提前收起
   onSearchBlur() {
     const self = this
     if (this._hideTimer) clearTimeout(this._hideTimer)
@@ -425,6 +489,7 @@ Page({
       self.setData({ historyVisible: false })
     }, 200)
   },
+  // 输入关键词：立刻本地过滤，并触发防抖的远端查询
   onSearchInput(e) {
     const value = e.detail.value || ''
     this.setData({ keyword: value })
@@ -432,6 +497,7 @@ Page({
     this.applyLocalFilter(value)
     this.debouncedReload()
   },
+  // 键盘「搜索」：把关键词写进历史、本地过滤并后台重新查询
   onSearchConfirm() {
     const keyword = (this.data.keyword || '').trim()
     this.setData({ keyword: keyword, historyVisible: false })
@@ -440,6 +506,7 @@ Page({
     this.applyLocalFilter(keyword)
     this.loadList({ background: true })
   },
+  // 点历史词：填入关键词、提到历史最前并重新查询
   onHistoryTap(e) {
     const keyword = e.currentTarget.dataset.keyword || ''
     this.setData({ keyword: keyword, historyVisible: false })
@@ -448,12 +515,14 @@ Page({
     this.applyLocalFilter(keyword)
     this.loadList({ background: true })
   },
+  // 清空搜索：重置关键词与历史浮层，恢复基础列表
   clearSearch() {
     this.setData({ keyword: '', historyVisible: false })
     this.refreshFlag()
     this.applyLocalFilter('')
     this.loadList({ background: true })
   },
+  // 从本地缓存读取搜索历史（最多 8 条），过滤空串后写回页面
   loadHistory() {
     let list = []
     try {
@@ -470,6 +539,7 @@ Page({
     }
     this.setData({ history: list })
   },
+  // 把关键词去重后插到历史最前，截断到上限后写回本地缓存
   pushHistory(keyword) {
     const value = String(keyword || '').trim()
     if (!value) return
@@ -482,12 +552,14 @@ Page({
     } catch (err) {
     }
   },
+  // 清空搜索历史并删除本地缓存
   clearHistory() {
     this.setData({ history: [], historyVisible: false })
     try {
       wx.removeStorageSync(HISTORY_KEY)
     } catch (err) {}
   },
+  // 打开排序弹窗：把当前排序状态带进弹窗，并隐藏 tabBar
   openFilter() {
     this.setData({
       sortActive: true,
@@ -497,19 +569,24 @@ Page({
     })
     tabbar.hide()
   },
+  // 关闭排序弹窗并恢复 tabBar
   closeFilter() {
     this.setData({ sortActive: false })
     tabbar.show()
   },
+  // 空函数，用来拦截弹窗内部的点击事件冒泡
   noop() {},
+  // 排序弹窗里选排序字段（只改弹窗内的临时值，点「确定」才生效）
   onDialogSort(e) {
     const index = parseInt(e.currentTarget.dataset.index, 10) || 0
     this.setData({ dialogSortIndex: index })
   },
+  // 排序弹窗里选正序/倒序（只改弹窗内的临时值，点「确定」才生效）
   onDialogOrder(e) {
     const order = e.currentTarget.dataset.order === 'asc' ? 'asc' : 'desc'
     this.setData({ dialogOrder: order })
   },
+  // 确认排序：写回页面排序并重新拉第一页，同时恢复 tabBar
   applyFilter() {
     const index = this.data.dialogSortIndex
     const order = this.data.dialogOrder
@@ -524,6 +601,7 @@ Page({
     this.loadList()
     tabbar.show()
   },
+  // 把排序重置为默认（第一项 + 倒序）并重新拉列表
   resetFilter() {
     this.setData({
       sortActive: false,
@@ -536,6 +614,7 @@ Page({
     this.loadList()
     tabbar.show()
   },
+  // 一键清空视图、关键词、状态、批次和排序，然后重新拉列表
   clearFilters() {
     this.setData({
       view: 'active',
@@ -551,6 +630,7 @@ Page({
     this.refreshFlag()
     this.loadList()
   },
+  // 长按档案弹出操作菜单：回收站给「查看/恢复/彻底删除」，其它给状态流转和删除
   onLongPress(e) {
     const id = e.currentTarget.dataset.id
     const item = this.findItem(id)
@@ -576,6 +656,11 @@ Page({
       self.runMenuAction(options[index].action, id)
     })
   },
+  /**
+   * 执行长按菜单选中的动作，普通状态流转再转交 runAction
+   * @param {string} action 动作标识：detail/remove/restore/force 或状态动作 key
+   * @param {string} id 档案 id
+   */
   runMenuAction(action, id) {
     if (action === 'detail') {
       wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
@@ -595,6 +680,11 @@ Page({
     }
     this.runAction(action, id)
   },
+  /**
+   * 弹确认框后调用对应的状态接口（洗好/报废等），成功后提示并刷新列表
+   * @param {string} action 状态动作接口名
+   * @param {string} id 档案 id
+   */
   runAction(action, id) {
     const self = this
     const meta = C.ACTIONS[action]
@@ -610,6 +700,7 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 确认后把档案移入回收站，成功后刷新列表
   removeItem(id) {
     const self = this
     ui.confirm('删除后会放进回收站，之后还能恢复。', { confirmText: '删除' }).then(function (ok) {
@@ -622,6 +713,7 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 从回收站恢复档案，成功后刷新列表
   restoreItem(id) {
     const self = this
     cloudApi.stocking('restore', { id: id }).then(function () {
@@ -631,6 +723,7 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 二次确认后彻底删除档案（连同穿着与清洗记录），成功后刷新列表
   forceDelete(id) {
     const self = this
     ui.confirm('彻底删除后不能恢复，这件的穿着和清洗记录也会一起删掉。', {
@@ -646,13 +739,16 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 写操作后的统一刷新：把所有页面标脏，再重新拉当前列表
   afterWrite() {
     store.markAllDirty()
     this.loadList()
   },
+  // 跳转到「记一笔」新增档案页
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
   },
+  // 列表加载失败时重试重新拉第一页
   retry() {
     this.loadList()
   }

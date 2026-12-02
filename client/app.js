@@ -1,3 +1,4 @@
+// app.js — 小程序入口：初始化云环境与导航尺寸，负责静默登录/退出登录并缓存登录态
 const config = require('./config')
 const cloudApi = require('./utils/cloud')
 const ui = require('./utils/ui')
@@ -6,6 +7,7 @@ const PLACEHOLDER_ENV = '请填写你的云环境ID'
 const LOGOUT_KEY = 'ms:logged-out'
 const LAST_OPENID_KEY = 'ms:last-openid'
 const LOGIN_ROUTE = 'pages/login/login'
+// 归一化云环境 ID：空值或「请填写…」占位文案一律视为未配置，返回 undefined 交给默认环境
 function resolveEnv(envId) {
   if (!envId) return undefined
   if (envId === PLACEHOLDER_ENV || envId.indexOf('请填写') === 0) return undefined
@@ -22,6 +24,7 @@ App({
     loggedOut: false,
     navMetrics: null
   },
+  // 启动钩子：先算导航尺寸、初始化云开发；本机已退出登录时不再自动登录，否则静默拉起登录
   onLaunch() {
     this.initNavMetrics()
     this.initCloud()
@@ -33,6 +36,7 @@ App({
       console.warn('[app] 登录失败：', ui.errorText(err))
     })
   },
+  // 回到前台时若仍处于已退出状态，把任意非登录页重定向回登录页
   onShow() {
     if (!this.globalData.loggedOut) return
     const pages = getCurrentPages()
@@ -62,6 +66,7 @@ App({
       totalHeight: statusBarHeight + navBarHeight
     }
   },
+  // 初始化 wx.cloud：微信版本过低或环境未配置时写入 loginError，并记录环境是否真正配置
   initCloud() {
     if (!wx.cloud) {
       this.globalData.loginError = '当前微信版本过低，请升级微信后再试'
@@ -77,6 +82,7 @@ App({
       this.globalData.loginError = ui.errorText(err)
     }
   },
+  // 判断本机是否点过「退出登录」：读 storage 失败时按未退出处理，避免卡在登录页
   hasLoggedOut() {
     try {
       return !!wx.getStorageSync(LOGOUT_KEY)
@@ -84,6 +90,11 @@ App({
       return false
     }
   },
+  /**
+   * 登录入口：带 extra 时直接走一次登录；否则复用进行中的登录 Promise，避免并发重复请求。
+   * @param {Object} [extra] 需要一并提交的用户资料（昵称、头像 fileID 等）
+   * @returns {Promise<Object>} 云函数返回的 openid 与 user 信息
+   */
   login(extra) {
     if (extra) return this._doLogin(extra)
     if (this.globalData.loginReady) return this.globalData.loginReady
@@ -94,6 +105,7 @@ App({
     })
     return promise
   },
+  // 真正执行登录：刷新 globalData 里的 openid/user；发现换了微信号就清缓存并标记全部数据变脏
   _doLogin(extra) {
     return cloudApi.login(extra || {}).then((res) => {
       const nextOpenid = res.openid || ''
@@ -118,6 +130,7 @@ App({
       throw err
     })
   },
+  // 取当前登录态：已退出抛 NEED_LOGIN；已有 openid 直接返回，否则触发一次登录
   ensureLogin() {
     if (this.globalData.loggedOut) {
       const err = new Error('未登录')
@@ -129,6 +142,7 @@ App({
     }
     return this.login()
   },
+  // 退出登录：清空本地 storage（保留上次 openid 供登录页展示），并重置内存登录态与缓存
   logout() {
     let lastOpenid = ''
     try {
@@ -144,6 +158,7 @@ App({
     this.globalData.loginReady = null
     this.globalData.loginError = ''
   },
+  // 读取上次登录的 openid 并按「前4位 **** 后4位」脱敏，供登录页显示上次账号
   lastAccountMasked() {
     try {
       const id = String(wx.getStorageSync(LAST_OPENID_KEY) || '')
@@ -154,6 +169,7 @@ App({
       return ''
     }
   },
+  // 重新登录：清掉退出标记与缓存后再次走登录流程，由登录页按钮触发
   relogin() {
     try {
       wx.removeStorageSync(LOGOUT_KEY)

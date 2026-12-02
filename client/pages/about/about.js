@@ -1,3 +1,4 @@
+// pages/about/about.js — 关于页：帮助问答、隐私政策与服务条款的内容展示与折叠开关
 const config = require('../../config')
 const ui = require('../../utils/ui')
 Page({
@@ -35,15 +36,19 @@ Page({
       '五、解释与更新：本说明随版本更新，如与后续发布的隐私政策存在冲突，以更新后的版本为准。'
     ]
   },
+  // 支持从其它页带 section=help 直接展开帮助模块
   onLoad(options) {
     if (options && options.section === 'help') this.setData({ showHelp: true })
   },
+  // 展开/收起「常见问题」
   toggleHelp() {
     this.setData({ showHelp: !this.data.showHelp })
   },
+  // 展开/收起隐私政策
   togglePrivacy() {
     this.setData({ showPrivacy: !this.data.showPrivacy })
   },
+  // 展开/收起服务条款
   toggleTerms() {
     this.setData({ showTerms: !this.data.showTerms })
   },

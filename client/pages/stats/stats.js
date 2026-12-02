@@ -1,3 +1,4 @@
+// pages/stats/stats.js — 统计页：概览/趋势/成本/分类四个 Tab，组合云函数快照数据，并做快照缓存与旧接口降级
 const app = getApp()
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
@@ -15,6 +16,7 @@ const TABS = [
   { key: 'cost', label: '成本' },
   { key: 'dim', label: '分类' }
 ]
+// 统一错误文案：环境/网络类错误提示重新加载，其余原样展示
 function plainError(err) {
   const raw = String(ui.errorText(err) || '')
   if (!raw || /云|环境|集合|部署|字典|身份|基础库|超时|网络|fail|collection|env/i.test(raw)) {
@@ -22,6 +24,7 @@ function plainError(err) {
   }
   return raw
 }
+// 包一层 Promise：成功转 {ok:true,data}，失败转 {ok:false,error}，供多接口并行降级用
 function guard(promise) {
   return promise.then(function (data) {
     return { ok: true, data: data || {} }
@@ -68,12 +71,14 @@ Page({
     dimLoading: false,
     dimError: ''
   },
+  // 初始化请求序号、并发锁和快照时间戳，并尝试用快照先渲染
   onLoad() {
     this._seq = 0
     this._inflight = null
     this._snapAt = 0
     this.restoreSnapshot()
   },
+  // 每次显示：同步底栏、检查数据是否变脏，必要时后台静默刷新统计
   onShow() {
     this.syncTabBar()
     const dirty = store.consumeDirty('stats')
@@ -90,18 +95,22 @@ Page({
       this.loadAll({ background: true })
     }
   },
+  // 把自定义底栏选中项高亮到「统计」并确保可见
   syncTabBar() {
     if (typeof this.getTabBar !== 'function') return
     const tabBar = this.getTabBar()
     if (tabBar) tabBar.setData({ selected: 2, hidden: false })
   },
+  // 下拉刷新：丢弃快照后整页重新加载，结束后收起刷新动画
   onPullDownRefresh() {
+    // 结束下拉刷新动画（成功、失败都会调用）
     const done = function () {
       wx.stopPullDownRefresh()
     }
     store.snapshotRemove(SNAP_KEY)
     this.loadAll().then(done, done)
   },
+  // 恢复上次的统计快照；没有可用快照返回 false，由调用方决定是否重新拉取
   restoreSnapshot() {
     const entry = store.snapshotGet(SNAP_KEY)
     if (!entry || !entry.value) return false
@@ -109,6 +118,7 @@ Page({
     this.applySnapshot(entry.value)
     return true
   },
+  // 把快照数据合并成一次 setData，减少渲染次数
   applySnapshot(snapshot) {
     const patch = {}
     if (snapshot.overview) patch.overview = snapshot.overview
@@ -127,6 +137,7 @@ Page({
     patch.loading = false
     this.setData(patch)
   },
+  // 把当前页面的统计结果写入快照，供下次进入时秒开
   saveSnapshot() {
     store.snapshotSet(SNAP_KEY, {
       overview: this.data.overview,
@@ -143,6 +154,11 @@ Page({
       periodKey: this.data.periodKey
     })
   },
+  /**
+   * 一次性拉取统计快照（overview/states/trend/cost/dimension）；旧接口不支持时自动降级为并行分批请求。
+   * @param {Object} [options] background=true 表示后台静默刷新，不切 loading 态
+   * @returns {Promise<void>} 请求完成即 resolve
+   */
   loadAll(options) {
     const opts = options || {}
     const background = !!opts.background
@@ -197,6 +213,12 @@ Page({
     })
     return this._inflight
   },
+  /**
+   * 降级加载：旧版云函数没有 snapshot 接口时，把五个统计接口并行请求再合并。
+   * @param {string} dimKey 分类维度
+   * @param {string} periodKey 统计周期
+   * @returns {Promise<Object>} { legacy: true, parts }，全部失败时抛错
+   */
   loadAllLegacy(dimKey, periodKey) {
     const self = this
     return Promise.all([
@@ -217,6 +239,7 @@ Page({
       return { legacy: true, parts: results }
     })
   },
+  // 把降级加载的分段结果分别转成页面数据，失败的分块只提示部分数据缺失
   applyLegacyParts(parts) {
     const self = this
     const patch = {}
@@ -238,6 +261,7 @@ Page({
     this.saveSnapshot()
     this._snapAt = Date.now()
   },
+  // 把云函数概览数据转成页面用的数量/金额文案与补充说明
   buildOverview(overview) {
     const data = overview || {}
     const parts = []
@@ -255,6 +279,7 @@ Page({
       overviewExtra: parts.join(' · ')
     }
   },
+  // 按内置状态顺序补齐各状态数量并算出占比，供状态条渲染
   buildStates(states) {
     const list = (states && states.list) || []
     const countMap = {}
@@ -286,6 +311,7 @@ Page({
       stateTotal: total
     }
   },
+  // 生成近 12 个月趋势柱：按最大金额换算柱高，并处理全零月份
   buildTrend(trend) {
     const list = (trend && trend.list) || []
     let maxAmount = 0
@@ -314,8 +340,10 @@ Page({
       trendAllZero: list.length ? allZero : true
     }
   },
+  // 整理成本数据：总花费、总穿着次数、单次成本以及最贵/最便宜榜
   buildCost(cost) {
     const data = cost || {}
+    // 把单条档案的成本数据转成列表可渲染结构，没穿过显示「未穿」
     function mapItem(item) {
       const wearCount = fmt.toNumber(item && item.wearCount, 0)
       return {
@@ -337,6 +365,7 @@ Page({
       }
     }
   },
+  // 把分类统计结果转成带占比的列表，占比以最高项为 100%
   buildDimension(res) {
     const list = (res && res.list) || []
     let max = 0
@@ -357,6 +386,7 @@ Page({
     })
     return { dimensionList: rows }
   },
+  // 单独刷新分类维度数据；返回前校验维度/周期没被切走，防止旧响应覆盖新选择
   loadDimension() {
     const self = this
     const dimKey = this.data.dimKey
@@ -377,40 +407,48 @@ Page({
       self.setData({ dimLoading: false, dimError: '分类数据没加载出来' })
     })
   },
+  // 切换顶部 Tab（概览/趋势/成本/分类）
   onTabTap(e) {
     const key = e.currentTarget.dataset.key
     if (!key || key === this.data.tab) return
     this.setData({ tab: key })
   },
+  // 切换分类维度（品牌/颜色/款式等）并重新加载对应排行
   onDimTap(e) {
     const key = e.currentTarget.dataset.key
     if (!key || key === this.data.dimKey) return
     this.setData({ dimKey: key, dimensionList: [] })
     this.loadDimension()
   },
+  // 切换统计周期（全部/本月/今年/近90天）并重新加载分类排行
   onPeriodTap(e) {
     const key = e.currentTarget.dataset.key
     if (!key || key === this.data.periodKey) return
     this.setData({ periodKey: key })
     this.loadDimension()
   },
+  // 点趋势柱后用 toast 展示该月的件数与金额
   onBarTap(e) {
     const index = parseInt(e.currentTarget.dataset.index, 10)
     const row = this.data.trend[index]
     if (!row) return
     ui.toast(row.label + '：' + row.count + ' 件 · ' + row.amountText)
   },
+  // 跳转到对应档案详情页
   goDetail(e) {
     const id = e.currentTarget.dataset.id
     if (!id) return
     wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
   },
+  // 跳转到记一笔页面
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
   },
+  // 整页重新加载（错误态里的「重新加载」按钮）
   retry() {
     this.loadAll()
   },
+  // 只重新加载分类排行（分类区块错误时的「重试」按钮）
   retryDimension() {
     this.loadDimension()
   }

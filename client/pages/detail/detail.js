@@ -1,3 +1,4 @@
+// 档案详情页：展示单条档案的完整信息、状态动作和图片，并分页展示穿着/清洗事件与损耗记录，支持改状态、复制信息和同批次跳转
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
@@ -22,6 +23,7 @@ Page({
     damageForm: { typeIndex: 0, levelIndex: 0, partIndex: 0, remark: '' },
     showDamage: false, showMore: false, loading: true, busy: false, error: ''
   },
+  // 页面加载：校验路由参数里的档案 id，缺 id 直接报错，否则拉取详情
   onLoad(options) {
     const id = options && options.id ? options.id : ''
     if (!id) {
@@ -32,10 +34,12 @@ Page({
     store.consumeDirty('detail')
     this.loadDetail()
   },
+  // 页面显示：详情数据被标脏（如刚编辑过）就重新拉一次
   onShow() {
     if (!this.data.id) return
     if (store.consumeDirty('detail')) this.loadDetail()
   },
+  // 下拉刷新：重新拉详情与记录，结束无论成败都收起下拉动画
   onPullDownRefresh() {
     if (!this.data.id) {
       wx.stopPullDownRefresh()
@@ -44,6 +48,10 @@ Page({
     return this.loadDetail().then(function () { wx.stopPullDownRefresh() })
       .catch(function () { wx.stopPullDownRefresh() })
   },
+  /**
+   * 拉档案详情并顺带加载事件与损耗记录；失败时写入页面错误文案
+   * @returns {Promise<void>} 详情与记录加载结束后 resolve
+   */
   loadDetail() {
     const self = this
     this.setData({ loading: true, error: '' })
@@ -59,8 +67,13 @@ Page({
       self.setData({ error: ui.plainError(err) })
     }).then(function () { self.setData({ loading: false }) })
   },
+  /**
+   * 并发拉取第一页事件记录与损耗记录，任一失败都不影响另一个
+   * @returns {Promise<void>} 两条记录流都处理完后 resolve
+   */
   loadRecords() {
     const self = this
+    // 拉取一类记录（全部事件 / 损耗事件），失败时返回 null 由调用方降级
     const query = function (action) {
       return cloudApi.stocking(action, { id: self.data.id, page: 1, pageSize: RECORD_PAGE_SIZE })
         .catch(function () { return null })
@@ -84,13 +97,16 @@ Page({
       self.setData(patch)
     })
   },
+  // 记录加载失败后重试
   retryRecords() { this.loadRecords() },
+  // 按档案状态算出可执行的状态动作按钮；已在回收站的档案不给操作
   buildActions(item) {
     if (item.deleted) return []
     return C.actionsOf(item.state).map(function (action) {
       return { key: action.key, label: action.label, theme: action.theme }
     })
   },
+  // 生成生命周期提示文案：说明当前状态可做什么、或为什么不能再记录
   buildLifecycleHint(item) {
     if (item.deleted) return '档案在回收站，恢复后才能继续记录'
     const actions = C.actionsOf(item.state)
@@ -98,6 +114,7 @@ Page({
     return '当前「' + C.stateMeta(item.state).label + '」，可用操作：' +
       actions.map(function (action) { return action.label }).join(' / ')
   },
+  // 把档案组装成详情页展示模型：字段行、状态样式、统计数、标签与备注
   buildView(item) {
     const state = C.stateMeta(item.state)
     const fields = [
@@ -119,6 +136,11 @@ Page({
       tags: item.tags || [], note: item.note || '', fields: fields
     }
   },
+  /**
+   * 把事件记录转成时间线展示项（含状态流转、损耗明细与备注）
+   * @param {Array} list 事件记录原始列表
+   * @returns {Array} 时间线展示项
+   */
   buildEvents(list) {
     return list.map(function (ev) {
       const meta = C.EVENT_META[ev.type] || { label: '记录', color: '#8A8A90' }
@@ -143,6 +165,11 @@ Page({
       }
     })
   },
+  /**
+   * 把损耗记录转成展示项（类型/程度/部位 + 备注与时间）
+   * @param {Array} list 损耗记录原始列表
+   * @returns {Array} 损耗展示项
+   */
   buildDamages(list) {
     return list.map(function (ev) {
       const detail = ev.detail || {}
@@ -153,16 +180,29 @@ Page({
       }
     })
   },
+  // 切换「全部记录 / 损耗记录」标签页
   switchRecordTab(e) {
     const tab = e.currentTarget.dataset.tab === 'damage' ? 'damage' : 'all'
     if (tab === this.data.recordTab) return
     this.setData({ recordTab: tab })
   },
+  // 全屏预览档案图片，从点的那张开始
   previewImage(e) {
     const urls = this.data.images
     if (!urls.length) return
     wx.previewImage({ current: e.currentTarget.dataset.src || urls[0], urls: urls })
   },
+  /**
+   * 通用状态操作：确认后调用接口，成功则标脏、提示，再按需返回或刷新详情
+   * @param {string} key 接口动作名，如 wear/wash/retire
+   * @param {string} content 确认框文案
+   * @param {string} toastText 成功后的提示文案
+   * @param {object} [options] 附加选项
+   * @param {boolean} [options.hideMore] 是否同时收起「更多」菜单
+   * @param {object} [options.confirm] 透传给确认框的按钮配置
+   * @param {boolean} [options.back] 成功后返回上一页（默认留在详情页刷新）
+   * @returns {Promise<void>} 操作流程结束后 resolve
+   */
   runAction(key, content, toastText, options) {
     const self = this
     const opt = options || {}
@@ -182,6 +222,7 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 点状态动作按钮：损耗走登记弹窗，其余走通用状态操作
   onAction(e) {
     const key = e.currentTarget.dataset.key
     if (key === 'damage') {
@@ -192,14 +233,18 @@ Page({
     if (!action) return
     this.runAction(key, action.confirm, '已记录')
   },
+  // 打开登记损耗弹窗
   openDamage() {
     this.setData({ showDamage: true })
   },
+  // 关闭登记损耗弹窗，连同类型/程度/部位选择浮层一起收起
   closeDamage() {
     this._damageSheetKey = ''
     this.setData({ showDamage: false, damageSheetVisible: false })
   },
+  // 空函数，用来拦截弹窗内部的点击事件冒泡
   noop() {},
+  // 打开损耗类型/程度/部位的选择浮层，并把当前选中项回填成浮层位置
   openDamageSheet(e) {
     const key = e.currentTarget.dataset.field
     const options = this.data.damageSheets[key]
@@ -212,10 +257,12 @@ Page({
       damageSheetOptions: options, damageSheetValue: isNaN(current) ? -1 : current
     })
   },
+  // 关闭选择浮层并清掉当前正在编辑的字段标记
   closeDamageSheet() {
     this._damageSheetKey = ''
     this.setData({ damageSheetVisible: false })
   },
+  // 选择浮层选中一项后，写回损耗表单对应字段并收起浮层
   onDamageSelect(e) {
     const formField = DAMAGE_FIELD_MAP[this._damageSheetKey]
     if (!formField) return
@@ -225,11 +272,13 @@ Page({
     this._damageSheetKey = ''
     this.setData({ damageForm: form, damageSheetVisible: false })
   },
+  // 损耗备注输入写回表单
   onDamageRemarkInput(e) {
     const form = Object.assign({}, this.data.damageForm)
     form.remark = e.detail.value
     this.setData({ damageForm: form })
   },
+  // 提交损耗登记：忙碌时防重复提交，成功后关闭弹窗并刷新详情
   submitDamage() {
     if (this.data.busy) return
     const self = this
@@ -252,17 +301,21 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 打开右上角「更多」菜单
   openMore() {
     this.setData({ showMore: true })
   },
+  // 关闭「更多」菜单
   closeMore() {
     this.setData({ showMore: false })
   },
+  // 打开编辑页：回收站里的档案和缺数据的档案不允许编辑
   goEdit() {
     if (!this.data.id || !this.data.item || this.data.item.deleted) return
     this.setData({ showMore: false })
     wx.navigateTo({ url: '/pages/record/record?id=' + this.data.id })
   },
+  // 把档案信息拼成文本复制到剪贴板
   copyInfo() {
     const item = this.data.item
     if (!item) return
@@ -277,6 +330,12 @@ Page({
       }
     })
   },
+  /**
+   * 拼出复制用的多行档案文本（状态、字段、价格、统计、标签备注、建档时间）
+   * @param {object} item 档案原始数据
+   * @param {object} view buildView 产出的展示模型
+   * @returns {string} 可直接粘贴的多行文本
+   */
   buildCopyText(item, view) {
     const lines = ['丝物手记 · 档案信息', view.title]
     lines.push('状态：' + view.stateLabel + (item.deleted ? '（回收站）' : ''))
@@ -290,6 +349,7 @@ Page({
     lines.push('建档时间：' + view.createdText)
     return lines.join('\n')
   },
+  // 跳到档案列表并只看同一次购买的档案
   goBatch() {
     const item = this.data.item
     if (!item) return
@@ -301,25 +361,38 @@ Page({
     this.setData({ showMore: false })
     wx.switchTab({ url: '/pages/bills/bills' })
   },
+  // 更多菜单里：确认后把档案移入回收站
   removeFromMore() {
     this.runAction('remove', '删除后会放进回收站，之后还能恢复。', '已移入回收站', {
       hideMore: true,
       confirm: { confirmText: '删除' }
     })
   },
+  // 更多菜单里：确认后从回收站恢复档案
   restoreFromMore() {
     this.runAction('restore', '确认将档案从回收站恢复？', '已恢复档案', {
       hideMore: true,
       confirm: { confirmText: '恢复' }
     })
   },
+  // 详情页主体按钮：确认后从回收站恢复档案
   restoreItem() { this.runAction('restore', '确认将档案从回收站恢复？', '已恢复档案', { confirm: { confirmText: '恢复' } }) },
+  // 二次确认后彻底删除档案，成功后返回上一页
   forceDelete() {
     this.runAction('force', '彻底删除后不能恢复，这件的穿着和清洗记录也会一起删掉。', '已彻底删除', {
       confirm: { confirmText: '彻底删除', confirmColor: '#B3453B' },
       back: true
     })
   },
+  /**
+   * 通用「加载更多」：按字段名拼请求与 setData，事件记录和损耗记录共用
+   * @param {string} action 接口动作名（events / damages）
+   * @param {string} listKey 列表在 data 里的字段名
+   * @param {string} pageKey 页码在 data 里的字段名
+   * @param {string} hasMoreKey 是否还有更多在 data 里的字段名
+   * @param {string} loadingKey 加载中标记在 data 里的字段名
+   * @param {function(Array): Array} builder 把原始列表转成展示列表的函数
+   */
   loadMore(action, listKey, pageKey, hasMoreKey, loadingKey, builder) {
     if (this.data.loading || this.data[loadingKey] || !this.data[hasMoreKey]) return
     const self = this
@@ -341,7 +414,10 @@ Page({
       self.setData(done)
     })
   },
+  // 加载更多事件记录
   loadMoreEvents() { this.loadMore('events', 'events', 'eventPage', 'eventHasMore', 'loadingMoreEvents', this.buildEvents) },
+  // 加载更多损耗记录
   loadMoreDamages() { this.loadMore('damages', 'damages', 'damagePage', 'damageHasMore', 'loadingMoreDamages', this.buildDamages) },
+  // 返回上一页
   goBack() { wx.navigateBack() }
 })

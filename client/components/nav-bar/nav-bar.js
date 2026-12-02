@@ -13,6 +13,7 @@ Component({
     holderH: 64
   },
   lifetimes: {
+    // 优先用 app 启动时算好的尺寸；取不到时按系统状态栏高度估算兜底
     attached() {
       let app = null
       try {
@@ -36,6 +37,7 @@ Component({
     }
   },
   methods: {
+    // 返回上一页；没有上一页时（被 reLaunch 进入）回到首页
     onBack() {
       const pages = getCurrentPages ? getCurrentPages() : []
       if (pages.length > 1) {

@@ -1,8 +1,16 @@
+// utils/cloud.js — 云函数与云存储统一封装：错误文案标准化、业务码透传、图片上传
+/**
+ * 构造带业务类型的错误，方便调用方按 err.type 区分处理。
+ * @param {string} message 给用户看的错误文案
+ * @param {string} [type] 错误类型，缺省 UNKNOWN
+ * @returns {Error} 附带 type 字段的 Error 实例
+ */
 function makeError(message, type) {
   const err = new Error(message)
   err.type = type || 'UNKNOWN'
   return err
 }
+// 把云函数/网络错误翻译成用户可读的一句话：环境配置类异常只在控制台告警，不直接抛给用户
 function friendlyError(err) {
   if (!err) return '网络不太稳定，请稍后重试'
   if (typeof err === 'string') return err
@@ -29,6 +37,12 @@ function friendlyError(err) {
   console.warn('[cloud] 调用异常：', raw)
   return raw.replace(/^cloud\.callFunction:fail\s*/i, '') ? '暂时连不上，请稍后重试' : '网络不太稳定，请稍后重试'
 }
+/**
+ * 调用云函数：把 result.code !== 0 统一转成业务错误，成功时只返回 data（没有 data 字段则返回整个 result）。
+ * @param {string} name 云函数名
+ * @param {Object} [data] 入参
+ * @returns {Promise<*>} 云函数业务数据
+ */
 function callFunction(name, data) {
   return new Promise(function (resolve, reject) {
     if (!wx.cloud) {
@@ -58,26 +72,54 @@ function callFunction(name, data) {
     })
   })
 }
+/**
+ * 调用 stocking 云函数（档案、穿着、清洗、导出等主业务）。
+ * @param {string} action 业务动作名，如 list / wear / export
+ * @param {Object} [payload] 其余参数
+ * @returns {Promise<*>} 云函数返回的业务数据
+ */
 function stocking(action, payload) {
   return callFunction('stocking', Object.assign({ action: action }, payload || {}))
 }
+/**
+ * 调用 stats 云函数（概览、趋势、成本、分类等统计）。
+ * @param {string} action 统计动作名，如 snapshot / overview / dimension
+ * @param {Object} [payload] 统计参数（维度、周期、月份数等）
+ * @returns {Promise<*>} 统计数据
+ */
 function stats(action, payload) {
   return callFunction('stats', Object.assign({ action: action }, payload || {}))
 }
+/**
+ * 调用 dict 云函数（品牌、颜色、款式等字典的增删查）。
+ * @param {string} action 字典动作名
+ * @param {Object} [payload] 其余参数
+ * @returns {Promise<*>} 字典数据
+ */
 function dict(action, payload) {
   return callFunction('dict', Object.assign({ action: action }, payload || {}))
 }
+// 调用 login 云函数换取 openid 并同步用户资料，extra 会随请求一起提交
 function login(extra) {
   return callFunction('login', extra || {})
 }
+// 调用 seed 云函数写入演示/初始数据，仅调试或首次体验时使用
 function seed() {
   return callFunction('seed', {})
 }
+// 取文件扩展名（小写带点）；取不到时兜底 .jpg，保证云存储路径合法
 function extName(filePath) {
   const match = /\.([a-zA-Z0-9]+)$/.exec(filePath || '')
   return match ? '.' + match[1].toLowerCase() : '.jpg'
 }
+// 生成不重复的云存储文件名：时间戳 36 进制 + 6 位随机串
 function randomName() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) }
+/**
+ * 上传图片到云存储：按 dir 分目录，用随机名 + 原扩展名避免同名覆盖。
+ * @param {string} filePath 本地临时文件路径
+ * @param {string} [dir] 云存储目录，缺省 stockings
+ * @returns {Promise<string>} 上传成功后的 fileID
+ */
 function uploadFile(filePath, dir) {
   return new Promise(function (resolve, reject) {
     if (!filePath) {
@@ -100,7 +142,9 @@ function uploadFile(filePath, dir) {
     })
   })
 }
+// 上传档案图片，统一放到 stockings 目录
 function uploadImage(tempFilePath) { return uploadFile(tempFilePath, 'stockings') }
+// 上传用户头像，统一放到 avatars 目录
 function uploadAvatar(tempFilePath) { return uploadFile(tempFilePath, 'avatars') }
 module.exports = {
   stocking: stocking,

@@ -45,7 +45,6 @@ button::after { border: none; }
   box-shadow: 0 6rpx 20rpx rgba(120, 60, 80, 0.05);
 }
 .card-tight { padding: 20rpx 24rpx; }
-.card-hover { background: #FDF9F9; }
 .divider { height: 1rpx; background: #F4E9EB; margin: 20rpx 0; }
 .section-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
 .section-title { font-size: 30rpx; font-weight: 600; color: #2E2A2B; }
@@ -229,11 +228,23 @@ button::after { border: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28rpx;
+  font-size: 24rpx;
   color: #B0415F;
+}
+.entry-value {
+  flex-shrink: 0;
+  max-width: 280rpx;
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: #9C8F94;
 }
 .entry-card { padding: 0 24rpx; }
 .entry-head { padding-top: 24rpx; margin-bottom: 0; }
+
+/* ---------- 页脚 ---------- */
+.footer-note { text-align: center; padding: 28rpx 0 12rpx; }
+.footer-main { display: block; font-size: 22rpx; color: #B3A7AB; }
+.footer-sub { display: block; font-size: 20rpx; color: #C3B6BA; margin-top: 6rpx; }
 
 /* ---------- 键值网格 ---------- */
 .kv-grid { display: flex; flex-direction: row; flex-wrap: wrap; padding-top: 8rpx; }

@@ -63,7 +63,7 @@
     </view>
   </view>
   <view class="hint-bar">
-    <text class="hint-text">导出备份不包含图片原文件，仅包含档案与记录文字信息。</text>
+    <text class="hint-text">导出备份会复制成一段文字（含昵称、备注与图片文件名），请勿粘贴到公共环境；图片原文件不包含在内。</text>
   </view>
   <feedback />
 </view>

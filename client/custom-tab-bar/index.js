@@ -7,30 +7,27 @@ Component({
       {
         pagePath: '/pages/index/index',
         text: '首页',
-        icon: '/images/tabbar/home.png',
-        activeIcon: '/images/tabbar/home-on.png'
+        icon: 'home'
       },
       {
         pagePath: '/pages/bills/bills',
         text: '衣橱',
-        icon: '/images/tabbar/bills.png',
-        activeIcon: '/images/tabbar/bills-on.png'
+        icon: 'bills'
       },
       {
         pagePath: '/pages/stats/stats',
         text: '统计',
-        icon: '/images/tabbar/stats.png',
-        activeIcon: '/images/tabbar/stats-on.png'
+        icon: 'stats'
       },
       {
         pagePath: '/pages/settings/settings',
         text: '我的',
-        icon: '/images/tabbar/settings.png',
-        activeIcon: '/images/tabbar/settings-on.png'
+        icon: 'settings'
       }
     ]
   },
   methods: {
+    // 点底栏项：已选中则忽略，否则更新高亮并 switchTab 到对应页面
     onTap(e) {
       const index = Number(e.currentTarget.dataset.index)
       const item = this.data.list[index]

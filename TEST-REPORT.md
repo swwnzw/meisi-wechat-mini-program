@@ -16,7 +16,7 @@
 | 全部 JSON 可解析（project/app/sitemap/8 个页面 json/5 个云函数 package.json） | 全部通过 |
 | `app.json` 注册的 8 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
 | 新增页面 `pages/about/about`（四件套 + `navigationBarTitleText`） | 通过 |
-| tabBar 4 个页面图标（81×81 PNG） | 8/8 存在 |
+| tabBar 4 个页面图标（内联自绘 SVG，无 PNG） | 4/4 通过 |
 | 无 `?.` / `??` 等低版本不兼容语法；无新增 npm 依赖 | 通过 |
 
 ---
@@ -452,4 +452,94 @@
 **测试数据**：v11 创建 `T-UI测试` 档案完成「穿一条」验证后 remove + force 删除；云端最终只剩你 1 条真实档案。
 
 **截图**：shots/final-index2.png、final-mine.png、final-prefs.png、v11-wear-sheet.png、v11-pick.png、v11-health.png、final-about2.png
+
+
+---
+
+## 19. 清理、注释、许可与安全加固（本轮）
+
+**本轮目标**：前端清死代码 / 确认字体可商用 / 后端清废弃测试路由 / 全量中文注释 / 开源许可扫描 / 漏洞扫描。
+
+### 19.1 字体与素材
+
+| 检查 | 结果 |
+| --- | --- |
+| 字体文件（.ttf/.otf/.woff/.woff2/.eot） | **0 个** |
+| `@font-face` / 网络字体 | **0 处** |
+| 唯一 font-family | `-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Helvetica, sans-serif`（系统字体栈，由 OS/微信运行时提供，不随包分发） |
+| 结论 | 无字体授权义务、无字体可删；不会侵权，也不占包体积 |
+| 图标 | tabBar 8 张 PNG 已删除，改为内联自绘 SVG；其他图标均为 CSS 绘制 |
+| 第三方前端代码/组件/插件 | 0（无 node_modules、无 miniprogram_npm、无 plugins） |
+
+### 19.2 前端死代码清理
+
+- 删除未使用的 `bus.once` / `bus.off`、`store.isDirty` 及 4 个未使用导出、`stats.FIELDS.overview` 死常量。
+- 合并 data / user / prefs 三个页面与 `app.wxss` 重复的 `.entry-*`、`.footer-*`、`.error-*` 样式；删除首页 `.quick-tile*`、`.gallery-*`，登录 `.login-switch`，关于 `.copy-text/.contact-tip`，全局 `.card-hover` 等遗留样式。
+- 删除 `client/images/`（8 张 PNG，11.3 KB）。
+- 静态扫描：未使用函数 0、未使用 utils 导出 0、未使用样式类 0（仅剩动态拼接类的误报，如 `hero-{{period}}`、`icon-{{item.icon}}`）。
+
+### 19.3 后端路由清理与安全加固
+
+- 逐一比对 5 个云函数的全部 action 与客户端调用：**没有 debug/test/维护型后门路由**；16 个 stocking action、8 个 stats action 全部在用。
+- `seed` 移除客户端可触发的 `db.createCollection`；`stats` 删除死常量；handler 查表改 `hasOwnProperty`，未知操作不再回显输入。
+- 修复（详见 `SECURITY.md` 第 2 节）：
+  1. export 增加 `dicts` 段、`totals` 与 `truncated`，客户端对截断备份告警；
+  2. `force` / `purge` 同时删除云存储图片（收集 fileID → 删库 → `deleteFile`）；
+  3. 档案图片与头像只接受 `cloud://`；
+  4. 内容安全检测覆盖全部用户可写文本（文本字段、标签、损耗备注、事件备注、字典项、昵称）；
+  5. 状态流转改 CAS 条件更新（并发冲突返回 409）；
+  6. 读接口补限流（stats 600/分，stocking 读 300/分，dict 读 240/分，login 60/分）；
+  7. `list` 支持 `needSum:false`，首页回收站角标、图库、随机推荐不再触发求和聚合；
+  8. `get` / 事件流 / 字典返回剔除 `_openid`、`searchText`；
+  9. `wx-server-sdk` 由 `~2.6.3` 锁定为 `2.6.3`；
+  10. 删除本地 `backup/pre-privacy-scrub` 分支并 `git gc`。
+- 5 个云函数已重新部署（包大小 3.4–12.8 KB）。
+
+### 19.4 中文注释
+
+| 范围 | 注释条数 | 新增注释行 |
+| --- | --- | --- |
+| pages（index / bills / detail / record） | 167 | 307 |
+| pages + utils + components + app.js（其余 22 个文件） | 243 | 421 |
+| cloudfunctions（5 个云函数） | 122 | 438 |
+| 合计 | 532（+ 复核补 1 条） | 1,166 |
+
+- 覆盖检查脚本扫描 **439 个函数/方法定义，全部有紧邻中文注释（缺失 0）**；
+- 每个 JS 文件都有文件职责注释；已有注释原样保留；
+- 新增行 100% 为注释行（逐行 diff 校验，代码零改动）。
+
+### 19.5 开源许可
+
+- 新增 `LICENSE`（MIT）、`THIRD-PARTY-NOTICES.md`（依赖 / 字体 / 图标来源）。
+- 客户端无第三方代码、无字体文件、图标自绘 → 不触发第三方分发义务。
+- 云函数仅依赖 `wx-server-sdk@2.6.3`（MIT），部署时云端安装，不随小程序分发；传递依赖均为 MIT/BSD-3-Clause/0BSD，无 GPL/AGPL。
+- 结论：**可商用**（详见 `THIRD-PARTY-NOTICES.md`）。
+
+### 19.6 漏洞扫描结论
+
+- 未发现可直接利用的 Critical 级远程漏洞：前端无注入面/无外链，云函数鉴权与 `_openid` 归属校验完整，无 NoSQL 注入/ReDoS，日志脱敏，无硬编码密钥。
+- 残余风险与云控制台必须核对的 6 项（数据库/存储 ACL、msgSecCheck 开通、隐私指引、HTTP 触发器、依赖版本）见 `SECURITY.md`。
+
+### 19.7 回归结果（本机 devtools 自动化）
+
+| 用例 | 结果 |
+| --- | --- |
+| v2 接口（含 export v2 / purge 守卫 / 字段投影） | 26/26 |
+| v2 页面 UI | 36/36（首跑 35/36 为已知时序抖动，重跑通过） |
+| v3 交互 | 21/21 |
+| v4 我的 / 设置 / 用户 / 数据 | 11/11 |
+| v5 提示体系 | 14/14 |
+| v6 账号 | 9/9（首跑 8/9 时序抖动，重跑通过） |
+| v7 组件 | 12/12 |
+| v8 一致性 | 16/16 |
+| v9 账号流程 | 10/10 |
+| v10 外壳 / 导航 | 9/9 |
+| v11 新入口（穿一条 / 我的 / 设置） | 24/24 |
+| `node --check` | 32/32 |
+| JSON 可解析 | 23/23 |
+| 注释覆盖 | 439/439，缺失 0 |
+
+**数据核对**：云端仍只有你 1 条真实档案（南极人 ¥32，状态未变），测试档案均已清理。
+
+**截图**：shots/audit-index.png、audit-mine.png、audit-prefs.png、audit-data.png、audit-user.png、tabbar-svg.png
 

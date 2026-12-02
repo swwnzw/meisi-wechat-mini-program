@@ -1,3 +1,4 @@
+// pages/user/user.js — 用户资料页：展示与修改昵称、更换头像、复制账号标识与切换账号说明
 const app = getApp()
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
@@ -14,10 +15,12 @@ Page({
     saving: false
   },
 
+  // 每次显示都重新拉取用户资料，保证在别处改过也能同步
   onShow() {
     this.load()
   },
 
+  // 确保登录后把用户资料与 openid 写入页面，失败时提示错误
   load() {
     const self = this
     return app.ensureLogin().then(function (res) {
@@ -28,6 +31,11 @@ Page({
     })
   },
 
+  /**
+   * 把用户资料写入页面，昵称为空时头像字母用「丝」兜底。
+   * @param {Object} user 用户信息（nickname/avatarUrl）
+   * @param {string} openid 用于展示脱敏账号标识
+   */
   applyUser(user, openid) {
     const nickname = (user && user.nickname) || ''
     this.setData({
@@ -39,6 +47,7 @@ Page({
     })
   },
 
+  // 从相册或相机选一张图作为新头像，选完立即上传
   onAvatarTap() {
     const self = this
     wx.chooseMedia({
@@ -54,10 +63,13 @@ Page({
     })
   },
 
+  // 更换头像：先压缩到 512 宽（质量 70）再上传，成功后用返回的 fileID 更新资料
   uploadAvatar(tempPath) {
     const self = this
     const loading = ui.loading('正在更新头像')
+    // 上传失败的统一收尾：关掉 loading 并提示错误
     const fail = function (err) { loading.hide(); ui.errorToast(err) }
+    // 执行头像上传：拿到 fileID 后写入用户资料并刷新页面展示
     const doUpload = function (path) {
       return cloudApi.uploadAvatar(path).then(function (fileID) {
         return app.login({ avatarUrl: fileID }).then(function () {
@@ -76,10 +88,12 @@ Page({
     })
   },
 
+  // 昵称输入实时同步到 data，保存时再统一校验
   onNicknameInput(e) {
     this.setData({ nickname: (e.detail && e.detail.value) || '' })
   },
 
+  // 保存资料：校验昵称非空且不超过 12 字，保存后标记首页数据变脏
   saveProfile() {
     if (this.data.saving) return
     const self = this
@@ -107,16 +121,25 @@ Page({
     })
   },
 
+  // 复制账号标识（openid）到剪贴板，方便反馈问题时提供
   copyAccountId() {
     const openid = app.globalData.openid
     if (!openid) { ui.toast('尚未同步账号，请稍后重试'); return }
-    wx.setClipboardData({
-      data: openid,
-      success: function () { ui.toast('账号标识已复制') },
-      fail: function () { ui.toast('复制失败，请稍后重试') }
+    ui.confirm('账号标识用于定位问题，属于个人身份信息。\n复制后请只发给开发者，不要公开发布。', {
+      title: '复制账号标识',
+      confirmText: '复制',
+      cancelText: '取消'
+    }).then(function (ok) {
+      if (!ok) return
+      wx.setClipboardData({
+        data: openid,
+        success: function () { ui.toast('账号标识已复制') },
+        fail: function () { ui.toast('复制失败，请稍后重试') }
+      })
     })
   },
 
+  // 切换账号说明：小程序无法选号，只能退出后用另一个微信重新打开
   switchAccount() {
     ui.confirm('小程序固定使用你当前登录的微信账号，一个微信对应一份档案。\n\n如果有多个微信账号：\n1. 先在微信「我 → 设置 → 切换账号」换到另一个号\n2. 再重新打开本小程序\n\n也可以用下面的按钮先退出当前账号。', {
       title: '切换账号',

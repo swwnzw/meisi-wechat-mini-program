@@ -8,11 +8,7 @@
     hover-class="tabbar-item-hover"
     hover-stay-time="60"
   >
-    <image
-      class="tabbar-icon"
-      src="{{selected === index ? item.activeIcon : item.icon}}"
-      mode="aspectFit"
-    />
+    <view class="tabbar-icon icon-{{item.icon}}{{selected === index ? '-on' : ''}}"></view>
     <text class="tabbar-text">{{item.text}}</text>
   </view>
 </view>

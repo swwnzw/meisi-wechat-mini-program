@@ -1,3 +1,4 @@
+// utils/constants.js — 业务常量表：状态、状态可执行动作、事件类型、字典分类、筛选维度与损耗枚举
 const STATES = [
   { key: 'NEW', label: '全新', color: '#6E6E73', bg: '#F2F1F2', desc: '尚未穿着' },
   { key: 'IN_USE', label: '可穿', color: '#B0415F', bg: '#F8EAEE', desc: '已清洗，随时可穿' },
@@ -39,9 +40,11 @@ const SEASONS = ['春', '夏', '秋', '冬', '通用']
 const SCENARIOS = ['日常通勤', '正式场合', '运动', '秋冬保暖', '家居', '其他']
 const SIZES = ['S-M', 'M-L', 'L-XL', '均码', '定制']
 const PAGE_SIZE = 20
+// 按状态 key 取展示元信息（文案/配色），未知状态返回灰色「未知」兜底
 function stateMeta(key) {
   return STATE_MAP[key] || { key: key || 'UNKNOWN', label: '未知', color: '#8A8A90', bg: '#F2F1F2', desc: '' }
 }
+// 取某状态下可执行的动作列表，供详情页/列表页渲染操作按钮
 function actionsOf(state) {
   return (STATE_ACTIONS[state] || []).map(function (key) { return ACTIONS[key] })
 }

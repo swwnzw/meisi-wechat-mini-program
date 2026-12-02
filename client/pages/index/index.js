@@ -1,3 +1,4 @@
+// 首页：展示问候语、档案总量六宫格、待办分组和最近档案，并借助本地快照减少重复请求
 const app = getApp()
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
@@ -8,6 +9,11 @@ const wardrobe = require('../../utils/wardrobe')
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const SNAP_KEY = 'index'
 const SNAP_TTL = 30 * 1000
+/**
+ * 把底层报错转成一句能直接给用户看的提示：云端/网络等无法理解的错误统一引导重试，其余原样返回
+ * @param {*} err 接口或运行时抛出的原始错误
+ * @returns {string} 展示给用户的错误文案
+ */
 function plainError(err) {
   const raw = String(ui.errorText(err) || '')
   if (!raw || /云|环境|集合|部署|字典|身份|基础库|超时|网络|fail|collection|env/i.test(raw)) {
@@ -53,12 +59,14 @@ Page({
     wearOptions: [],
     wearValue: -1
   },
+  // 页面加载：初始化快照时间与加载标记，先刷新问候语，再尝试用快照先把首页画出来
   onLoad() {
     this._snapAt = 0
     this._loading = null
     this.refreshHeader()
     this.restoreSnapshot()
   },
+  // 页面每次显示：同步 tabBar 与问候语；有脏数据就丢掉快照重新拉，快照未过期则直接用缓存
   onShow() {
     this.syncTabBar()
     this.refreshHeader()
@@ -71,6 +79,7 @@ Page({
     if (restored && !dirty && Date.now() - (this._snapAt || 0) < SNAP_TTL) return
     this.loadAll({ background: restored })
   },
+  // 下拉刷新：清掉快照后强制重新拉首页，请求结束无论成败都收起下拉动画
   onPullDownRefresh() {
     this.removeSnapshot()
     this.loadAll({ force: true }).then(function () {
@@ -79,12 +88,17 @@ Page({
       wx.stopPullDownRefresh()
     })
   },
+  /**
+   * 生成右上角分享卡片的内容
+   * @returns {{title: string, path: string}} 分享标题与落地页路径
+   */
   onShareAppMessage() {
     return {
       title: '丝物手记 · 记录我的丝袜',
       path: '/pages/index/index'
     }
   },
+  // 按当前时间算出问候语、时段和日期文案并写进页面
   refreshHeader() {
     const now = new Date()
     const hour = now.getHours()
@@ -97,15 +111,21 @@ Page({
     const dateText = (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + WEEKDAYS[now.getDay()]
     this.setData({ greeting: greeting, dateText: dateText, period: period })
   },
+  // 让自定义 tabBar 选中「首页」并保证它是显示状态
   syncTabBar() {
     if (typeof this.getTabBar !== 'function') return
     const tabBar = this.getTabBar()
     if (tabBar) tabBar.setData({ selected: 0, hidden: false })
   },
+  // 删除首页快照并清零快照时间戳，使下次进入必然重新请求
   removeSnapshot() {
     store.snapshotRemove(SNAP_KEY)
     this._snapAt = 0
   },
+  /**
+   * 用本地缓存的首页快照回填页面
+   * @returns {boolean} 是否命中快照；未命中时页面保持原样
+   */
   restoreSnapshot() {
     const entry = store.snapshotGet(SNAP_KEY)
     if (!entry || !entry.value) return false
@@ -113,6 +133,14 @@ Page({
     this.applySnapshot(entry.value)
     return true
   },
+  /**
+   * 拉取首页聚合数据：登录后请求 home 统计，整理成快照并渲染；接口不存在时退回逐项拉取
+   * 请求进行中重复调用会复用同一次请求，结束后关闭骨架屏
+   * @param {object} [options] 加载选项
+   * @param {boolean} [options.force] 是否强制刷新（目前仅作标记）
+   * @param {boolean} [options.background] 后台刷新：不显示骨架屏
+   * @returns {Promise<void>} 本次加载结束时 resolve
+   */
   loadAll(options) {
     const opts = options || {}
     const force = !!opts.force
@@ -152,6 +180,10 @@ Page({
     })
     return this._loading
   },
+  /**
+   * 兼容兜底：home 聚合接口不存在（400）时，并发拉总览/待办/状态和最近 3 条档案
+   * @returns {Promise<object>} 结构对齐 home 聚合接口的对象
+   */
   loadHomeLegacy() {
     return Promise.all([
       cloudApi.stats('overview'),
@@ -167,6 +199,7 @@ Page({
       }
     })
   },
+  // 把快照数据整体写进页面：标记已有内容，并关闭骨架屏与错误态
   applySnapshot(snapshot) {
     this._loadedAt = snapshot.loadedAt || Date.now()
     this.setData({
@@ -183,6 +216,11 @@ Page({
       loginError: ''
     })
   },
+  /**
+   * 把接口原始返回整理成可缓存的首页快照：概览数字、六宫格、待办分组和最近档案
+   * @param {object} payload 各接口原始返回的拼装体
+   * @returns {object} 可直接 setData 并写入缓存的对象
+   */
   buildSnapshot(payload) {
     const overviewRes = payload.overview || {}
     const statesRes = payload.states || {}
@@ -226,6 +264,11 @@ Page({
       trashedKnown: trashedKnown
     }
   },
+  /**
+   * 把最近档案列表转成首页时间线的展示项（标题、状态标签、金额、相对时间和首图）
+   * @param {Array} list 档案原始列表
+   * @returns {Array} 时间线展示项
+   */
   buildRecent(list) {
     return (list || []).map(function (item, index) {
       const meta = C.stateMeta(item.state)
@@ -242,6 +285,11 @@ Page({
       }
     })
   },
+  /**
+   * 按「待洗 / 损耗待处理 / 闲置 90 天以上」三类构造待办分组，每组最多带 3 条明细
+   * @param {object} todos 待办接口原始数据（含 wash/damage/idle 三组）
+   * @returns {Array} 只保留有数据的待办分组
+   */
   buildTodos(todos) {
     const self = this
     const sources = [
@@ -289,6 +337,12 @@ Page({
     })
     return groups
   },
+  /**
+   * 为某类待办里的单条档案生成副标题文案（最后穿着时间 / 损耗次数 / 闲置天数）
+   * @param {string} key 待办类型：wash/damage/idle
+   * @param {object} item 档案原始数据
+   * @returns {object} 待办条目展示项
+   */
   buildTodoItem(key, item) {
     let meta = ''
     if (key === 'wash') {
@@ -304,11 +358,12 @@ Page({
       meta: meta
     }
   },
+  // 单独查一次回收站总数，补上首页「回收站」格子，并同步改写快照
   loadTrashCount() {
     if (this._trashLoading) return
     const self = this
     this._trashLoading = true
-    cloudApi.stocking('list', { view: 'trash', page: 1, pageSize: 1 }).then(function (res) {
+    cloudApi.stocking('list', { view: 'trash', page: 1, pageSize: 1, needSum: false }).then(function (res) {
       const total = (res && res.total) || 0
       self.patchCellCount('trash', total)
       const entry = store.snapshotGet(SNAP_KEY)
@@ -326,6 +381,11 @@ Page({
       self._trashLoading = false
     })
   },
+  /**
+   * 只改六宫格里指定格子的数字并刷新页面
+   * @param {string} key 格子标识，如 trash/wash
+   * @param {number} count 新的数量
+   */
   patchCellCount(key, count) {
     const cells = this.data.overviewCells.map(function (cell) {
       if (cell.key !== key) return cell
@@ -333,10 +393,12 @@ Page({
     })
     this.setData({ overviewCells: cells })
   },
+  // 错误态「重试」：丢掉快照后重新拉首页
   onRetry() {
     this.removeSnapshot()
     this.loadAll({ force: true })
   },
+  // 点六宫格：把格子对应的筛选意图存进 store，再切到档案列表 tab
   onOverviewTap(e) {
     const key = e.currentTarget.dataset.key
     const intent = CELL_INTENTS[key]
@@ -344,6 +406,7 @@ Page({
     store.setIntent({ view: intent.view, state: intent.state })
     wx.switchTab({ url: '/pages/bills/bills' })
   },
+  // 点待办分组「查看全部」：带上该组的筛选意图跳到档案列表
   onTodoMore(e) {
     const index = parseInt(e.currentTarget.dataset.index, 10) || 0
     const group = this.data.todoGroups[index]
@@ -351,6 +414,7 @@ Page({
     store.setIntent({ view: group.intent.view, state: group.intent.state })
     wx.switchTab({ url: '/pages/bills/bills' })
   },
+  // 点待办条目上的操作：待洗的直接记一次清洗完成，其余跳到档案详情
   onTodoAction(e) {
     const dataset = e.currentTarget.dataset
     if (dataset.action === 'wash') {
@@ -359,6 +423,7 @@ Page({
     }
     wx.navigateTo({ url: '/pages/detail/detail?id=' + dataset.id })
   },
+  // 二次确认后把档案标记为清洗完成，成功后刷新首页数据
   doWash(id) {
     const self = this
     ui.confirm('确认清洗完成？状态将变为「可穿」').then(function (ok) {
@@ -371,6 +436,7 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 跳转到「记一笔」新增档案页
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
   },
@@ -404,10 +470,12 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 关闭「穿一条」选择器并清掉候选缓存
   closeWear() {
     this.setData({ wearVisible: false, wearValue: -1 })
     this._wearChoices = null
   },
+  // 「穿一条」选中某件：记录一次穿着、让衣橱缓存失效并刷新首页
   onWearSelect(e) {
     const index = e && e.detail ? e.detail.index : -1
     const item = (this._wearChoices || [])[index]
@@ -429,13 +497,16 @@ Page({
     this.removeSnapshot()
     return this.loadAll({ force: true })
   },
+  // 首页「全部档案」入口：清空筛选意图后切到档案列表 tab
   goAllBills() {
     store.setIntent({ view: 'active', state: '' })
     wx.switchTab({ url: '/pages/bills/bills' })
   },
+  // 打开该档案的详情页
   goDetail(e) {
     wx.navigateTo({ url: '/pages/detail/detail?id=' + e.currentTarget.dataset.id })
   },
+  // 打开图片墙页面
   goGallery() {
     wx.navigateTo({ url: '/pages/gallery/gallery' })
   }

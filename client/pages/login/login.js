@@ -1,3 +1,4 @@
+// pages/login/login.js — 登录页：微信一键登录/重新登录，并说明账号切换规则
 const app = getApp()
 const config = require('../../config')
 const ui = require('../../utils/ui')
@@ -11,16 +12,19 @@ Page({
     error: ''
   },
 
+  // 已登录且没退出过时直接切到首页，避免停留在登录页
   onLoad() {
     if (!app.globalData.loggedOut && app.globalData.openid) {
       wx.switchTab({ url: '/pages/index/index' })
     }
   },
 
+  // 显示上次登录账号的脱敏标识，方便认出当前账号
   onShow() {
     this.setData({ lastAccountMasked: app.lastAccountMasked() })
   },
 
+  // 一键登录：清退出标记后重新拉起登录，成功切首页，失败展示错误
   doLogin() {
     if (this.data.logging) return
     const self = this
@@ -57,10 +61,12 @@ Page({
     })
   },
 
+  // 进入关于页查看隐私政策与服务条款
   goAgreement() {
     wx.navigateTo({ url: '/pages/about/about' })
   },
 
+  // 登录失败后重试：清错误文案再走一次登录
   retry() {
     this.setData({ error: '' })
     this.doLogin()

@@ -67,7 +67,6 @@ miniprogram/
 │  │  ├─ format.js              # 日期、金额、标题、防抖等格式化
 │  │  ├─ constants.js           # 状态机、动作、字典分类、统计维度等常量
 │  │  └─ ui.js                  # toast / 确认框 / 输入框 / 动作菜单 / loading（优先自定义组件，无组件时原生兜底）
-│  └─ images/tabbar/            # 4 组 81×81 PNG 图标（首页/衣橱/统计/我的）
 └─ cloudfunctions/
    ├─ login/                    # 登录 / users upsert
    ├─ stocking/                 # 档案主函数（增删改查 + 状态机 + 事件流水 + 导出 + 清空）
@@ -295,10 +294,11 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 
 | 检查项 | 结果 |
 | --- | --- |
-| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、11 个页面 json、5 个云函数 `package.json`） | 全部通过 |
+| JSON 可解析（`project.config.json`、`app.json`、`sitemap.json`、12 个页面 json、5 个云函数 `package.json`） | 全部通过 |
 | `node --check` 检查全部 32 个 JS（客户端 27 + 云函数 5） | 32/32 通过 |
 | `app.json` 的 12 个页面与 `client/pages/*` 目录一一对应（js/wxml/wxss/json 齐全） | 通过 |
-| tabBar 4 个页面 × 2 张图标文件存在，且均为 81×81 PNG；`custom-tab-bar/` 四件套齐全 | 通过 |
+| tabBar 4 个页面均在最外层 `custom-tab-bar/` 注册，图标为内联自绘 SVG（无 PNG / 无第三方图标库） | 通过 |
+| 仓库无字体文件（无 `@font-face`）、无 `node_modules`、无第三方 JS | 通过 |
 | `cloudfunctions/` 下 5 个云函数均含 `index.js` + `package.json`，依赖仅 `wx-server-sdk` | 通过 |
 | 未创建 `node_modules`；未引用 `stockings/node_modules/@vue`（原生项目不需要 Vue） | 通过 |
 
@@ -417,6 +417,14 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 | 主包体积（client/） | 298,930 B (291.9 KB) | **273,085 B (266.7 KB)** | -8.6%，2 MB 上限的 13% |
 | 单页面最大 JS | 20,451 B | 15,240 B | -25.5% |
 
+### 9.7 视觉与导航（本轮）
+
+- **底部导航改为自定义悬浮毛玻璃底栏**（`custom-tab-bar/`）：半透明 + `backdrop-filter` 模糊、大圆角胶囊悬浮、选中项软胶囊高亮，与页面内容分离更轻；`app.json` 开启 `tabBar.custom`。
+- **底部图标改内联自绘 SVG**（base64 写在 `custom-tab-bar/index.wxss`），删除 8 张 PNG 图标，既减小包体也避免图标素材来源不清。
+- **顶部改为沉浸式自定义导航**（`components/nav-bar/`）：读取状态栏高度与微信胶囊位置自适应，毛玻璃背景，支持「返回 + 标题」「品牌 + 标题」「纯透明」三种形态；所有页面统一接入。
+- **个性化首页**：问候语按时间段（清晨/上午/中午/下午/傍晚/夜间）切换 Hero 渐变氛围色，配光斑与大圆角数据条。
+- **统一细节**：卡片圆角 26rpx、柔和投影、主按钮渐变、遮罩轻微模糊、底部操作栏毛玻璃；弹层/遮罩/loading 出现时自定义底栏自动收起，避免浮在遮罩之上。
+
 ### 9.8 入口精简与趣味化（本轮）
 
 - **首页**：「记一笔」和「穿一条」并排；「穿一条」直接列出当前可穿（全新 + 可穿）的档案，选一条即可记一次穿着，写后自动刷新首页与待办。
@@ -425,13 +433,16 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - **重复清理**：我的页「数据概览 + 数据管理」、设置里「使用帮助 + 关于」两个同页入口、详情页「更多」里重复的「编辑档案」、用户管理页底部重复的账号隔离提示、关于页重复的应用名称与版本号，全部合并为单一入口。
 - 文案同步更新：帮助/协议里「我的 → 数据与备份」改为「设置 → 数据管理」。
 
-### 9.7 视觉与导航（本轮）
+### 9.9 代码清理、字体许可与安全加固（本轮）
 
-- **底部导航改为自定义悬浮毛玻璃底栏**（`custom-tab-bar/`）：半透明 + `backdrop-filter` 模糊、大圆角胶囊悬浮、选中项软胶囊高亮，与页面内容分离更轻；`app.json` 开启 `tabBar.custom`。
-- **顶部改为沉浸式自定义导航**（`components/nav-bar/`）：读取状态栏高度与微信胶囊位置自适应，毛玻璃背景，支持「返回 + 标题」「品牌 + 标题」「纯透明」三种形态；所有 11 个页面统一接入。
-- **个性化首页**：问候语按时间段（清晨/上午/中午/下午/傍晚/夜间）切换 Hero 渐变氛围色，配光斑与大圆角数据条。
-- **「我的」页重做资料卡**：渐变封面 + 头像叠加 + 数据概览合并为一张卡，个人身份更突出。
-- **统一细节**：卡片圆角 26rpx、柔和投影、主按钮渐变、遮罩轻微模糊、底部操作栏毛玻璃；弹层/遮罩/loading 出现时自定义底栏自动收起，避免浮在遮罩之上。
+- **死代码**：删除未使用的 `bus.once/off`、`store.isDirty/snapshotClear 导出`、`stats.FIELDS.overview` 等；合并 data/user/prefs 三个页面里与 `app.wxss` 重复的 `.entry-*`、`.footer-*`、`.error-*` 样式；删除首页/登录/关于的遗留无用样式（约 40 行 WXSS）。
+- **资源收敛**：8 张 PNG 图标改为自绘 SVG，`client/images/` 目录已移除；包体积约减少 12 KB。按去注释/压缩估算，客户端约 **268.8 KB**（源码含注释 339.4 KB，注释在上传压缩时剥离），仍为 2 MB 上限的约 13%。
+- **注释**：为 439 个函数/方法补了中文注释（约 1,166 行），并保留每个 JS 的文件职责说明；注释不进入上传包。
+- **字体**：全站只有系统字体栈（`-apple-system, BlinkMacSystemFont, "PingFang SC", ...`），没有 `@font-face`、没有字体文件；系统字体由操作系统/微信运行时提供，**不随包分发，无字体授权问题**，也就没有字体可删。
+- **云函数**：全量 action 与客户端调用逐一比对，**没有 debug/test/维护型后门路由**；`seed` 移除客户端可触发的 `db.createCollection`；handler 查表改为 `hasOwnProperty`。
+- **安全加固**：导出补 `totals/truncated/dicts`；彻底删除与清空会删除云端图片；图片与头像只接受 `cloud://`；内容安全检测扩展到所有用户可写文本；状态流转改 CAS；读接口补限流；`wx-server-sdk` 锁定 `2.6.3`；删除本地 pre-privacy 备份分支。
+- **合规文件**：新增 `LICENSE`（MIT）、`THIRD-PARTY-NOTICES.md`（第三方依赖/字体/图标声明）、`SECURITY.md`（漏洞扫描结论、残余风险、控制台核对清单）。
+- 详细结论与仍需在云开发控制台核对的 6 项，见 [SECURITY.md](SECURITY.md)。
 
 
 ## 11. 仓库隐私
@@ -439,3 +450,9 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - 本仓库为公开仓库，已移除：云环境 ID、小程序 AppID、本机绝对路径、真实账号信息与个人档案数据。
 - `client/config.js`、`project.config.json`、`project.private.config.json` 已加入 `.gitignore`，仅保留对应 `*.example` 模板。
 - 提交历史已重写（旧历史不再包含上述信息）；如发现遗漏，欢迎提 issue。
+
+## 12. 许可证
+
+- 本项目代码采用 **MIT License**，见 [LICENSE](LICENSE)。
+- 第三方依赖、字体与图标来源声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)：小程序端无第三方代码、无字体文件、图标为自绘；云函数仅依赖 MIT 的 `wx-server-sdk`（服务端安装，不随小程序分发）。
+- 安全扫描结论、已修复项与残余风险见 [SECURITY.md](SECURITY.md)。

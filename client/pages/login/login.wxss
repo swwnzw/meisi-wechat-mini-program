@@ -27,13 +27,9 @@
 }
 .login-point-text { flex: 1; font-size: 26rpx; line-height: 1.7; color: #6E6367; }
 .login-actions { margin-top: auto; padding: 48rpx 24rpx 0; }
-.login-switch { margin-top: 20rpx; }
 .login-agreement { display: block; margin-top: 28rpx; text-align: center; font-size: 22rpx; color: #B3A7AB; }
 .login-link { color: #B0415F; }
 .error-card { display: block; margin: 0 24rpx; }
-.footer-note { text-align: center; padding: 24rpx 0 12rpx; }
-.footer-main { display: block; font-size: 22rpx; color: #B3A7AB; }
-.footer-sub { display: block; font-size: 20rpx; color: #C3B6BA; margin-top: 6rpx; }
 .login-last { margin: 0 24rpx 20rpx; padding: 22rpx 24rpx; }
 .login-last-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
 .login-last-label { font-size: 24rpx; color: #8C7F84; }

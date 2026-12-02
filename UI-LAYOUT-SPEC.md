@@ -140,7 +140,7 @@
 | 主色 | `#B0415F`（主操作/选中）；按钮渐变 `#C1577A → #A93C5A`；危险 `#B3453B` |
 | 按钮 | 主按钮高 88rpx；列表页 FAB 直径 96rpx、悬浮在底栏之上（bottom 176rpx + 安全区）；底部固定栏含安全区 |
 | 文字 | 页面标题 30~34rpx/600；正文 28rpx；辅助 22~24rpx；金额 `¥0.00` |
-| 图标 | 页面内不使用图片图标，用 CSS 箭头/对勾/圆点；仅 tabBar 使用 `images/tabbar/*.png` |
+| 图标 | 页面内不使用图片图标，用 CSS 箭头/对勾/圆点；tabBar 图标为内联自绘 SVG（`custom-tab-bar/index.wxss`），无图片文件 |
 | 反馈 | 所有提示走 `components/feedback`（toast/确认框/底部菜单/loading） |
 | 空态 | 必须包含「下一步做什么」的按钮或指向 |
 

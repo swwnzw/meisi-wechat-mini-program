@@ -44,9 +44,9 @@
 | --- | --- | --- | --- | --- |
 | A1 | 8 个页面在 `app.json` 注册，且每个页面的 js / wxml / wxss / json 四件套齐全、无孤儿目录 | 本机执行附录 A1 命令；或开发者工具左侧 `client/pages/` 逐个展开 | 8 个 `pages/xxx/xxx` 与目录一一对应，四件套 32 个文件全存在，`client/pages/` 下无未注册目录 | ✅ 已核对（8/8，缺失 0） |
 | A2 | 全部 JSON 可解析（`project.config.json`、`project.private.config.json`、`app.json`、`sitemap.json`、8 个页面 json、5 个云函数 `package.json`，共 17 个） | 附录 A7 第 1 条；或在开发者工具里打开各 json 看是否报红 | 17/17 解析通过 | ✅ 已核对（17/17） |
-| A3 | 全部 JS 语法检查（`node --check`） | 附录 A7 第 2 条（需 Node.js；本机 `node v24.16.0` 可用） | 20/20 通过（客户端 15 + 云函数 5） | ✅ 已核对（20/20） |
-| A4 | tabBar 4 个页面 × 2 张图标存在且为 PNG | 附录 A1 的图标检查；或资源管理器看 `client/images/tabbar/` | 8 张图标全部存在、PNG 魔数 `89 50 4E 47`、尺寸 81×81 | ✅ 已核对（8/8，均 PNG 81×81） |
-| A5 | 主包体积 < 2 MB | 静态：附录 A1；复核：开发者工具「详情 → 基本信息 → 本地代码大小」，或上传后后台「管理 → 版本管理 → 开发版本」处显示的包大小 | 原始体积 ≤ 2 MB 且无分包 | ✅ 已核对（`client/` 共 **63 个文件 273,085 字节 ≈ 266.7 KB**，为上限的 **13.0%**；含 v2.1 新增的 feedback / option-sheet 两个自定义组件，开启压缩后更小；无分包） |
+| A3 | 全部 JS 语法检查（`node --check`） | 附录 A7 第 2 条（需 Node.js；本机 `node v24.16.0` 可用） | 32/32 通过（客户端 27 + 云函数 5） | ✅ 已核对（32/32） |
+| A4 | tabBar 4 个页面使用自定义底栏（`custom-tab-bar/`），图标为内联自绘 SVG | `client/custom-tab-bar/index.{js,json,wxml,wxss}`；`app.json` 的 `tabBar.custom=true` | `custom-tab-bar` 四件套存在、无 PNG/无第三方图标资源 | ✅ 已核对（SVG 内联，8 张旧 PNG 已删除） |
+| A5 | 主包体积 < 2 MB | 静态：附录 A1；复核：开发者工具「详情 → 基本信息 → 本地代码大小」，或上传后后台「管理 → 版本管理 → 开发版本」处显示的包大小 | 原始体积 ≤ 2 MB 且无分包 | ✅ 已核对（`client/` 共 **78 个文件 347,557 字节 ≈ 339.4 KB**；其中注释约 1,166 行，上传压缩会剥离，按去注释/压缩估算约 **268.8 KB ≈ 13.1%** 于 2 MB 上限；无分包） |
 | A6 | sitemap 配置（私密应用应禁止被微信索引） | 看 `client/sitemap.json`；`app.json` 的 `sitemapLocation` 指向它 | `sitemapLocation: "sitemap.json"`，规则为 `disallow / page:"*"` | ✅ 已核对（全局 disallow，符合私密定位） |
 | A7 | 下拉刷新按页配置，且开启的页面都实现了 `onPullDownRefresh` | 对照 8 个页面 json 与同名 js | 全局 `window.enablePullDownRefresh=false`；按需在页面 json 开启，且 js 有实现 | ✅ 已核对（6 页开启且均有实现：首页/衣橱/详情/统计/图库/我的；`record`、`about` 不开启，无列表刷新需求） |
 | A8 | 隐私相关 API 清单（审核与隐私指引的依据） | 附录 A4 全站扫描结果 | 清单覆盖全部隐私 API，且与隐私指引勾选项 ≤ 一致 | ✅ 已核对（见 A4；未使用 `getClipboardData` / `chooseImage` / `saveImageToPhotosAlbum` / 位置 / 通讯录 / 麦克风） |
@@ -209,8 +209,8 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 | --- | ---: |
 | `app.js` / `app.json` / `app.wxss` / `config.js` / `sitemap.json` | 2,556 / 1,514 / 11,386 / 399 / 173 = **16,028** |
 | `utils/`（cloud.js 5,107 + constants.js 4,768 + format.js 5,447 + store.js 3,499 + ui.js 2,810） | **21,631** |
-| `images/tabbar/` 8 张 PNG | **11,263** |
-| **`client/` 总计（63 个文件，12/02 04:40 复核）** | **273,085 字节 ≈ 266.7 KB ≈ 0.27 MB** |
+| ~~`images/tabbar/` 8 张 PNG~~ | ~~11,263~~（已删除，图标改为内联 SVG） |
+| **`client/` 总计（78 个文件，12/03 复核；含中文注释）** | **347,557 字节 ≈ 339.4 KB**（去注释/压缩估算 ≈ 268.8 KB） |
 | ~~00:49 快照（50 个文件）~~ | ~~254,934 字节 ≈ 249.0 KB~~（已过时，见上） |
 
 **主包估算**：273,085 B = 2 MB 上限的 **13.0%**（本轮瘦身/性能改造后复核）；即使不做任何压缩也远低于 2 MB（`project.config.json` 已开 `minified/minifyWXSS/minifyWXML`，实际上传体积更小）。**无分包**（`app.json` 无 `subPackages`）。云函数、`.md` 文档不在 `client/` 内，不计入主包。
@@ -258,8 +258,8 @@ foreach ($f in @('login','stocking','stats','dict','seed')) {
 | --- | --- |
 | `pages` 注册数 | 8（index / bills / detail / record / stats / gallery / settings / about） |
 | 与 `client/pages/*` 目录是否一一对应 | ✅ 8/8 对应；无孤儿目录；四件套 32/32 存在 |
-| `tabBar` | 4 项（首页 / 衣橱 / 统计 / 我的），每项 `iconPath` + `selectedIconPath` |
-| tabBar 图标是否存在且为 PNG | ✅ 8/8 存在；PNG 魔数 `89 50 4E 47 0D 0A 1A 0A`；尺寸均 81×81 |
+| `tabBar` | 4 项（首页 / 衣橱 / 统计 / 我的），`custom=true`，每项只需 `pagePath` + `text` |
+| tabBar 图标 | ✅ 无图片文件；`custom-tab-bar/index.wxss` 内联 8 个自绘 SVG（灰/主色两态） |
 | `permission` 声明 | 未声明 → **不需要**（不调用定位/录音/蓝牙等接口） |
 | `requiredPrivateInfos` | 未声明 → 不需要（`chooseMedia` / `chooseAvatar` 走「用户隐私保护指引」，不走该字段） |
 | `subPackages` | 无（单包，无需分包） |
@@ -355,14 +355,8 @@ Get-ChildItem .\client\pages -Directory | ForEach-Object {
 }
 Get-ChildItem .\client -Recurse -File | Sort-Object Length -Descending | Select-Object -First 5 Name, Length
 
-# 6) tabBar 图标（PNG 魔数 + 尺寸）
-Get-ChildItem .\client\images\tabbar -File | ForEach-Object {
-  $b = [System.IO.File]::ReadAllBytes($_.FullName)
-  $sig = ($b[0..7] | ForEach-Object { $_.ToString('X2') }) -join ' '
-  $w = [int]$b[16]*16777216 + [int]$b[17]*65536 + [int]$b[18]*256 + [int]$b[19]
-  $h = [int]$b[20]*16777216 + [int]$b[21]*65536 + [int]$b[22]*256 + [int]$b[23]
-  "{0} sig={1} {2}x{3}" -f $_.Name, $sig, $w, $h
-}
+# 6) tabBar 图标（自定义底栏：无图片资源，检查 4 个页面是否注册）
+Select-String -Path .\client\app.json -Pattern '"custom"'
 
 # 7) 云函数依赖与 node_modules
 Get-ChildItem .\cloudfunctions -Directory | ForEach-Object {

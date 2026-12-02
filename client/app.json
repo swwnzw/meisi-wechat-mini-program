@@ -31,27 +31,19 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页",
-        "iconPath": "images/tabbar/home.png",
-        "selectedIconPath": "images/tabbar/home-on.png"
+        "text": "首页"
       },
       {
         "pagePath": "pages/bills/bills",
-        "text": "衣橱",
-        "iconPath": "images/tabbar/bills.png",
-        "selectedIconPath": "images/tabbar/bills-on.png"
+        "text": "衣橱"
       },
       {
         "pagePath": "pages/stats/stats",
-        "text": "统计",
-        "iconPath": "images/tabbar/stats.png",
-        "selectedIconPath": "images/tabbar/stats-on.png"
+        "text": "统计"
       },
       {
         "pagePath": "pages/settings/settings",
-        "text": "我的",
-        "iconPath": "images/tabbar/settings.png",
-        "selectedIconPath": "images/tabbar/settings-on.png"
+        "text": "我的"
       }
     ]
   },

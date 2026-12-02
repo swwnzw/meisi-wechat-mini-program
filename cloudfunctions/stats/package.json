@@ -1,1 +1,1 @@
-{"name":"stats","version":"1.0.0","description":"统计云函数：概览 / 状态 / 维度 / 趋势 / 成本 / 待办","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"~2.6.3"}}
+{"name":"stats","version":"1.0.0","description":"统计云函数：概览 / 状态 / 维度 / 趋势 / 成本 / 待办","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"2.6.3"}}

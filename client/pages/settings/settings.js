@@ -1,3 +1,4 @@
+// pages/settings/settings.js — 「我的」设置页：账号资料、今日穿哪条、随便翻一条、衣橱体检与二级入口
 const app = getApp()
 const config = require('../../config')
 const cloudApi = require('../../utils/cloud')
@@ -17,6 +18,7 @@ const TIPS = [
   '冷水加洗衣袋，比直接丢进机洗更护丝'
 ]
 
+// 计算某个日期距今天数；解析失败按 0 天处理
 function daysSince(value) {
   const time = value ? Date.parse(value) : NaN
   if (!time || isNaN(time)) return 0
@@ -41,18 +43,21 @@ Page({
     tip: TIPS[0]
   },
 
+  // 每次显示：同步底栏、随机换一条保养提示，并刷新账号信息
   onShow() {
     this.syncTabBar()
     this.setData({ tip: TIPS[Math.floor(Math.random() * TIPS.length)] })
     this.load()
   },
 
+  // 把自定义底栏高亮到「我的」并取消隐藏
   syncTabBar() {
     if (typeof this.getTabBar !== 'function') return
     const tabBar = this.getTabBar()
     if (tabBar) tabBar.setData({ selected: 3, hidden: false })
   },
 
+  // 下拉刷新账号信息，无论成功失败都收起刷新动画
   onPullDownRefresh() {
     this.load(true).then(function () {
       wx.stopPullDownRefresh()
@@ -61,6 +66,7 @@ Page({
     })
   },
 
+  // 确保登录后把用户资料写入页面；失败只记录错误文案，不阻塞其它操作
   load() {
     const self = this
     return app.ensureLogin().then(function (res) {
@@ -71,6 +77,7 @@ Page({
     })
   },
 
+  // 把用户信息写入 data，昵称为空时头像字母用「丝」兜底
   applyUser(user) {
     const nickname = (user && user.nickname) || ''
     this.setData({
@@ -82,19 +89,23 @@ Page({
     })
   },
 
+  // 登录失败后重试：清掉缓存的登录 Promise 再重新加载
   retry() {
     app.globalData.loginReady = null
     this.setData({ loginError: '' })
     this.load()
   },
 
+  // 进入偏好/设置二级页
   goPrefs() {
     wx.navigateTo({ url: '/pages/prefs/prefs' })
   },
 
+  // 占位空函数：用于 catchtap 吞掉点击冒泡
   noop() {},
 
   // ---------- 今日穿哪条 ----------
+  // 展示「今日穿哪条」弹层；没有可穿档案时提示先去记一笔
   setWearPick(item) {
     if (!item) {
       this.setData({ pickBusy: false, pickVisible: false })
@@ -113,6 +124,7 @@ Page({
     tabbar.hide()
   },
 
+  // 随机抽一条可穿档案展示（抽的过程中按钮置 busy 防重复点击）
   onWearPick() {
     if (this.data.pickBusy) return
     const self = this
@@ -127,6 +139,7 @@ Page({
     })
   },
 
+  // 换一条：尽量避开当前这条，只有一条时仍返回它
   repick() {
     const self = this
     const current = this._pick
@@ -143,6 +156,7 @@ Page({
     })
   },
 
+  // 确认穿着：写入穿着记录后清缓存、标记全部数据变脏，并收起弹层
   wearPick() {
     const item = this._pick
     if (!item || this.data.pickBusy) return
@@ -161,12 +175,14 @@ Page({
     })
   },
 
+  // 关闭「今日穿哪条」弹层并恢复底栏
   closePick() {
     this.setData({ pickVisible: false })
     tabbar.show()
   },
 
   // ---------- 随便翻一条 ----------
+  // 随便翻一条：从在用档案里随机挑一条跳详情
   onRandomDetail() {
     if (this.data.pickBusy) return
     const self = this
@@ -188,6 +204,7 @@ Page({
   },
 
   // ---------- 衣橱体检 ----------
+  // 衣橱体检：统计从未穿过、待洗、超过 60 天没穿、损耗待处理，并生成建议文案
   onHealthCheck() {
     if (this.data.pickBusy) return
     const self = this
@@ -232,6 +249,7 @@ Page({
     })
   },
 
+  // 关闭体检弹层并恢复底栏
   closeHealth() {
     this.setData({ healthVisible: false })
     tabbar.show()

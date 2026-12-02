@@ -1,3 +1,4 @@
+// 新增/编辑档案页：加载品牌等字典选项、维护表单与图片上传队列，校验通过后创建或更新档案
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
@@ -9,18 +10,34 @@ const DICT_CACHE_TTL = 5 * 60 * 1000
 const MAX_IMAGES = 9, MAX_CONCURRENCY = 3, MAX_PRICE = 99999, MAX_NOTE = 500, MAX_TAGS = 12
 const BASIC_KEYS = ['brand', 'color', 'style', 'material']
 const FALLBACK_DICT = { size: C.SIZES, season: C.SEASONS, scenario: C.SCENARIOS }
+/**
+ * 在选项数组里按文案查找下标
+ * @param {Array} options 选项列表（每项含 label）
+ * @param {string} label 要匹配的文案
+ * @returns {number} 下标，没找到返回 -1
+ */
 function findOptionIndex(options, label) {
   for (let i = 0; i < options.length; i++) {
     if (options[i].label === label) return i
   }
   return -1
 }
+/**
+ * 统计字典各分类的选项总数，用来判断云端字典是否为空（需要播种）
+ * @param {object} map 分类到选项数组的字典映射
+ * @returns {number} 选项总数
+ */
 function countDict(map) {
   return C.DICT_CATEGORIES.reduce(function (sum, cat) {
     const list = map && map[cat.key]
     return sum + (Array.isArray(list) ? list.length : 0)
   }, 0)
 }
+/**
+ * 把页面表单整理成创建/更新档案的提交数据（金额取两位小数、图片转成对象）
+ * @param {object} form 页面表单
+ * @returns {object} 接口提交数据
+ */
 function buildPayload(form) {
   const images = (form.images || []).map(function (img) {
     if (typeof img === 'string') return { fileID: img, width: 0, height: 0 }
@@ -54,6 +71,7 @@ Page({
     dictLoading: true, dictReady: false, dictError: '', dictFromCache: false,
     pendingImages: [], uploading: false, uploadRemaining: 0, uploadFailed: 0, submitting: false
   },
+  // 页面加载：初始化上传队列与脏标记等内部状态；编辑模式写入 id 和标题，然后加载字典/详情
   onLoad(options) {
     const id = options && options.id ? options.id : ''
     this._tasks = []
@@ -69,11 +87,16 @@ Page({
     }
     this.loadAll()
   },
+  // 页面卸载：标记已销毁、收起上传 loading、关闭「离开确认」
   onUnload() {
     this._destroyed = true
     if (this._uploadLoading) this._uploadLoading.hide()
     if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload()
   },
+  /**
+   * 加载字典；编辑模式下再拉一次档案详情回填表单
+   * @returns {Promise<void>} 数据加载结束后 resolve
+   */
   loadAll() {
     const self = this
     const dictPromise = this.loadDict()
@@ -90,7 +113,12 @@ Page({
       self.setData({ pageLoading: false })
     }).catch(function (err) { self.setData({ pageLoading: false, loadError: ui.plainError(err) }) })
   },
+  // 加载失败后重试整个加载流程
   retryLoad() { this.loadAll() },
+  /**
+   * 读取字典选项：优先命中 5 分钟缓存；云端为空时先播种再读，失败则退回内置选项
+   * @returns {Promise<object>} 合并后的字典映射
+   */
   loadDict() {
     const self = this
     const cached = store.cacheGet(DICT_CACHE_KEY, DICT_CACHE_TTL)
@@ -121,6 +149,7 @@ Page({
       self.setData({ dictLoading: false, dictError: '选项没加载出来', dictFromCache: false })
       return merged
     })
+  // 把接口字典和内置兜底选项合并成各分类的完整列表（云端没有的分类用内置项）
   },  mergeDict(map) {
     const src = map || {}
     const out = {}
@@ -131,6 +160,7 @@ Page({
     })
     return out
   },
+  // 用字典生成「基本信息 / 选购信息」两组表单字段，并把已选值回填成字段当前值
   applyDict(map) {
     const form = this.data.form
     const groups = [
@@ -154,6 +184,7 @@ Page({
     })
     this.setData({ groups: groups, dictReady: true, dictLoading: false })
   },
+  // 编辑模式把档案各字段回填到表单，并算出合计金额
   fillForm(item) {
     const form = Object.assign({}, this.data.form)
     const keys = ['brand', 'color', 'style', 'material', 'channel', 'size', 'season', 'scenario', 'note']
@@ -168,6 +199,7 @@ Page({
     form.images = Array.isArray(item.images) ? item.images.slice() : []
     this.setData({ form: form, totalText: fmt.formatMoney(fmt.toNumber(form.price, 0)) })
   },
+  // 按字段 key 在两组字段里找到字段配置
   findField(key) {
     const groups = this.data.groups
     for (let i = 0; i < groups.length; i++) {
@@ -178,6 +210,7 @@ Page({
     }
     return null
   },
+  // 打开字段选择浮层：标题取字段名，并把当前选中项回填成浮层位置
   openFieldSheet(e) {
     const key = e.currentTarget.dataset.key
     const field = this.findField(key)
@@ -188,10 +221,12 @@ Page({
       sheetValue: field.index >= 0 ? field.index : -1
     })
   },
+  // 关闭字段选择浮层并清掉当前字段标记
   closeFieldSheet() {
     this._sheetKey = ''
     this.setData({ sheetVisible: false })
   },
+  // 选择浮层选中后写回表单与字段显示值，并标记表单已改动
   onFieldSelect(e) {
     const key = this._sheetKey
     if (!key) return
@@ -210,6 +245,7 @@ Page({
     this.setData({ groups: groups, form: form, sheetVisible: false })
     this.markDirtyForm()
   },
+  // 文本输入回写表单；价格或数量变化时重算合计金额
   onInput(e) {
     const field = e.currentTarget.dataset.field
     const form = Object.assign({}, this.data.form)
@@ -218,20 +254,24 @@ Page({
     if (field === 'price' || field === 'quantity') this.refreshTotal(form)
     this.markDirtyForm()
   },
+  // 按单价和数量刷新合计金额（编辑模式数量固定按 1 算）
   refreshTotal(form) {
     const price = fmt.toNumber(form.price, 0)
     const quantity = this.data.mode === 'edit' ? 1 : parseInt(form.quantity, 10) || 1
     this.setData({ totalText: fmt.formatMoney(price * quantity) })
   },
+  // 选择购买日期后写回表单并标记已改动
   onDateChange(e) {
     const form = Object.assign({}, this.data.form)
     form.purchaseDate = e.detail.value
     this.setData({ form: form })
     this.markDirtyForm()
   },
+  // 展开/收起「更多信息」区域
   toggleMore() {
     this.setData({ moreOpen: !this.data.moreOpen })
   },
+  // 首次改动表单时置脏，并开启离开前的二次确认
   markDirtyForm() {
     if (this._dirty) return
     this._dirty = true
@@ -239,7 +279,9 @@ Page({
       wx.enableAlertBeforeUnload({ message: '有未保存的内容，确定离开吗？' })
     }
   },
+  // 当前已占用的图片位：已上传数量 + 排队中的任务数
   imageSlotsUsed() { return (this.data.form.images || []).length + (this._tasks || []).length },
+  // 选择图片：按剩余图片位限制张数，把选中的图加入上传队列
   chooseImages() {
     const self = this
     const remain = MAX_IMAGES - this.imageSlotsUsed()
@@ -258,6 +300,7 @@ Page({
       }
     })
   },
+  // 把选中的临时文件包装成上传任务入队，然后同步状态并启动调度
   addUploads(files) {
     const self = this
     let added = 0
@@ -273,6 +316,7 @@ Page({
     this.syncUploadState()
     this.pump()
   },
+  // 把上传队列的进度（剩余数、失败数、是否上传中）同步给页面
   syncUploadState() {
     if (this._destroyed) return
     const tasks = this._tasks || []
@@ -284,6 +328,7 @@ Page({
     })
     this.setData({ pendingImages: tasks.slice(), uploading: active > 0, uploadRemaining: active, uploadFailed: failed })
   },
+  // 上传调度：补满并发槽位继续上传，队列空闲时触发等待中的回调
   pump() {
     if (this._destroyed) return
     const tasks = this._tasks || []
@@ -293,17 +338,21 @@ Page({
     for (let i = 0; i < room && i < pending.length; i++) this.startTask(pending[i])
     if (!this.hasActiveUploads()) this.onUploadDrained()
   },
+  // 是否还有排队或上传中的图片
   hasActiveUploads() {
     return (this._tasks || []).some(function (task) {
       return task.status === 'pending' || task.status === 'uploading'
     })
   },
+  // 是否有上传失败的图片
   hasFailedUploads() {
     return (this._tasks || []).some(function (task) { return task.status === 'failed' })
   },
+  // 按任务 id 找到对应的上传任务
   findTask(id) {
     return (this._tasks || []).filter(function (item) { return item.id === id })[0] || null
   },
+  // 开始上传一个任务：成功则追加到表单图片，失败标记失败并继续调度其它任务
   startTask(task) {
     const self = this
     task.status = 'uploading'
@@ -325,6 +374,7 @@ Page({
       self.pump()
     })
   },
+  // 压缩图片：不支持压缩或压缩失败时直接返回原图
   compressImage(path) {
     return new Promise(function (resolve) {
       if (typeof wx.compressImage !== 'function') {
@@ -340,6 +390,7 @@ Page({
       })
     })
   },
+  // 读取图片宽高，失败时返回 0×0
   measure(path) {
     return new Promise(function (resolve) {
       wx.getImageInfo({
@@ -351,6 +402,7 @@ Page({
       })
     })
   },
+  // 单个任务的上传流程：压缩 -> 量宽高 -> 上传，最终产出图片对象
   runTask(task) {
     const self = this
     return self.compressImage(task.path).then(function (path) {
@@ -361,6 +413,7 @@ Page({
       })
     })
   },
+  // 上传队列清空后，执行等待中的「传完再提交」回调
   onUploadDrained() {
     const callback = this._afterUpload
     if (!callback) return
@@ -368,6 +421,7 @@ Page({
     this._waitingUpload = false
     callback()
   },
+  // 重试一张上传失败的图片，把它放回队列继续调度
   retryUpload(e) {
     const task = this.findTask(e.currentTarget.dataset.id)
     if (!task || task.status === 'uploading' || task.status === 'pending') return
@@ -376,6 +430,7 @@ Page({
     this.syncUploadState()
     this.pump()
   },
+  // 从队列里删掉一张待上传的图片（上传中的不允许删）
   removePending(e) {
     const id = e.currentTarget.dataset.id
     const task = this.findTask(id)
@@ -386,12 +441,14 @@ Page({
     this._tasks = (this._tasks || []).filter(function (item) { return item.id !== id })
     this.syncUploadState()
   },
+  // 全屏预览已上传的图片，从点的那张开始
   previewImage(e) {
     const urls = (this.data.form.images || []).map(function (img) { return fmt.imageSrc(img) })
       .filter(function (src) { return !!src })
     if (!urls.length) return
     wx.previewImage({ current: urls[e.currentTarget.dataset.index] || urls[0], urls: urls })
   },
+  // 全屏预览上传队列里的本地图片，从点的那张开始
   previewPending(e) {
     const target = this.findTask(e.currentTarget.dataset.id)
     const urls = (this._tasks || []).map(function (item) { return item.path })
@@ -399,6 +456,7 @@ Page({
     if (!urls.length) return
     wx.previewImage({ current: target ? target.path : urls[0], urls: urls })
   },
+  // 删除表单里已上传的一张图片并标记已改动
   removeImage(e) {
     const index = e.currentTarget.dataset.index
     const form = Object.assign({}, this.data.form)
@@ -406,6 +464,7 @@ Page({
     this.setData({ form: form })
     this.markDirtyForm()
   },
+  // 弹框新增品牌：写入云端字典、刷新本页选项并选中新品牌
   addBrand() {
     const self = this
     ui.prompt('新增品牌', '例如：浪莎').then(function (value) {
@@ -426,6 +485,7 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 提交入口：等图片传完、校验表单，通过后保存
   submit() {
     if (this.data.submitting) return
     if (this.data.mode === 'edit' && this.data.pageLoading) return
@@ -445,6 +505,7 @@ Page({
     }
     this.doSave(payload)
   },
+  // 挂起等待图片上传完成，队列空闲后自动重新走一遍提交
   waitForUploads() {
     if (this._waitingUpload) return
     const self = this
@@ -461,6 +522,7 @@ Page({
       self.submit()
     }
   },
+  // 校验表单数据，返回第一条错误文案（空字符串表示通过）
   validatePayload(payload) {
     if (!payload.brand) return '请选择品牌（或新增品牌）'
     const raw = this.data.form.price === undefined || this.data.form.price === null ? '' : this.data.form.price
@@ -475,6 +537,7 @@ Page({
     if (this.data.mode !== 'edit' && (payload.quantity < 1 || payload.quantity > 20)) return '数量需在 1-20 之间'
     return ''
   },
+  // 调用创建/更新接口保存档案，成功后标脏、提示并返回上一页
   doSave(payload) {
     const self = this
     const isEdit = this.data.mode === 'edit'
@@ -502,9 +565,11 @@ Page({
       ui.errorToast(err)
     })
   },
+  // 清掉字典缓存后重新拉取
   retryDict() {
     store.cacheRemove(DICT_CACHE_KEY)
     this.loadDict()
   },
+  // 返回上一页
   goBack() { wx.navigateBack() }
 })

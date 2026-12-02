@@ -1,3 +1,7 @@
+// 文件职责：统计云函数（云开发函数 stats）——为首页与统计页提供只读聚合：概览、状态分布、维度分布、月度趋势、成本与待办。
+// 路由入口：exports.main 按 event.action 分发（overview/states/dimension/trend/cost/todos/snapshot/home，默认 overview）。
+// 鉴权方式：以 cloud.getWXContext().OPENID 作为唯一数据边界，所有查询强制带 _openid（且排除回收站），未取到身份返回 401；
+// 读接口做单实例内存限流，避免脚本刷统计消耗数据库配额。
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -10,8 +14,11 @@ const CHUNK = 100
 const FETCH_LIMIT = 5000
 const IDLE_DAYS = 90
 const HOME_RECENT = 3
+const RATE_WINDOW_MS = 60 * 1000
+const RATE_READ_MAX = 600
+const RATE_KEY_MAX = 2000
+const rateBuckets = new Map()
 const FIELDS = {
-  overview: ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount'],
   states: ['state'],
   trend: ['price', 'purchaseDate', 'createdAt'],
   cost: ['brand', 'color', 'style', 'price', 'wearCount'],
@@ -29,39 +36,75 @@ const RECENT_FIELDS = {
   purchaseDate: true,
   images: true
 }
+// 统一成功响应包装（code=0 + data）
 function ok(data) {
   return { code: 0, data: data }
 }
+/**
+ * 统一失败响应包装。
+ * @param {number} code 业务错误码（400/401/429/500）
+ * @param {string} msg 面向用户的提示文案
+ * @returns {object} { code, msg }
+ */
 function fail(code, msg) {
   return { code: code, msg: msg }
 }
+/**
+ * 清洗文本：转字符串 → trim → 按 max 截断，null/undefined 返回空串。
+ * @param {*} value 原始输入
+ * @param {number} [max] 最大长度，默认 100
+ * @returns {string} 清洗后的文本
+ */
 function cleanText(value, max) {
   if (value === undefined || value === null) return ''
   return String(value).trim().slice(0, max || 100)
 }
+/**
+ * 解析整数：非法输入返回兜底值，避免 NaN 参与统计计算。
+ * @param {*} value 原始输入
+ * @param {number} fallback 解析失败时的兜底值
+ * @returns {number} 解析结果或兜底值
+ */
 function toInt(value, fallback) {
   const n = parseInt(value, 10)
   return isNaN(n) ? fallback : n
 }
+/**
+ * 把数值限制在 [min, max] 区间内（用于 months/limit 等入参夹取）。
+ * @param {number} n 原始数值
+ * @param {number} min 下限
+ * @param {number} max 上限
+ * @returns {number} 夹取后的数值
+ */
 function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n))
 }
+// 转数值：非法或空值一律按 0 处理，统计不因脏数据中断
 function num(value) {
   const n = parseFloat(value)
   return isNaN(n) ? 0 : n
 }
+// 保留两位小数（金额展示用，先加 EPSILON 规避浮点误差）
 function round2(value) {
   return Math.round((num(value) + Number.EPSILON) * 100) / 100
 }
+// 两位补零（用于拼 YYYY-MM 形式的月份 key）
 function pad2(n) {
   return n < 10 ? '0' + n : '' + n
 }
+// 打码 openid 后再写日志，避免日志中泄露用户身份
 function maskOpenid(openid) {
   if (!openid) return 'anonymous'
   const text = String(openid)
   if (text.length <= 8) return text.slice(0, 2) + '****'
   return text.slice(0, 4) + '****' + text.slice(-4)
 }
+/**
+ * 生成可安全写日志的错误摘要：把错误文本中的明文 openid 替换为打码值，并截断到 300 字符。
+ * @param {*} err 原始错误
+ * @param {string} [openid] 当前用户身份，用于脱敏替换
+ * @returns {string} 脱敏后的错误文本
+ */
 function sanitizeError(err, openid) {
   let text = ''
   if (err) text = String(err.errMsg || err.message || err)
@@ -70,12 +113,35 @@ function sanitizeError(err, openid) {
   }
   return text.slice(0, 300)
 }
+// 读接口限流（单实例内存桶），防止脚本高频刷统计接口消耗数据库配额
+function allowRate(openid) {
+  const key = 'stats:' + openid
+  const now = Date.now()
+  const stamps = (rateBuckets.get(key) || []).filter(function (t) { return now - t < RATE_WINDOW_MS })
+  if (stamps.length >= RATE_READ_MAX) {
+    rateBuckets.set(key, stamps)
+    return false
+  }
+  stamps.push(now)
+  rateBuckets.set(key, stamps)
+  if (rateBuckets.size > RATE_KEY_MAX) {
+    rateBuckets.forEach(function (list, k) {
+      const fresh = list.filter(function (t) { return now - t < RATE_WINDOW_MS })
+      if (fresh.length) rateBuckets.set(k, fresh)
+      else rateBuckets.delete(k)
+    })
+    if (rateBuckets.size > RATE_KEY_MAX) rateBuckets.clear()
+  }
+  return true
+}
+// 判断错误是否为「集合不存在」，用于返回创建集合的提示而非通用异常
 function isMissingCollection(err) {
   const msg = String((err && (err.errMsg || err.message)) || '')
   return msg.indexOf('-502005') >= 0 ||
     msg.indexOf('collection not exists') >= 0 ||
     msg.indexOf('DATABASE_COLLECTION_NOT_EXIST') >= 0
 }
+// 解析日期字符串（YYYY-MM-DD 或时间串），解析失败返回 null
 function parseDate(value) {
   if (!value) return null
   const text = String(value)
@@ -86,6 +152,7 @@ function parseDate(value) {
   const d = new Date(text)
   return isNaN(d.getTime()) ? null : d
 }
+// 提取 YYYY-MM 月份 key，解析失败返回空串
 function monthOf(value) {
   if (!value) return ''
   const text = String(value)
@@ -94,15 +161,18 @@ function monthOf(value) {
   if (isNaN(d.getTime())) return ''
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1)
 }
+// 取档案的统计月份：优先购买日期，缺失时回退创建时间
 function itemMonth(item) {
   return monthOf(item.purchaseDate) || monthOf(item.createdAt)
 }
+// 生成档案展示标题（品牌 · 颜色 · 风格），全空时回退「未命名档案」
 function titleOf(item) {
   const parts = [item.brand, item.color, item.style].filter(function (v) {
     return !!v
   })
   return parts.length ? parts.join(' · ') : '未命名档案'
 }
+// 压缩档案为列表展示所需的最小字段集（不含 _openid）
 function compact(item) {
   return {
     _id: item._id,
@@ -118,6 +188,7 @@ function compact(item) {
     createdAt: item.createdAt || ''
   }
 }
+// 把字段名数组转成云数据库 field() 需要的投影对象
 function project(fields) {
   const out = {}
   ;(fields || []).forEach(function (key) {
@@ -125,6 +196,13 @@ function project(fields) {
   })
   return out
 }
+/**
+ * 分页拉取本人档案：强制排除回收站数据，默认排除已报废；按 createdAt 倒序分批读取，最多 FETCH_LIMIT 条。
+ * @param {string} openid 微信用户身份
+ * @param {boolean} includeRetired 是否包含「已报废」档案
+ * @param {string[]} [fields] 需要读取的字段白名单（为空则取全字段）
+ * @returns {Promise<object[]>} 档案数组
+ */
 async function fetchAll(openid, includeRetired, fields) {
   const where = { _openid: openid, deleted: _.neq(true) }
   if (!includeRetired) where.state = _.neq('RETIRED')
@@ -145,10 +223,17 @@ async function fetchAll(openid, includeRetired, fields) {
   }
   return out
 }
+// 按条件统计条数（只用于回收站角标等计数场景）
 async function countWhere(where) {
   const res = await db.collection(COL_STOCKINGS).where(where).count()
   return res.total || 0
 }
+/**
+ * 一次性收集统计所需的全部档案：返回全部（含已报废）、在册（不含已报废）、已报废数量与回收站数量。
+ * @param {string} openid 微信用户身份
+ * @param {string[]} [extraFields] 额外需要读取的字段（如 lastWorn/damageCount）
+ * @returns {Promise<{all: object[], active: object[], retired: number, trashed: number}>} 收集结果
+ */
 async function collect(openid, extraFields) {
   const fields = SNAPSHOT_FIELDS.concat(extraFields || [])
   const all = await fetchAll(openid, true, fields)
@@ -161,11 +246,13 @@ async function collect(openid, extraFields) {
   const trashed = await countWhere({ _openid: openid, deleted: true })
   return { all: all, active: active, retired: retired, trashed: trashed }
 }
+// 计算闲置天数：以最近穿着/购买/创建时间中最近的时间为基准
 function idleDays(item) {
   const d = parseDate(item.lastWorn) || parseDate(item.purchaseDate) || parseDate(item.createdAt)
   if (!d) return 0
   return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000))
 }
+// 汇总概览：在册件数、在册金额、含报废总额、本月新增与金额、穿着次数、回收站数量
 function buildOverview(collected) {
   const active = collected.active
   const currentMonth = monthOf(new Date().toISOString())
@@ -198,6 +285,7 @@ function buildOverview(collected) {
     trashed: collected.trashed
   }
 }
+// 按状态统计分布（固定输出 STATES 中的每个状态，缺省为 0）
 function buildStates(items) {
   const countMap = {}
   STATES.forEach(function (key) {
@@ -214,6 +302,7 @@ function buildStates(items) {
     total: items.length
   }
 }
+// 判断档案是否落在统计周期内（all/month/year/days90）
 function inPeriod(item, period) {
   if (period === 'all') return true
   const month = itemMonth(item)
@@ -226,6 +315,14 @@ function inPeriod(item, period) {
   }
   return true
 }
+/**
+ * 按维度（品牌/颜色/风格等）分组统计：先按周期过滤，再按 count、amount 降序排序并截取前 limit 项。
+ * @param {object[]} items 档案数组
+ * @param {string} dim 统计维度字段（已由 resolveDim 白名单校验）
+ * @param {string} period 统计周期（all/month/year/days90）
+ * @param {number} limit 最多返回的分组数
+ * @returns {object} { dim, period, list:[{value, count, amount}] }
+ */
 function buildDimension(items, dim, period, limit) {
   const filtered = items.filter(function (item) {
     return inPeriod(item, period)
@@ -251,6 +348,12 @@ function buildDimension(items, dim, period, limit) {
     })
   return { dim: dim, period: period, list: list }
 }
+/**
+ * 生成最近 N 个月的月度趋势：按月份分桶统计件数与金额，缺失月份补 0。
+ * @param {object[]} items 档案数组
+ * @param {number} months 月份数量（1~24）
+ * @returns {object} { list:[{month, label, count, amount}], months }
+ */
 function buildTrend(items, months) {
   const now = new Date()
   const keys = []
@@ -279,6 +382,7 @@ function buildTrend(items, months) {
     months: months
   }
 }
+// 计算成本：总金额、总穿着次数、平均单次成本、从未穿着数量与单次成本最高/最低排行
 function buildCost(items) {
   let totalAmount = 0
   let totalWears = 0
@@ -315,6 +419,7 @@ function buildCost(items) {
     lowest: sorted.slice(-5).reverse()
   }
 }
+// 汇总待办：待洗、损耗待处理、闲置超 90 天的档案（每类最多返回 20 条）
 function buildTodos(items) {
   const wash = items.filter(function (item) {
     return item.state === 'NEED_WASH'
@@ -339,20 +444,40 @@ function buildTodos(items) {
     total: wash.length + damage.length + idle.length
   }
 }
+// 白名单校验统计维度，非法值回退 brand
 function resolveDim(dim) {
   return DIM_FIELDS.indexOf(dim) >= 0 ? dim : 'brand'
 }
+// 白名单校验统计周期，非法值回退 all
 function resolvePeriod(period) {
   return PERIODS.indexOf(period) >= 0 ? period : 'all'
 }
+/**
+ * 概览统计：读取全部档案后汇总在册件数、金额、本月数据与回收站数量。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} 概览数据
+ */
 async function overview(event, openid) {
   const collected = await collect(openid)
   return ok(buildOverview(collected))
 }
+/**
+ * 状态分布统计：输出每个状态的档案数（用于统计页环形图）。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { list:[{state, count}], total }
+ */
 async function states(event, openid) {
   const items = await fetchAll(openid, true, FIELDS.states)
   return ok(buildStates(items))
 }
+/**
+ * 维度分布统计：按 dim 维度在指定周期内聚合件数与金额（如各品牌占比）。
+ * @param {object} event 小程序入参（dim/period/limit）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { dim, period, list:[{value, count, amount}] }
+ */
 async function dimension(event, openid) {
   const dim = resolveDim(event.dim)
   const period = resolvePeriod(event.period)
@@ -361,19 +486,43 @@ async function dimension(event, openid) {
   const items = await fetchAll(openid, false, fields)
   return ok(buildDimension(items, dim, period, limit))
 }
+/**
+ * 月度趋势统计：最近 months 个月的新增件数与金额。
+ * @param {object} event 小程序入参（months，1~24）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { list:[{month, label, count, amount}], months }
+ */
 async function trend(event, openid) {
   const months = clamp(toInt(event.months, 12), 1, 24)
   const items = await fetchAll(openid, false, FIELDS.trend)
   return ok(buildTrend(items, months))
 }
+/**
+ * 成本统计：按穿着次数计算单次成本，给出平均成本与最高/最低排行。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { totalAmount, totalWears, avgCost, neverWorn, highest, lowest }
+ */
 async function cost(event, openid) {
   const items = await fetchAll(openid, false, FIELDS.cost)
   return ok(buildCost(items))
 }
+/**
+ * 待办统计：汇总待洗、损耗、闲置超 90 天的档案。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { wash, damage, idle, total }
+ */
 async function todos(event, openid) {
   const items = await fetchAll(openid, false, FIELDS.todos)
   return ok(buildTodos(items))
 }
+/**
+ * 快照统计：一次读取同时算出概览、状态分布、趋势、成本与维度分布，减少前端多次调用。
+ * @param {object} event 小程序入参（dim/period/months/limit）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { overview, states, trend, cost, dimension }
+ */
 async function snapshot(event, openid) {
   const dim = resolveDim(event.dim)
   const period = resolvePeriod(event.period)
@@ -389,6 +538,12 @@ async function snapshot(event, openid) {
     dimension: buildDimension(collected.active, dim, period, limit)
   })
 }
+/**
+ * 首页聚合：一次返回概览、状态分布、待办与最近 3 条档案，供首页一次性渲染。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { overview, states, todos, recent }
+ */
 async function home(event, openid) {
   const collected = await collect(openid, ['lastWorn', 'damageCount'])
   const recentRes = await db.collection(COL_STOCKINGS)
@@ -404,6 +559,12 @@ async function home(event, openid) {
     recent: (recentRes && recentRes.data) || []
   })
 }
+/**
+ * 云函数入口：校验微信身份 → 规范化 event → 按 action 查表分发（hasOwnProperty 防原型链命中）
+ * → 读接口限流 → 统一异常兜底。
+ * @param {object} event 小程序入参，action 决定统计口径（默认 overview）
+ * @returns {Promise<object>} 统一响应 { code, data } 或 { code, msg }
+ */
 exports.main = async function (event) {
   const wxContext = cloud.getWXContext()
   const openid = wxContext.OPENID
@@ -420,8 +581,12 @@ exports.main = async function (event) {
     snapshot: snapshot,
     home: home
   }
-  const handler = handlers[action]
-  if (!handler) return fail(400, '未知操作：' + action)
+  const handler = Object.prototype.hasOwnProperty.call(handlers, action) ? handlers[action] : null
+  if (!handler) return fail(400, '未知操作')
+  if (!allowRate(openid)) {
+    console.warn('[stats] 触发限流 openid=' + maskOpenid(openid))
+    return fail(429, '操作过于频繁，请稍后再试')
+  }
   try {
     return await handler(event, openid)
   } catch (err) {

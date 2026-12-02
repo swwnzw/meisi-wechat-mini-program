@@ -1,3 +1,4 @@
+// pages/gallery/gallery.js — 图片墙：按状态筛选、双列瀑布流布局，配合快照缓存与分页加载
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
@@ -11,6 +12,7 @@ const BODY_HEIGHT = 148
 const MIN_IMAGE_HEIGHT = 200
 const MAX_IMAGE_HEIGHT = 640
 const DEFAULT_RATIO = 1.3
+// 统一错误文案：技术类错误换成「暂时连不上」，其余原样提示
 function plainError(err) {
   const raw = String(ui.errorText(err) || '')
   if (!raw || /云|环境|集合|部署|字典|身份|基础库|超时|网络|fail|collection|env/i.test(raw)) {
@@ -37,6 +39,7 @@ Page({
     emptyDesc: '记一笔时添加图片，就会出现在这里',
     skeletonHeights: [220, 300]
   },
+  // 初始化双列高度、请求序号和快照时间；列表数据放在实例上，避免大数组进 data
   onLoad() {
     this._seq = 0
     this._leftHeight = 0
@@ -44,6 +47,7 @@ Page({
     this._snapAt = 0
     this._items = []
   },
+  // 每次显示：数据脏了先清快照；无数据时优先用快照秒开，过期再后台刷新
   onShow() {
     const dirty = store.consumeDirty('gallery')
     if (dirty) {
@@ -57,15 +61,19 @@ Page({
     }
     if (dirty || !this.data.loaded) this.reload()
   },
+  // 下拉刷新：整页重载第一页，结束后收起刷新动画
   onPullDownRefresh() {
+    // 结束下拉刷新动画（成功、失败都会调用）
     const done = function () {
       wx.stopPullDownRefresh()
     }
     this.reload().then(done, done)
   },
+  // 触底自动加载下一页
   onReachBottom() {
     this.loadMore()
   },
+  // 组装列表请求参数：已报废走 retired 视图，其余走在用视图并按状态过滤
   buildParams(page) {
     const stateKey = this.data.stateKey
     const isRetired = stateKey === 'RETIRED'
@@ -76,17 +84,21 @@ Page({
       hasImage: true,
       state: stateKey && !isRetired ? stateKey : undefined,
       sort: 'createdAt',
-      order: 'desc'
+      order: 'desc',
+      needSum: false
     }
   },
+  // 快照按当前状态筛选分开存，切换筛选不会串数据
   snapshotKey() {
     const stateKey = this.data.stateKey
     return SNAP_PREFIX + ':' + (stateKey === 'RETIRED' ? 'retired' : (stateKey || 'all'))
   },
+  // 清掉当前筛选下的快照并重置快照时间戳
   clearSnapshot() {
     store.snapshotRemove(this.snapshotKey())
     this._snapAt = 0
   },
+  // 用快照恢复图片墙；没有可用快照返回 false
   restoreSnapshot() {
     const entry = store.snapshotGet(this.snapshotKey())
     if (!entry || !entry.value) return false
@@ -112,6 +124,12 @@ Page({
     this.appendItems(this._items)
     return true
   },
+  /**
+   * 保存当前图片墙快照，用于下次进入时免请求直接渲染。
+   * @param {Array} items 已加载的档案列表
+   * @param {number} total 总条数
+   * @param {boolean} hasMore 是否还有下一页
+   */
   saveSnapshot(items, total, hasMore) {
     store.snapshotSet(this.snapshotKey(), {
       items: items,
@@ -120,6 +138,10 @@ Page({
     })
     this._snapAt = Date.now()
   },
+  /**
+   * 生成空态文案：未筛选时提示去记一笔，按状态筛选时带上状态名。
+   * @returns {{title: string, desc: string}} 空态标题与说明
+   */
   emptyText() {
     const stateKey = this.data.stateKey
     if (!stateKey) {
@@ -134,6 +156,11 @@ Page({
       desc: '换个状态筛选，或记一笔时添加图片'
     }
   },
+  /**
+   * 重新加载第一页：清空双列高度重新排布；background=true 时静默刷新，不闪骨架屏。
+   * @param {Object} [options] background=true 表示后台刷新
+   * @returns {Promise<void>} 加载结束即 resolve
+   */
   reload(options) {
     const opts = options || {}
     const background = !!opts.background
@@ -184,6 +211,7 @@ Page({
       if (seq === self._seq) self.setData({ loading: false })
     })
   },
+  // 加载下一页并追加到双列末尾；加载中、没有更多或首屏未完成时直接忽略
   loadMore() {
     if (this.data.loading || !this.data.hasMore || !this.data.loaded) return
     const self = this
@@ -207,6 +235,7 @@ Page({
       if (seq === self._seq) self.setData({ loading: false })
     })
   },
+  // 瀑布流排布：每张图按比例算高后放进较矮的一列，并同步图片预览地址列表
   appendItems(items) {
     const left = this.data.left.slice()
     const right = this.data.right.slice()
@@ -255,6 +284,7 @@ Page({
     this._rightHeight = rightHeight
     this.setData({ left: left, right: right, urls: urls })
   },
+  // 图片加载失败时把对应卡片标记 broken，显示占位而不是坏图
   onImageError(e) {
     const dataset = e.currentTarget.dataset
     const col = dataset.col === 'right' ? 'right' : 'left'
@@ -264,26 +294,31 @@ Page({
     patch[col + '[' + index + '].broken'] = true
     this.setData(patch)
   },
+  // 全屏预览图片，支持左右滑动切换
   preview(e) {
     const src = e.currentTarget.dataset.src
     const urls = this.data.urls
     if (!urls.length) return
     wx.previewImage({ current: src, urls: urls })
   },
+  // 跳转档案详情页
   goDetail(e) {
     const id = e.currentTarget.dataset.id
     if (!id) return
     wx.navigateTo({ url: '/pages/detail/detail?id=' + id })
   },
+  // 切换状态筛选并重新加载列表
   onStateTap(e) {
     const key = e.currentTarget.dataset.key
     if (key === this.data.stateKey) return
     this.setData({ stateKey: key })
     this.reload()
   },
+  // 空态按钮：切到衣橱页
   goBills() {
     wx.switchTab({ url: '/pages/bills/bills' })
   },
+  // 空态按钮：跳转记一笔页面
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
   }

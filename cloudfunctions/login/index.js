@@ -1,36 +1,124 @@
+// 文件职责：登录云函数（云开发函数 login）——完成微信身份识别，并为新用户建档 / 为老用户更新昵称、头像和最近登录时间。
+// 路由入口：exports.main 直接处理登录，不区分 action；event 可携带 nickname、avatarUrl。
+// 鉴权方式：从 cloud.getWXContext().OPENID 取微信身份（小程序内调用），未取到直接 401；同一 openid 单实例内存限流，返回前剥离 _openid 等私有字段。
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const COL_USERS = 'users'
+const RATE_WINDOW_MS = 60 * 1000
+const RATE_MAX = 60
+const RATE_KEY_MAX = 2000
+const rateBuckets = new Map()
+/**
+ * 单实例内存限流桶：同一 openid 在 60 秒窗口内最多 60 次登录，超限直接拒绝。
+ * 仅约束当前实例内存（不跨实例共享）；桶数量超上限时先清理过期 key，必要时整体清空，防止内存无界增长。
+ * @param {string} openid 微信用户身份
+ * @returns {boolean} true 放行，false 超限拒绝
+ */
+function allowRate(openid) {
+  const key = 'login:' + openid
+  const now = Date.now()
+  const stamps = (rateBuckets.get(key) || []).filter(function (t) { return now - t < RATE_WINDOW_MS })
+  if (stamps.length >= RATE_MAX) {
+    rateBuckets.set(key, stamps)
+    return false
+  }
+  stamps.push(now)
+  rateBuckets.set(key, stamps)
+  if (rateBuckets.size > RATE_KEY_MAX) {
+    rateBuckets.forEach(function (list, k) {
+      const fresh = list.filter(function (t) { return now - t < RATE_WINDOW_MS })
+      if (fresh.length) rateBuckets.set(k, fresh)
+      else rateBuckets.delete(k)
+    })
+    if (rateBuckets.size > RATE_KEY_MAX) rateBuckets.clear()
+  }
+  return true
+}
+// 返回当前时间的 ISO 字符串（统一写入 createdAt / lastLoginAt）
 function nowIso() { return new Date().toISOString() }
+/**
+ * 清洗用户文本：转字符串 → trim → 按 max 截断，null/undefined 返回空串。
+ * @param {*} value 原始输入
+ * @param {number} [max] 最大长度，默认 100
+ * @returns {string} 清洗后的文本
+ */
 function cleanText(value, max) {
   if (value === undefined || value === null) return ''
   return String(value).trim().slice(0, max || 100)
 }
+// 打码 openid 后再写日志，避免日志中泄露用户身份
 function maskOpenid(openid) {
   if (!openid) return 'anonymous'
   const text = String(openid)
   return text.length <= 8 ? text.slice(0, 2) + '****' : text.slice(0, 4) + '****' + text.slice(-4)
 }
+/**
+ * 生成可安全写日志的错误摘要：把错误文本中的明文 openid 替换为打码值，并截断到 300 字符。
+ * @param {*} err 原始错误
+ * @param {string} [openid] 当前用户身份，用于脱敏替换
+ * @returns {string} 脱敏后的错误文本
+ */
 function sanitizeError(err, openid) {
   const text = String((err && (err.errMsg || err.message || err)) || '')
   const masked = openid && text.indexOf(String(openid)) >= 0 ? text.split(String(openid)).join(maskOpenid(openid)) : text
   return masked.slice(0, 300)
 }
+// 判断错误是否为「集合不存在」，用于返回创建集合的提示而非通用异常
 function isMissingCollection(err) {
   const msg = String((err && (err.errMsg || err.message)) || '')
   return msg.indexOf('-502005') >= 0 || msg.indexOf('collection not exists') >= 0 || msg.indexOf('DATABASE_COLLECTION_NOT_EXIST') >= 0
 }
+// 昵称属用户可写文本，保存前做内容安全检测（接口不可用时失败开放，不阻断登录）
+async function checkNickname(openid, nickname) {
+  if (!nickname) return ''
+  try {
+    const res = await cloud.openapi.security.msgSecCheck({ version: 2, scene: 2, openid: openid, content: nickname })
+    const suggest = res && res.result ? res.result.suggest : ''
+    if (suggest === 'risky') return '昵称包含违规信息，请换一个'
+    if (suggest === 'review') return '昵称需要人工审核，请换一个'
+  } catch (err) {
+    const errCode = err && err.errCode !== undefined ? err.errCode : (err && err.code)
+    const errMsg = String((err && (err.errMsg || err.message)) || '')
+    if (errCode === 87014 || errMsg.indexOf('87014') >= 0 || errMsg.indexOf('risky') >= 0) {
+      return '昵称包含违规信息，请换一个'
+    }
+    console.warn('[login] 昵称内容检测不可用（失败开放）：openid=' + maskOpenid(openid) +
+      ' err=' + sanitizeError(err, openid))
+  }
+  return ''
+}
+// 输出前剥离 _openid / openid 等私有字段，避免身份信息回传前端
+function stripPrivate(doc) {
+  const out = {}
+  Object.keys(doc || {}).forEach(function (key) {
+    if (key !== '_openid' && key !== 'openid') out[key] = doc[key]
+  })
+  return out
+}
+/**
+ * 登录入口：校验微信身份 → 限流 → 清洗昵称/头像（仅接受本环境 cloud:// 头像）→ 昵称内容安全检测
+ * → 按 _openid 查询 users：已存在则更新 lastLoginAt 与变更字段，不存在则新建档案。
+ * @param {object} event 小程序入参，可含 nickname（≤12 字）、avatarUrl（≤500 字符）
+ * @returns {Promise<object>} { code, openid, user }；user 已脱敏，出错时返回 { code, msg }
+ */
 exports.main = async function (event) {
   const OPENID = cloud.getWXContext().OPENID
   if (!OPENID) return { code: 401, msg: '未获取到微信用户身份，请在小程序内调用' }
+  if (!allowRate(OPENID)) {
+    console.warn('[login] 触发限流 openid=' + maskOpenid(OPENID))
+    return { code: 429, msg: '操作过于频繁，请稍后再试' }
+  }
   try {
     const users = db.collection(COL_USERS)
     const res = await users.where({ _openid: OPENID }).limit(1).get()
     const now = nowIso()
     const nickname = cleanText(event && event.nickname, 12)
     const avatarInput = cleanText(event && event.avatarUrl, 500)
-    const avatarUrl = (avatarInput.indexOf('cloud://') === 0 || avatarInput.indexOf('https://') === 0) ? avatarInput : ''
+    // 头像只接受本环境云存储 fileID：外链头像会向第三方域发起请求，违反「无第三方请求」的承诺
+    const avatarUrl = avatarInput.indexOf('cloud://') === 0 ? avatarInput : ''
+    const nickMsg = await checkNickname(OPENID, nickname)
+    if (nickMsg) return { code: 403, msg: nickMsg }
     let user
     if (res.data && res.data.length) {
       const exist = res.data[0]
@@ -47,7 +135,7 @@ exports.main = async function (event) {
       const addRes = await users.add({ data: doc })
       user = Object.assign({ _id: addRes._id }, doc)
     }
-    return { code: 0, openid: OPENID, user: user }
+    return { code: 0, openid: OPENID, user: stripPrivate(user) }
   } catch (err) {
     console.error('[login] 失败 openid=' + maskOpenid(OPENID) + ' err=' + sanitizeError(err, OPENID))
     if (isMissingCollection(err)) return { code: 500, msg: '云数据库集合不存在，请先创建 users 集合' }

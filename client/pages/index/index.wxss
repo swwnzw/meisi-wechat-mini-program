@@ -124,25 +124,6 @@
 .mine-sk-value { width: 64rpx; height: 36rpx; margin-bottom: 12rpx; }
 .mine-sk-label { width: 52rpx; height: 20rpx; }
 
-/* ---------- 快捷操作 ---------- */
-.quick { display: flex; flex-direction: row; margin-bottom: 20rpx; }
-.quick-tile {
-  flex: 1;
-  background: #FFFFFF;
-  border: 1rpx solid #F4E9EB;
-  border-radius: 26rpx;
-  padding: 20rpx;
-  margin-right: 16rpx;
-  display: flex;
-  flex-direction: column;
-}
-.quick-tile:last-child { margin-right: 0; }
-.quick-tile-primary { background: linear-gradient(135deg, #C1577A 0%, #A93C5A 100%); border-color: #A93C5A; }
-.quick-title { font-size: 28rpx; font-weight: 600; color: #2E2A2B; }
-.quick-tile-primary .quick-title { color: #FFFFFF; }
-.quick-desc { font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
-.quick-tile-primary .quick-desc { color: #F0D6DD; }
-
 /* ---------- 空态引导 ---------- */
 .onboard { display: flex; flex-direction: column; align-items: flex-start; }
 .onboard-title { font-size: 32rpx; font-weight: 600; color: #2E2A2B; }
@@ -195,9 +176,6 @@
 .recent-price { flex-shrink: 0; margin-left: 16rpx; font-size: 28rpx; }
 
 /* ---------- 图片档案入口 ---------- */
-.gallery-entry { display: flex; flex-direction: row; align-items: center; }
-.gallery-title { display: block; font-size: 28rpx; font-weight: 600; color: #2E2A2B; }
-.gallery-desc { display: block; font-size: 22rpx; color: #9C8F94; margin-top: 2rpx; }
 .mine-foot { display: flex; flex-direction: row; align-items: center; min-height: 76rpx; margin-top: 8rpx; padding-top: 12rpx; border-top: 1rpx solid #F7EFF0; }
 .mine-foot-title { font-size: 26rpx; color: #2E2A2B; font-weight: 500; }
 .mine-foot-desc { flex: 1; margin-left: 12rpx; font-size: 22rpx; color: #B3A7AB; }

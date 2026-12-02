@@ -1,8 +1,10 @@
+// 文件职责：字典种子云函数（云开发函数 seed）——为当前用户在 dicts 集合写入 8 类默认字典项，已存在的项会跳过（幂等，可重复调用）。
+// 路由入口：exports.main 无 action，调用一次即执行初始化；也可在云开发控制台手动触发。
+// 鉴权方式：以 cloud.getWXContext().OPENID 作为数据归属（未取到身份返回 401），数据只写本人名下，并按 openid 做单实例内存限流。
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const COL_DICTS = 'dicts'
-const COLLECTIONS = ['users', 'stockings', 'events', 'dicts']
 const PAGE = 100
 const MAX_LOOP = 10
 const DEFAULTS = {
@@ -15,17 +17,26 @@ const DEFAULTS = {
   season: ['春', '夏', '秋', '冬', '通用'],
   scenario: ['日常通勤', '正式场合', '运动', '秋冬保暖', '家居', '其他']
 }
+// 返回当前时间的 ISO 字符串（统一写入 createdAt / seededAt）
 function nowIso() { return new Date().toISOString() }
+// 打码 openid 后再写日志，避免日志中泄露用户身份
 function maskOpenid(openid) {
   if (!openid) return 'anonymous'
   const text = String(openid)
   return text.length <= 8 ? text.slice(0, 2) + '****' : text.slice(0, 4) + '****' + text.slice(-4)
 }
+/**
+ * 生成可安全写日志的错误摘要：把错误文本中的明文 openid 替换为打码值，并截断到 300 字符。
+ * @param {*} err 原始错误
+ * @param {string} [openid] 当前用户身份，用于脱敏替换
+ * @returns {string} 脱敏后的错误文本
+ */
 function sanitizeError(err, openid) {
   const text = String((err && (err.errMsg || err.message || err)) || '')
   const masked = openid && text.indexOf(String(openid)) >= 0 ? text.split(String(openid)).join(maskOpenid(openid)) : text
   return masked.slice(0, 300)
 }
+// 判断错误是否为「集合不存在」，用于返回创建集合的提示而非通用异常
 function isMissingCollection(err) {
   const msg = String((err && (err.errMsg || err.message)) || '')
   return msg.indexOf('-502005') >= 0 || msg.indexOf('collection not exists') >= 0 || msg.indexOf('DATABASE_COLLECTION_NOT_EXIST') >= 0
@@ -34,6 +45,12 @@ const RATE_WINDOW_MS = 60 * 1000
 const RATE_MAX = 60
 const RATE_KEY_MAX = 2000
 const rateBuckets = new Map()
+/**
+ * 单实例内存限流桶：同一 openid 在 60 秒窗口内最多 60 次初始化，超限直接拒绝。
+ * 仅约束当前实例内存（不跨实例共享）；桶数量超上限时先清理过期 key，必要时整体清空。
+ * @param {string} openid 微信用户身份
+ * @returns {boolean} true 放行，false 超限拒绝
+ */
 function allowRate(openid) {
   const key = 'seed:' + openid
   const now = Date.now()
@@ -56,6 +73,7 @@ function allowRate(openid) {
   }
   return true
 }
+// 分页读取本人已有字典项（每页 100、最多 10 页），用于去重判断
 async function fetchExisting(openid) {
   const all = []
   let skip = 0
@@ -67,18 +85,11 @@ async function fetchExisting(openid) {
   }
   return all
 }
-async function ensureCollections() {
-  const created = []
-  if (typeof db.createCollection !== 'function') return created
-  for (let i = 0; i < COLLECTIONS.length; i++) {
-    try {
-      await db.createCollection(COLLECTIONS[i])
-      created.push(COLLECTIONS[i])
-    } catch (err) {
-    }
-  }
-  return created
-}
+/**
+ * 初始化入口：读取已有字典项 → 按 category|value 去重 → 只补写缺失的默认值，
+ * 重复调用不会产生重复项（副作用：向 dicts 集合批量新增文档）。
+ * @returns {Promise<object>} { code, data:{ inserted, total, categories, seededAt } }
+ */
 exports.main = async function () {
   const openid = cloud.getWXContext().OPENID
   if (!openid) {
@@ -89,7 +100,6 @@ exports.main = async function () {
     return { code: 429, msg: '操作过于频繁，请稍后再试' }
   }
   try {
-    const createdCollections = await ensureCollections()
     const existing = await fetchExisting(openid)
     const seen = {}
     existing.forEach(function (item) {
@@ -116,7 +126,7 @@ exports.main = async function () {
     }
     return {
       code: 0,
-      data: { inserted: inserted, total: total, categories: categories.length, createdCollections: createdCollections, seededAt: now }
+      data: { inserted: inserted, total: total, categories: categories.length, seededAt: now }
     }
   } catch (err) {
     console.error('[seed] 失败 openid=' + maskOpenid(openid) + ' err=' + sanitizeError(err, openid))

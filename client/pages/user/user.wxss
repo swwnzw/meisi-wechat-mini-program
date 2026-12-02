@@ -53,24 +53,3 @@
   font-size: 22rpx;
   color: #B3A7AB;
 }
-.field-placeholder {
-  color: #B3A7AB;
-}
-.entry-card {
-  padding: 0 24rpx;
-}
-.entry-head {
-  padding-top: 24rpx;
-  margin-bottom: 0;
-}
-.entry-icon {
-  font-size: 24rpx;
-  color: #B0415F;
-}
-.entry-value {
-  flex-shrink: 0;
-  max-width: 280rpx;
-  margin-left: 12rpx;
-  font-size: 22rpx;
-  color: #9C8F94;
-}

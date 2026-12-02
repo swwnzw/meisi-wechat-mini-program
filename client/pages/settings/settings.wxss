@@ -229,31 +229,3 @@
   margin-bottom: 8rpx;
 }
 .tip-text { display: block; font-size: 24rpx; line-height: 1.65; color: #6E6367; }
-
-/* ---------- 页脚 / 错误 ---------- */
-.footer-note {
-  text-align: center;
-  padding: 28rpx 0 12rpx;
-}
-.footer-main {
-  display: block;
-  font-size: 22rpx;
-  color: #B3A7AB;
-}
-.footer-sub {
-  display: block;
-  font-size: 20rpx;
-  color: #C3B6BA;
-  margin-top: 6rpx;
-}
-.error-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.error-text {
-  font-size: 24rpx;
-  color: #B3453B;
-  line-height: 1.6;
-}
-.error-retry { margin-top: 20rpx; }
