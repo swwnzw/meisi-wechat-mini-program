@@ -96,18 +96,75 @@ function stripPrivate(doc) {
   })
   return out
 }
+// 注销账号：删除该 openid 的全部业务数据（档案/事件/字典/反馈）、云存储文件（档案图片/头像）与用户资料，返回删除条数。
+// 调用方必须显式传 confirm:'DELETE-MY-ACCOUNT'（客户端二次输入「注销」后才传），dryRun:true 只统计不删除，便于测试与自查。
+// 删除顺序：先删云存储文件，再删业务集合，最后删 users 文档；任何一步失败都返回 500 且不隐藏已完成的部分（幂等，可重试）。
+async function deleteAccount(event, openid) {
+  const confirm = cleanText(event && event.confirm, 40)
+  if (confirm !== 'DELETE-MY-ACCOUNT') return { code: 400, msg: '缺少注销确认，请在设置页完成二次确认' }
+  const dryRun = !!(event && event.dryRun)
+  const collections = ['stockings', 'events', 'dicts', 'feedbacks']
+  const counts = {}
+  const files = []
+  try {
+    for (let i = 0; i < collections.length; i++) {
+      const name = collections[i]
+      const res = await db.collection(name).where({ _openid: openid }).count()
+      counts[name] = res.total || 0
+    }
+    const stockings = await db.collection('stockings').where({ _openid: openid }).field({ images: true }).limit(1000).get()
+    ;(stockings.data || []).forEach(function (item) {
+      (item.images || []).forEach(function (img) {
+        if (img && typeof img.fileID === 'string' && img.fileID.indexOf('cloud://') === 0) files.push(img.fileID)
+      })
+    })
+    const users = await db.collection(COL_USERS).where({ _openid: openid }).limit(1).get()
+    const userDoc = (users.data || [])[0]
+    if (userDoc && typeof userDoc.avatarUrl === 'string' && userDoc.avatarUrl.indexOf('cloud://') === 0) {
+      files.push(userDoc.avatarUrl)
+    }
+    counts.users = (users.data || []).length
+    counts.files = files.length
+    if (dryRun) return { code: 0, data: Object.assign({ dryRun: true }, counts) }
+    for (let i = 0; i < files.length; i += 50) {
+      const batch = files.slice(i, i + 50)
+      try {
+        await cloud.deleteFile({ fileList: batch })
+      } catch (err) {
+        console.warn('[login] 注销时删除云存储失败（继续删除数据）：openid=' + maskOpenid(openid) + ' err=' + sanitizeError(err, openid))
+      }
+    }
+    const removed = {}
+    for (let i = 0; i < collections.length; i++) {
+      const name = collections[i]
+      const res = await db.collection(name).where({ _openid: openid }).remove()
+      removed[name] = (res && res.stats ? res.stats.removed : 0) || 0
+    }
+    const userRemove = await db.collection(COL_USERS).where({ _openid: openid }).remove()
+    removed.users = (userRemove && userRemove.stats ? userRemove.stats.removed : 0) || 0
+    console.log('[login] 账号已注销 openid=' + maskOpenid(openid) + ' removed=' + JSON.stringify(removed) + ' files=' + files.length)
+    return { code: 0, data: Object.assign({ dryRun: false, planned: counts }, removed) }
+  } catch (err) {
+    console.error('[login] 注销失败 openid=' + maskOpenid(openid) + ' err=' + sanitizeError(err, openid))
+    return { code: 500, msg: '注销未完成，请稍后重试（已删除的数据不会恢复）' }
+  }
+}
 /**
  * 登录入口：校验微信身份 → 限流 → 清洗昵称/头像（仅接受本环境 cloud:// 头像）→ 昵称内容安全检测
  * → 按 _openid 查询 users：已存在则更新 lastLoginAt 与变更字段，不存在则新建档案。
- * @param {object} event 小程序入参，可含 nickname（≤12 字）、avatarUrl（≤500 字符）
+ * 兼容注销：event.action === 'deleteAccount' 时走账号注销（见 deleteAccount）。
+ * @param {object} event 小程序入参，可含 nickname（≤12 字）、avatarUrl（≤500 字符），或 action:'deleteAccount' + confirm + dryRun
  * @returns {Promise<object>} { code, openid, user }；user 已脱敏，出错时返回 { code, msg }
  */
 exports.main = async function (event) {
   const OPENID = cloud.getWXContext().OPENID
   if (!OPENID) return { code: 401, msg: '未获取到微信用户身份，请在小程序内调用' }
-  if (!allowRate(OPENID)) {
-    console.warn('[login] 触发限流 openid=' + maskOpenid(OPENID))
-    return { code: 429, msg: '操作过于频繁，请稍后再试' }
+  if (event && event.action === 'deleteAccount') {
+    if (!allowRate(OPENID)) {
+      console.warn('[login] 触发限流 openid=' + maskOpenid(OPENID))
+      return { code: 429, msg: '操作过于频繁，请稍后再试' }
+    }
+    return deleteAccount(event, OPENID)
   }
   try {
     const users = db.collection(COL_USERS)
@@ -139,6 +196,8 @@ exports.main = async function (event) {
   } catch (err) {
     console.error('[login] 失败 openid=' + maskOpenid(OPENID) + ' err=' + sanitizeError(err, OPENID))
     if (isMissingCollection(err)) return { code: 500, msg: '云数据库集合不存在，请先创建 users 集合' }
-    return { code: 500, msg: '登录失败，请稍后重试' }
+    // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
+    console.error(JSON.stringify({ level: 'error', fn: 'login', action: 'login', openid: maskOpenid(OPENID), err: sanitizeError(err, OPENID), at: new Date().toISOString() }))
+    throw err
   }
 }

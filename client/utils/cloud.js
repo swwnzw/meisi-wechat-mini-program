@@ -5,7 +5,8 @@ const READ_ACTIONS = {
   stats: ['overview', 'states', 'dimension', 'trend', 'cost', 'usage', 'todos', 'snapshot', 'home'],
   stocking: ['list', 'get', 'detail', 'events', 'damages', 'export'],
   dict: ['list'],
-  admin: ['whoami', 'overview', 'feedbackList', 'dataAudit']
+  admin: ['whoami', 'overview', 'feedbackList', 'dataAudit'],
+  mediacheck: ['status']
 }
 // 并发去重窗口内相同只读请求复用同一个 Promise，避免页面 onShow 与预取同时发起两次相同调用
 const inflight = {}
@@ -237,6 +238,32 @@ function admin(action, payload) {
 function uploadImage(tempFilePath) { return uploadFile(tempFilePath, 'stockings') }
 // 上传用户头像，统一放到 avatars 目录
 function uploadAvatar(tempFilePath) { return uploadFile(tempFilePath, 'avatars') }
+/**
+ * 图片内容安全送检（异步）：把刚上传到云存储的图片交给 mediacheck 云函数逐张提交微信检测。
+ * 检测结果是异步推送回来的（risky 时由云函数删文件并从档案里摘掉），这里只拿到待检数量。
+ * @param {string[]} fileIDs 本环境 cloud:// 文件 ID（1–9 张）
+ * @returns {Promise<object>} { pending, skipped }
+ */
+function mediaCheck(fileIDs) {
+  return callFunction('mediacheck', { action: 'submit', fileIDs: fileIDs })
+}
+/**
+ * 查询图片检测状态：用于详情页过滤违规/待检图片，避免展示已被删除的图片。
+ * @param {string[]} [fileIDs] 限定查询的图片；缺省查本人最近 100 条
+ * @returns {Promise<object>} { status: { fileID: 'pending'|'pass'|'review'|'risky' } }
+ */
+function mediaCheckStatus(fileIDs) {
+  return callFunction('mediacheck', { action: 'status', fileIDs: fileIDs || [] })
+}
+/**
+ * 注销账号：删除本人全部数据（档案/事件/字典/反馈/图片/头像/用户资料）。
+ * @param {string} confirm 必须为 'DELETE-MY-ACCOUNT'；dryRun=true 时只统计不删除
+ * @param {boolean} [dryRun] 是否试运行
+ * @returns {Promise<object>} 删除条数统计
+ */
+function deleteAccount(confirm, dryRun) {
+  return callFunction('login', { action: 'deleteAccount', confirm: confirm, dryRun: !!dryRun })
+}
 module.exports = {
   stocking: stocking,
   stats: stats,
@@ -247,5 +274,9 @@ module.exports = {
   seed: seed,
   uploadImage: uploadImage,
   uploadAvatar: uploadAvatar,
+  imageCheck: mediaCheck,
+  mediaCheck: mediaCheck,
+  mediaCheckStatus: mediaCheckStatus,
+  deleteAccount: deleteAccount,
   friendlyError: friendlyError
 }

@@ -204,6 +204,8 @@ exports.main = async function (event) {
     console.error('[dict] action=' + action + ' 失败 openid=' + maskOpenid(openid) +
       ' err=' + sanitizeError(err, openid))
     if (isMissingCollection(err)) return fail(500, '云数据库集合不存在，请先创建 dicts 集合')
-    return fail(500, '服务异常，请稍后重试')
+    // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
+    console.error(JSON.stringify({ level: 'error', fn: 'dict', action: action, openid: maskOpenid(openid), err: sanitizeError(err, openid), at: new Date().toISOString() }))
+    throw err
   }
 }

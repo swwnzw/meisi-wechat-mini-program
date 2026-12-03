@@ -83,6 +83,26 @@ Page({
       item: item, view: this.buildView(item), images: fmt.imageList(item),
       actions: this.buildActions(item), lifecycleHint: this.buildLifecycleHint(item)
     })
+    this.filterCheckedImages(item)
+  },
+  /**
+   * 过滤内容安全未通过的图片：异步检测命中违规后云函数会删除文件并把状态记为 risky，
+   * 这里把 risky 的图片从展示列表里摘掉（pending/review 仍展示，避免刚上传的图突然消失）。
+   * 检测集合不存在或接口失败时保持原样，不影响详情页正常打开。
+   * @param {object} item 档案对象（含 images）
+   */
+  filterCheckedImages(item) {
+    const self = this
+    const fileIDs = ((item && item.images) || []).map(function (img) { return img && img.fileID })
+      .filter(function (id) { return typeof id === 'string' && id.indexOf('cloud://') === 0 })
+    if (!fileIDs.length) return
+    cloudApi.mediaCheckStatus(fileIDs).then(function (res) {
+      if (self.data.item !== item) return
+      const status = (res && res.status) || {}
+      const kept = (item.images || []).filter(function (img) { return !(img && status[img.fileID] === 'risky') })
+      if (kept.length === (item.images || []).length) return
+      self.setData({ images: fmt.imageList({ images: kept }) })
+    }).catch(function () {})
   },
   // 兼容旧版云函数：先 get 档案，再并发拉两组记录
   loadDetailLegacy() {

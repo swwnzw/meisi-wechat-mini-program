@@ -247,7 +247,10 @@ exports.main = async function (event) {
   try {
     return await HANDLERS[action](event || {}, openid)
   } catch (err) {
-    console.error('[feedback] 处理失败 action=' + action + ' err=' + String((err && (err.errMsg || err.message)) || err))
-    return fail(500, '反馈提交失败，请稍后重试')
+    const errText = String((err && (err.errMsg || err.message)) || err)
+    console.error('[feedback] 处理失败 action=' + action + ' err=' + errText)
+    // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
+    console.error(JSON.stringify({ level: 'error', fn: 'feedback', action: action, openid: maskOpenid(openid), err: errText.slice(0, 300), at: new Date().toISOString() }))
+    throw err
   }
 }

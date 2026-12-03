@@ -29,9 +29,19 @@
       <text class="entry-value danger-text">{{purging ? '处理中…' : ''}}</text>
       <view class="list-arrow"></view>
     </view>
+    <view class="entry entry-danger" bindtap="deleteAccount">
+      <view class="entry-icon entry-icon-danger">销</view>
+      <view class="flex-1">
+        <text class="entry-title danger-text">注销账号</text>
+        <text class="entry-desc danger-desc">删除全部数据与账号资料（昵称、头像、登录标识），不可恢复</text>
+      </view>
+      <text class="entry-value danger-text">{{deletingAccount ? '处理中…' : ''}}</text>
+      <view class="list-arrow"></view>
+    </view>
   </view>
   <view class="hint-bar">
     <text class="hint-text">导出备份会复制成一段文字（含昵称、备注与图片文件名），请勿粘贴到公共环境；图片原文件不包含在内。</text>
+    <text class="hint-text">注销账号会同时删除档案、穿着记录、自定义字典、意见反馈、云端图片与头像，删除后无法恢复；只想清空档案请用上方「清空全部数据」。</text>
   </view>
   <feedback />
 </view>

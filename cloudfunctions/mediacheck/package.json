@@ -1,0 +1,9 @@
+{
+  "name": "mediacheck",
+  "version": "1.0.0",
+  "description": "丝物手记图片内容安全云函数（异步检测 + 结果回写）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "2.6.3"
+  }
+}

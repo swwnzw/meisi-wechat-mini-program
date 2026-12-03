@@ -4,6 +4,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
+const logger = require('../../utils/logger')
 const PLACEHOLDER = '未选择'
 const DICT_CACHE_KEY = 'dict'
 const DICT_CACHE_TTL = 5 * 60 * 1000
@@ -366,6 +367,8 @@ Page({
       self.setData({ form: form })
       self.syncUploadState()
       self.pump()
+      // 新上传的图片立刻送内容安全检测（异步结果由云函数推送处理，失败不影响保存）
+      self.submitImageCheck(image.fileID)
     }).catch(function (err) {
       if (self._destroyed) return
       task.status = 'failed'
@@ -411,6 +414,16 @@ Page({
           return { fileID: fileID, width: size.width, height: size.height }
         })
       })
+    })
+  },
+  // 单张图片送内容安全检测：只送新上传的 fileID，去重避免同一张重复提交；失败静默（不阻塞填表）
+  submitImageCheck(fileID) {
+    if (!fileID) return
+    this._checkedFiles = this._checkedFiles || {}
+    if (this._checkedFiles[fileID]) return
+    this._checkedFiles[fileID] = true
+    cloudApi.mediaCheck([fileID]).catch(function (err) {
+      logger.warn('[record] 图片送检失败：' + ui.errorText(err))
     })
   },
   // 上传队列清空后，执行等待中的「传完再提交」回调

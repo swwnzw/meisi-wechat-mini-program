@@ -844,3 +844,61 @@ v2-api 26、v2-ui 36、v3-interact 21、v4 11、v5 14、v6 9、v7 12、v8 14、v
 `docs/PRODUCTION-READINESS.md`（705 行）给出 8 维评分（综合 5.9/10，低于 6.0 门禁）与 P0×10 / P1×14 / P2×6 风险清单；本轮补齐「客户端错误上报、请求超时与重试、串行改并行、详情合并接口」后，研发侧修订分约 6.2/10，剩余阻塞项是备案、后台隐私指引、云开发付费环境、账号注销、图片内容安全、云函数告警、控制台配置证据与真机矩阵（详见附录 F）。
 
 **截图**：shots/v18-home.png、v18-bills.png、v18-stats-usage.png、v18-stats-overview.png、v18-detail-damaged.png、v18-detail-retired.png、v18-feedback.png、admin-01…05。
+## 25. 账号注销 / 图片内容安全 / 告警与隐私（2026-12-03）
+
+### 25.1 本轮改动
+
+- **账号注销**：`login` 云函数新增 `action:'deleteAccount'`（必须 `confirm:'DELETE-MY-ACCOUNT'`，支持 `dryRun`），删除顺序为云存储文件 → stockings/events/dicts/feedbacks → users；客户端在「设置 → 数据管理 → 危险操作 → 注销账号」，三步确认（说明 → 输入「注销」→ 执行），成功后清缓存与登录态并回登录页。
+- **图片内容安全（异步）**：新增 `mediacheck` 云函数（`submit`/`status`/`onPush`），`security.mediaCheckAsync` 逐张送检并写 `media_checks`；记录页上传成功后自动送检（去重、失败静默），详情页过滤 `risky` 图片；`config.json` 声明 `security.mediaCheckAsync` 权限。同步 `imgSecCheck` 因 2021 年停更且 750×1334/1MB 限制（本应用压缩后长边 1080）不可用，已回滚。
+- **云开发可告警**：8 个云函数 main catch 改为「业务错误返回 code / 未预期异常写结构化日志后 throw」，使平台「错误次数」可统计；`security.mediaCheckAsync` 等权限已随部署生效。
+- **隐私授权**：`client/app.json` 增加 `"__usePrivacyCheck__": true`；`app.js` 只读取 `wx.getPrivacySetting` 记录状态，不注册自定义 `onNeedPrivacyAuthorization`（避免 resolve 不存在的按钮 id 导致隐私接口无响应）。
+- **运维文档**：新增 `docs/ALERTING.md`、`docs/DEVICE-MATRIX.md`、`docs/CONSOLE-EVIDENCE.md`。
+
+### 25.2 验证结果
+
+| 项 | 方法 | 结果 |
+| --- | --- | --- |
+| 注销缺确认 | 云端调用 `login` `{action:'deleteAccount'}` | 400「缺少注销确认…」 |
+| 注销 dryRun | `confirm:'DELETE-MY-ACCOUNT', dryRun:true` | `{dryRun:true, stockings:15, events:106, dicts:57, feedbacks:0, users:1, files:31}`，数据未删 |
+| 图片送检非法入参 | `mediacheck submit` 假 fileID | `{pending:0, skipped:1}` |
+| 图片送检真实 fileID | 取本人档案两张 real 图 | `{pending:2, skipped:0}`（openapi 权限可用） |
+| 数据页注销入口 | 模拟器 | 3 个入口、点击弹出确认层、取消后停留原页 |
+| 真实数据 | 列表接口 | 在册 12 / 报废 3 / 共 15，未被本轮改动污染 |
+
+### 25.3 未覆盖 / 需人工完成
+
+- 真正执行注销会清空本人 15 条真实档案与图片，**未在本轮执行**；上线前用第二个测试微信号验证完整删除与回登录页流程。
+- 图片检测的违规闭环依赖公众平台「消息推送」绑定云函数 `mediacheck`（事件 `wxa_media_check`），控制台需人工配置后才会自动删图/摘图。
+- 云开发告警需在控制台按 `docs/ALERTING.md` 人工配置；验证「错误次数增长」需要临时异常分支，未在本轮生产环境触发以免产生误导告警。
+- 真机 / 弱网矩阵见 `docs/DEVICE-MATRIX.md`，本轮仅模拟器验证。
+
+### 25.4 回归（19 套件 487 项，全绿）
+
+| 套件 | 项数 | 结果 |
+| --- | --- | --- |
+| v2-api | 26 | ✅ |
+| v2-ui | 36 | ✅ |
+| v3-interact | 21 | ✅ |
+| v4-settings | 11 | ✅ |
+| v5-feedback | 14 | ✅ |
+| v6-account | 9 | ✅ |
+| v7-components | 12 | ✅ |
+| v8-consistency | 14 | ✅ |
+| v9-account-flow | 10 | ✅ |
+| v10-shell | 9 | ✅ |
+| v11-new-ux | 24 | ✅ |
+| v12-real-data | 62 | ✅ |
+| v13-state-machine | 36 | ✅ |
+| v14-api-edge | 32 | ✅ |
+| v15-ui-walk | 46 | ✅ |
+| v16-new-features | 44 | ✅ |
+| v17-feedback-history | 35 | ✅ |
+| v18-admin | 29 | ✅ |
+| v19-account-media | 17 | ✅ |
+| **合计** | **487** | **全部通过** |
+
+测试期间修的两个测试侧问题（非产品缺陷）：
+- 开启 `__usePrivacyCheck__` 后，自动化脚本里直接 `wx.getClipboardData` 会触发隐私授权弹窗并卡住 → 测试改为在执行导出前 stub `wx.setClipboardData` 截获文本（v2-ui、v12）。
+- 数据页入口由 2 个变 3 个后，v12/v15/v16 的入口数断言同步更新；v15 的 `p.$('.entry')` 误写为单元素选择器导致长度恒为 1，已改回 `p.$$`。
+
+数据基线（测试后核对）：在册 12 / 报废 3 / 共 15，累计花费 ¥400.11（含报废 ¥475.34），累计穿着 42（在册 37），图库 24 张，`feedbacks` 与 `media_checks` 已清空，无测试残留。

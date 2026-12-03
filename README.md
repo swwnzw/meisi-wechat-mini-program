@@ -54,7 +54,7 @@ miniprogram/
 │  │  ├─ about/                 # 关于与隐私：版本、数据存储说明、隐私政策、用户协议、使用帮助
 │  │  ├─ login/                 # 登录：微信一键登录 / 切换账号说明（退出后不再自动登录）
 │  │  ├─ user/                  # 用户管理：头像（相册/相机 + 压缩）、昵称、账号标识、切换账号
-│  │  ├─ data/                  # 数据管理：导出备份（JSON 复制）+ 清空全部数据（双确认）
+│  │  ├─ data/                  # 数据管理：导出备份（JSON 复制）+ 清空全部数据（双确认）+ 注销账号（三步确认）
 │  │  └─ admin/                 # 开发者后台（隐藏）：长按设置页底部版本号 5 次进入；概览 / 反馈处理 / 数据巡检 / 工具
 │  ├─ components/
 │  │  ├─ feedback/              # 自定义提示：toast / 居中确认框 / 底部菜单 / loading（替代原生弹窗）
@@ -76,6 +76,7 @@ miniprogram/
    ├─ dict/                     # 字典 list / add
    ├─ seed/                     # 幂等写入 8 类字典种子
    ├─ feedback/                 # 意见反馈：入库 + 限流 + 内容筛查
+   ├─ mediacheck/               # 图片内容安全：mediaCheckAsync 送检 + 违规回调
    └─ admin/                    # 开发者后台：白名单校验 + 概览 / 反馈处理 / 巡检 / 清理测试数据
 ```
 
@@ -109,7 +110,7 @@ module.exports = {
 
 ### 2.3 上传并部署 7 个云函数
 
-在开发者工具左侧资源管理器展开 `cloudfunctions/`，分别右键以下 7 个目录 → **上传并部署：云端安装依赖（不上传 node_modules）**：
+在开发者工具左侧资源管理器展开 `cloudfunctions/`，分别右键以下 8 个目录 → **上传并部署：云端安装依赖（不上传 node_modules）**：
 
 | 云函数 | 作用 |
 | --- | --- |
@@ -120,8 +121,9 @@ module.exports = {
 | `seed` | 幂等写入 8 类字典种子（品牌/颜色/款式/材质/渠道/尺码/季节/场景） |
 | `feedback` | 意见反馈入库 + 限流 + 内容筛查 |
 | `admin` | 开发者后台：白名单校验 + 概览 / 反馈处理 / 数据巡检 / 清理测试数据 |
+| `mediacheck` | 图片内容安全：异步送检 `mediaCheckAsync` + 违规回调（删文件、摘图） |
 
-部署完成后可在「云开发控制台 → 云函数 → 函数列表」看到 7 个函数。
+部署完成后可在「云开发控制台 → 云函数 → 函数列表」看到 8 个函数。
 
 > `admin` 云函数的白名单写在 `cloudfunctions/admin/config.local.js`（已 gitignore，不会进公开仓库）或环境变量 `ADMIN_OPENIDS`（逗号分隔的 openid）。未配置时只有微信开发者工具里能看到入口提示，普通用户长按也进不去。
 
@@ -523,6 +525,20 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 
 - **上线评审**：新增 [`docs/PRODUCTION-READINESS.md`](docs/PRODUCTION-READINESS.md)，按「顶级大厂上线标准」梳理 9 个维度（功能地图 / 合规审核 / 工程质量 / 性能容量 / 稳定性可观测 / 数据安全 / 运营增长 / 风险登记 / 30 项签字清单），逐项给出现状、缺口、优先级与动作；P0 缺口集中在备案、后台隐私指引、云开发付费环境、账号注销、图片内容安全、云函数告警与真机验证。
 - **测试**：18 个套件 **470 项**全绿（原 441 + v18 29），真实档案 12 条在册 / 3 条报废、¥400.11、累计穿着 42，数据零污染。
+
+### 9.14 账号注销、图片内容安全、告警与隐私（本轮）
+
+- **账号注销**（设置 → 数据管理 → 危险操作 → 注销账号）：
+  - `login` 云函数新增 `action: 'deleteAccount'`，必须显式传 `confirm: 'DELETE-MY-ACCOUNT'`；支持 `dryRun: true` 只统计不删除。
+  - 删除顺序：云存储图片/头像（每批 50）→ `stockings`/`events`/`dicts`/`feedbacks` → `users` 文档；任一步失败返回 500 并提示「已删除的数据不会恢复」（幂等，可重试）。
+  - 客户端三步确认（说明影响 → 输入「注销」→ 执行），成功后清本地缓存与登录态、回登录页；同一微信号再进入即为全新账号。
+- **图片内容安全（异步）**：同步 `imgSecCheck` 已于 2021 年停止更新且限制 750×1334/1MB，本应用压缩后长边 1080 会超限，因此改为 `security.mediaCheckAsync`：
+  - 新增 `mediacheck` 云函数：`submit`（≤9 张、只收 `cloud://`、逐张送检并写 `media_checks`，30 次/分限流）、`status`（按 fileID 返回 pass/review/risky）、`onPush`（处理 `wxa_media_check` 推送：risky 时删除文件并从档案 `images` 摘掉）。
+  - 客户端：记录页上传成功后自动送检（去重、失败静默），详情页打开时过滤 `risky` 图片。
+  - **需要在公众平台 → 开发管理 → 消息推送里把事件推送到云函数 `mediacheck`**，risky 结果才会自动闭环；未配置时图片停在 pending，不影响功能。
+- **云函数可告警**：此前 8 个函数 catch 后统一 `return {code:500}`，平台的「错误次数」永远不增长 → 告警永远不响。现改为：业务错误（400/401/403/404/409/429）照旧返回 code；未预期异常先写结构化日志（`level=error` + 函数名 + action + 脱敏 openid + 错误摘要 + 时间）再 `throw`，让平台能统计错误次数。
+- **隐私授权**：公众平台声明只是后台登记，代码侧还需在 `client/app.json` 开启 `"__usePrivacyCheck__": true`，首次调用相册/剪贴板/头像昵称等隐私接口时由框架拉起官方隐私弹窗；不注册自定义 `onNeedPrivacyAuthorization` 避免误 resolve 不存在的按钮 id。
+- **运维文档**：新增 [`docs/ALERTING.md`](docs/ALERTING.md)（告警能配什么/不能配什么、配置步骤、可回滚的验证方法、monitor 兜底方案）、[`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md)（6 机型 × 弱网/异常网络验收清单）、[`docs/CONSOLE-EVIDENCE.md`](docs/CONSOLE-EVIDENCE.md)（集合权限/索引/存储权限/函数超时/消息推送/隐私指引/越权自测的留证清单）。
 
 ## 11. 仓库隐私
 

@@ -29,6 +29,7 @@ App({
   onLaunch() {
     this.initNavMetrics()
     this.initCloud()
+    this.initPrivacy()
     if (this.hasLoggedOut()) {
       this.globalData.loggedOut = true
       return
@@ -36,6 +37,22 @@ App({
     this.login().then(() => this.prefetchExtras()).catch((err) => {
       console.warn('[app] 登录失败：', ui.errorText(err))
     })
+  },
+  /**
+   * 隐私授权说明：公众平台已声明「用户隐私保护指引」，代码侧只需在 app.json 开启
+   * __usePrivacyCheck__，首次调用相册/摄像头/剪贴板/头像昵称等隐私接口时由框架自动
+   * 拉起官方隐私弹窗。这里不再注册 onNeedPrivacyAuthorization 自定义弹窗，
+   * 避免 resolve 了一个并不存在的按钮 id 反而让隐私接口无响应。
+   */
+  initPrivacy() {
+    if (typeof wx.getPrivacySetting === 'function') {
+      wx.getPrivacySetting({
+        success: (res) => {
+          logger.info('app', 'privacy', 'needAuthorization=' + (res && res.needAuthorization))
+        },
+        fail: () => {}
+      })
+    }
   },
   // 全局脚本错误与未捕获的 Promise 异常统一记入实时日志，便于上线后定位（不上报任何档案内容）
   onError(message) {

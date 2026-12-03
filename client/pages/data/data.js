@@ -4,11 +4,13 @@ const ui = require('../../utils/ui')
 const store = require('../../utils/store')
 
 const PURGE_CONFIRM_TEXT = '确认清空'
+const DELETE_ACCOUNT_CONFIRM_TEXT = '注销'
 
 Page({
   data: {
     exporting: false,
-    purging: false
+    purging: false,
+    deletingAccount: false
   },
 
   // 导出备份：把云函数返回的全量数据转成 JSON 文本复制到剪贴板，并提示档案/记录条数
@@ -76,6 +78,62 @@ Page({
       })
     }).catch(function (err) {
       ui.errorToast(err)
+    })
+  },
+
+  // 注销账号三步确认：说明影响 → 手动输入「注销」→ 调用删除接口，成功后清本地状态回登录页
+  deleteAccount() {
+    if (this.data.deletingAccount) return
+    const self = this
+    ui.confirm('将删除你的账号与全部数据：档案、穿着记录、自定义字典、意见反馈、云端图片和头像，删除后无法恢复。\n只想清空档案请用「清空全部数据」。', {
+      title: '注销账号',
+      confirmText: '继续',
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return null
+      return ui.prompt('再确认一次', '请输入“' + DELETE_ACCOUNT_CONFIRM_TEXT + '”', '').then(function (input) {
+        if (input === null) return null
+        if (input !== DELETE_ACCOUNT_CONFIRM_TEXT) {
+          ui.toast('输入不匹配，已取消')
+          return null
+        }
+        return self.runDeleteAccount()
+      })
+    }).catch(function (err) {
+      ui.errorToast(err)
+    })
+  },
+
+  // 真正执行注销：清除本地缓存与登录态，回到登录页（该微信号再次进入即为全新账号）
+  runDeleteAccount() {
+    const self = this
+    const app = getApp()
+    this.setData({ deletingAccount: true })
+    const loading = ui.loading('正在注销')
+    return cloudApi.deleteAccount('DELETE-MY-ACCOUNT').then(function (res) {
+      loading.hide()
+      self.setData({ deletingAccount: false })
+      store.markAllDirty()
+      store.clearCache()
+      wx.clearStorageSync()
+      if (app && app.globalData) {
+        app.globalData.loggedOut = true
+        app.globalData.openid = ''
+        app.globalData.user = null
+        app.globalData.loginReady = null
+      }
+      const payload = res || {}
+      let text = '账号已注销'
+      if (payload.stockings) text += '，删除档案 ' + payload.stockings + ' 条'
+      if (payload.events) text += '、记录 ' + payload.events + ' 条'
+      ui.toast(text, 'success', 2400)
+      setTimeout(function () {
+        wx.reLaunch({ url: '/pages/login/login' })
+      }, 1000)
+    }).catch(function (err) {
+      loading.hide()
+      self.setData({ deletingAccount: false })
+      ui.errorToast('注销失败：' + ui.errorText(err))
     })
   },
 
