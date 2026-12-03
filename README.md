@@ -538,7 +538,7 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
   - **需要在公众平台 → 开发管理 → 消息推送里把事件推送到云函数 `mediacheck`**，risky 结果才会自动闭环；未配置时图片停在 pending，不影响功能。
 - **云函数可告警**：此前 8 个函数 catch 后统一 `return {code:500}`，平台的「错误次数」永远不增长 → 告警永远不响。现改为：业务错误（400/401/403/404/409/429）照旧返回 code；未预期异常先写结构化日志（`level=error` + 函数名 + action + 脱敏 openid + 错误摘要 + 时间）再 `throw`，让平台能统计错误次数。
 - **隐私授权**：公众平台声明只是后台登记，代码侧还需在 `client/app.json` 开启 `"__usePrivacyCheck__": true`，首次调用相册/剪贴板/头像昵称等隐私接口时由框架拉起官方隐私弹窗；不注册自定义 `onNeedPrivacyAuthorization` 避免误 resolve 不存在的按钮 id。
-- **运维文档**：新增 [`docs/GO-LIVE-MANUAL.md`](docs/GO-LIVE-MANUAL.md)（上线前手工操作指导书：部署自检、消息推送绑定、告警配置与验证、控制台留证、第二账号注销验证、隐私核对、真机抽测、签字清单）、[`docs/ALERTING.md`](docs/ALERTING.md)（告警能配什么/不能配什么、配置步骤、可回滚的验证方法、monitor 兜底方案）、[`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md)（6 机型 × 弱网/异常网络验收清单）、[`docs/CONSOLE-EVIDENCE.md`](docs/CONSOLE-EVIDENCE.md)（集合权限/索引/存储权限/函数超时/消息推送/隐私指引/越权自测的留证清单）。
+- **运维文档**：新增 [`docs/GO-LIVE-MANUAL.md`](docs/GO-LIVE-MANUAL.md)（上线前手工操作指导书：部署自检、消息推送绑定、告警配置与验证、控制台留证、第二账号注销验证、隐私核对、真机抽测、签字清单）、[`docs/ALERTING.md`](docs/ALERTING.md)（告警能配什么/不能配什么、配置步骤、可回滚的验证方法、monitor 兜底方案）、[`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md)（6 机型 × 弱网/异常网络验收清单）、[`docs/CONSOLE-EVIDENCE.md`](docs/CONSOLE-EVIDENCE.md)（集合权限/索引/存储权限/函数超时/消息推送/隐私指引/越权自测的留证清单）、[`docs/CLOUDRUN-INTEGRATION.md`](docs/CLOUDRUN-INTEGRATION.md)（小程序 ↔ 微信云托管 Django 服务对接：`callContainer`、`X-WX-OPENID`、Django 中间件与控制台开关）。
 
 ## 11. 仓库隐私
 
