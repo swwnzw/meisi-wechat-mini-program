@@ -21,6 +21,36 @@ function getWebhook() {
   } catch (err) {}
   return String(fromFile || process.env.WECOM_WEBHOOK || '').trim()
 }
+// 告警 token：HTTP 访问服务是公网地址，拉取（fetch/ack）必须带 token；
+// 优先读 config.local.js 的 token，其次读环境变量 MONITOR_TOKEN；两者都没配时一律拒绝。
+function getToken() {
+  let fromFile = ''
+  try {
+    fromFile = require('./config.local').token || ''
+  } catch (err) {}
+  return String(fromFile || process.env.MONITOR_TOKEN || '').trim()
+}
+// 安全解析 JSON 字符串（失败返回空对象，绝不抛错）
+function safeJson(raw) {
+  try {
+    return JSON.parse(typeof raw === 'string' ? raw : JSON.stringify(raw)) || {}
+  } catch (err) {
+    return {}
+  }
+}
+// 从 query / header / body 任一处取 token（HTTP 访问服务走 query 或 header 最方便）
+function readToken(input) {
+  const query = input.queryStringParameters || {}
+  const headers = input.headers || {}
+  const body = input.body ? safeJson(input.body) : {}
+  return String(query.token || headers['x-monitor-token'] || headers['X-Monitor-Token'] || body.token || input.token || '').trim()
+}
+// 鉴权：未配置 token 时视为不可用（避免公网裸奔）
+function authorized(input) {
+  const expect = getToken()
+  if (!expect) return false
+  return readToken(input) === expect
+}
 // 发送 markdown 消息到企业微信群机器人；返回 { ok, errcode, errmsg }
 function postWecom(webhook, markdown) {
   return new Promise((resolve) => {
@@ -158,7 +188,47 @@ async function init() {
   }
   return ok({ created: created })
 }
-const HANDLERS = { check: check, test: test, status: status, init: init }
+// 拉取模式：把未发送异常原样交给外部（本机 DSH 值守脚本 / 任意巡检查询方），不在这里发送
+async function fetchAlerts(input) {
+  if (!authorized(input)) return fail(401, 'token 不正确，或未配置 config.local.js 的 token / 环境变量 MONITOR_TOKEN')
+  const since = Date.now() - CHECK_WINDOW_MS
+  let list = []
+  try {
+    const res = await db.collection(COL_ERRORS).where({ sent: false, at: db.command.gt(since) })
+      .orderBy('at', 'desc').limit(50).get()
+    list = res.data || []
+  } catch (err) {
+    return fail(500, '读取 ops_errors 失败（集合可能还未创建）: ' + String(err && err.message || err).slice(0, 120))
+  }
+  return ok({
+    pending: list.length,
+    serverTime: Date.now(),
+    windowMinutes: CHECK_WINDOW_MS / 60000,
+    markdown: buildMarkdown(list),
+    alerts: list.map((x) => ({
+      id: x._id,
+      fn: x.fn,
+      action: String(x.action || ''),
+      msg: String(x.msg || '').slice(0, 200),
+      at: x.at
+    }))
+  })
+}
+// 确认送达：外部把告警投递成功后回执，避免重复提醒
+async function ack(input) {
+  if (!authorized(input)) return fail(401, 'token 不正确，或未配置 config.local.js 的 token / 环境变量 MONITOR_TOKEN')
+  const body = input.body ? safeJson(input.body) : {}
+  const ids = Array.isArray(input.ids) ? input.ids : (Array.isArray(body.ids) ? body.ids : [])
+  let acked = 0
+  for (const id of ids.slice(0, 50)) {
+    try {
+      await db.collection(COL_ERRORS).doc(String(id)).update({ data: { sent: true, sentAt: Date.now(), by: 'pull' } })
+      acked += 1
+    } catch (err) {}
+  }
+  return ok({ acked: acked, requested: ids.length })
+}
+const HANDLERS = { check: check, test: test, status: status, init: init, fetch: fetchAlerts, ack: ack }
 /**
  * 云函数入口：定时触发直接巡检；手动调用按 action 分发
  * @param {object} event 定时器事件或 { action }
@@ -166,6 +236,13 @@ const HANDLERS = { check: check, test: test, status: status, init: init }
  */
 exports.main = async function (event) {
   const input = event || {}
+  // HTTP 访问服务调用时，action/ids/token 可能只在 body 里（POST + JSON），补一层兜底
+  if (input.body) {
+    const parsed = safeJson(input.body)
+    if (!input.action && parsed.action) input.action = parsed.action
+    if (!input.ids && parsed.ids) input.ids = parsed.ids
+    if (!input.token && parsed.token) input.token = parsed.token
+  }
   const isTimer = input.Type === 'Timer' || input.TriggerName || input.type === 'timer'
   if (isTimer) return check()
   const action = String(input.action || 'check').slice(0, 20)

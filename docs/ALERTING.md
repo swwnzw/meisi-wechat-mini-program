@@ -67,6 +67,21 @@
 
 > 客户端不会传 `__alertTest`，该分支只在手动云端测试时可达；若担心长期留存，验证后删掉即可。
 
+## 4.5 拉取模式：把告警投到「DSH 值守聊天」
+
+云函数只能出网、**到不了本机 127.0.0.1**，所以「微信里直接收告警」采用**本机主动拉**：
+
+1. `monitor` 新增两个动作（必须配合 `config.local.js` 的 `token`，未配置则一律 401）：
+   - `action=fetch`：返回最近 15 分钟未发送的 `ops_errors`（`pending`、`markdown`、`alerts[{id,fn,action,msg,at}]`）。
+   - `action=ack` + `{ ids: [...] }`：投递成功后回执，把记录标记 `sent:true`，避免重复提醒。
+2. 云开发控制台给 `monitor` 开 HTTP 访问服务，路径如 `/alert`，得到
+   `https://cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com/alert`（HTTP 访问服务属付费能力，免费套餐不支持）。
+3. 本机 `C:\Users\liuzhuangzhuang\.dsh\im\ops\` 下：
+   - `alert-bridge.ps1`：拉取 → 投递到 DSH IM 投递接口 → ack；日志写 `bridge.log`。
+   - `config.json`：`pullUrl`（HTTP 访问地址）、`token`（与 `config.local.js` 一致）、`botId`、`targetId`、可选 `deliveryUrl`（不填则按进程探测 DSH 端口）。
+   - 计划任务 `DSH-CloudBase-AlertBridge` 每 5 分钟跑一次（Launched via powershell -NoProfile -File ... -Log）。
+4. 验证：在 `stocking` 临时 `throw new Error('ALERT_TEST')` → 云端测试 → 5 分钟内本机 bridge 把 markdown 投到聊天里 → 回滚。
+
 ## 5. 兜底方案（官方告警不够用时）
 
 官方告警只有「错误次数/运行时间 + 公众号/群」，没有错误率、没有 P95、没有并发。业务量上来后建议加一层自建巡检：
