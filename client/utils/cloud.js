@@ -266,13 +266,21 @@ function deleteAccount(confirm, dryRun) {
 }
 function analytics(action, payload) {
   return callFunction('analytics', Object.assign({ action: action }, payload || {}))
-}module.exports = {
+}
+
+/** 订阅消息：保存授权 / 发送提醒 */
+function subscribe(action, payload) {
+  return callFunction('subscribe', Object.assign({ action: action }, payload || {}))
+}
+
+module.exports = {
   stocking: stocking,
   stats: stats,
   dict: dict,
   feedback: feedback,
   admin: admin,
   analytics: analytics,
+  subscribe: subscribe,
   login: login,
   seed: seed,
   uploadImage: uploadImage,

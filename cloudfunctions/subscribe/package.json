@@ -1,0 +1,9 @@
+{
+  "name": "subscribe",
+  "version": "1.0.0",
+  "description": "订阅消息：保存授权、按模板发送待洗/久未穿提醒",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "2.6.3"
+  }
+}

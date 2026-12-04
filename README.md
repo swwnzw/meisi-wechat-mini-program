@@ -551,3 +551,29 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - 本项目代码采用 **MIT License**，见 [LICENSE](LICENSE)。
 - 第三方依赖、字体与图标来源声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)：小程序端无第三方代码、无字体文件、图标为自绘；云函数仅依赖 MIT 的 `wx-server-sdk`（服务端安装，不随小程序分发）。
 - 安全扫描结论、已修复项与残余风险见 [SECURITY.md](SECURITY.md)。
+
+## 9.13 订阅消息（待洗 / 久未穿提醒）
+
+**为什么做**：用户不会天天打开小程序，待洗的丝袜和两个月没穿的条目需要被动提醒。
+
+**当前状态**：代码已就绪并部署（云函数 `subscribe`，3 files / 3.2 KB），但**模板 ID 还没申请**，
+所以设置页点「待洗 / 久未穿提醒」只会提示「开发者还没配置模板」，云函数定时任务跑起来也是 `skipped: template-missing`。
+
+**申请与配置步骤（需要在微信公众平台操作，约 3 分钟）**：
+
+1. 微信公众平台 → 小程序 → 功能 → **订阅消息** → 我的模板 → 选用模板。
+2. 建议选这三类（名称可能略有差异，按自己账号能选的来）：
+   - 待洗衣物提醒（字段：衣物数量 / 衣物名称 / 温馨提示）
+   - 长期未穿提醒（字段：未穿天数 / 衣物名称 / 温馨提示）
+   - 反馈处理完成（字段：反馈内容 / 处理结果 / 回复时间）
+3. 每条模板复制「模板 ID」（形如 `Xk3...`）。
+4. 填两处：
+   - 客户端：`client/utils/subscribe-templates.js` 的 `WASH / IDLE / FEEDBACK`（模板 ID 不是密钥，可以进仓库）。
+   - 云端：云函数 `subscribe` 的环境变量 `TEMPLATE_WASH / TEMPLATE_IDLE / TEMPLATE_FEEDBACK`
+     （云托管式配置：云开发控制台 → 云函数 → subscribe → 版本与配置 → 配置 → 环境变量）。
+5. 重新部署 `subscribe`，在设置页点一次「待洗 / 久未穿提醒」完成订阅授权。
+
+**工作机制**：`wx.requestSubscribeMessage` → 云函数 `subscribe` 的 `save` 落库 `subscriptions`；
+云函数定时触发器 `0 0 20 * * * *`（每天 20:00）调 `remind`，对有 `NEED_WASH` 的档案发待洗提醒、
+对 `IN_USE` 且 `lastWorn` 超过 60 天的发久未穿提醒；每人每天每类最多一条（`subscribe_sent` 去重，失败也记原因）。
+批量上限每次 1000 条档案、单次订阅只能推一次，因此提醒频率要克制。
