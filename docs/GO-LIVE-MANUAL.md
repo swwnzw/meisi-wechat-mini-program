@@ -411,20 +411,25 @@ git config --unset http.sslVerify
 git config --global --unset http.sslVerify
 ```
 
-若公司网络有代理/自签证书，删除后会报 `SSL certificate problem`，此时**不要**重新关校验，改为指定证书：
+删除后若推送 GitHub 报 `SSL certificate problem: unable to get local issuer certificate`（本机实测就是这样）：**不要**重新关校验，改用 Windows 证书存储：
 
 ```powershell
-git config --global http.sslCAInfo "C:\path\to\corporate-ca.pem"
+git config --global http.sslBackend schannel
 ```
+
+> 原因：Git for Windows 自带的 OpenSSL + `ca-bundle.crt` 在本机不认 GitHub 的证书链；`schannel` 走 Windows 系统证书库，既能正常校验又不会报错。若公司网络有自签证书，则改为 `git config --global http.sslCAInfo "C:\path\to\corporate-ca.pem"`。
 
 ### 8.3 验证
 
 ```powershell
 git ls-remote origin | Select-Object -First 1
 git push origin main
+git -C D:\Fpan\swjilu\miniprogram push gitee main
 ```
 
 预期：正常返回远程分支、推送成功，且不再出现 `TLS certificate verification has been disabled` 警告。
+
+> **2026-12-05 实测**：`http.sslVerify` 仓库级与全局级原本都是 `false`，已全部 unset；改用 `http.sslBackend=schannel` 后 `origin`（GitHub）与 `gitee` 双远端推送均成功，最终 `差量 0 / 0`。
 
 ---
 
@@ -434,8 +439,8 @@ git push origin main
 
 - [ ] 1. 8 个云函数已部署，1.4 自检表全 `code:0`
 - [ ] 2. 公众平台消息推送已绑定 `mediacheck`，正常图片送检后 `status=pass`
-- [ ] 3. 基础告警两个渠道已启用；3 条自定义告警已创建并验证过一次「错误次数 +1 → 告警到达」，临时测试分支已删除并重新部署
-- [ ] 4. 控制台权限/索引/存储/超时/白名单/越权 6 项已截图留证
+- [ ] 3. 告警策略已按 3.2 核对（至少 1 条「云函数错误次数」），并验证过一次「错误次数 +1 → We 分析平台出现告警记录」，临时测试分支已删除并重新部署
+- [ ] 4. 控制台权限/索引/存储/超时/白名单/越权 6 项已截图留证（权限、存储、超时已实测通过；索引还差若干条，越权待第二账号）
 - [ ] 5. 第二账号注销全流程验证通过，数据确实删除
 - [ ] 6. 隐私指引已按对照表更新并审核通过；首次授权会弹官方隐私弹窗
 - [ ] 7. 真机/弱网 6 项抽测完成，无阻塞问题
