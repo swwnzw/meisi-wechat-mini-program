@@ -16,6 +16,7 @@ const FLUSH_INTERVAL = 20 * 1000
 let queue = []
 let flushing = false
 let timer = null
+let failStreak = 0
 
 /** 从 storage 恢复上次未发出去的队列 */
 function restore() {
@@ -42,35 +43,44 @@ function persist() {
   }
 }
 
-/** 真正上报；失败保留队列 */
+/** 真正上报；失败保留队列（连续失败会退避，避免云函数限流时疯狂重试烧数据） */
 function flush() {
   if (flushing || !queue.length) return Promise.resolve()
   flushing = true
   const batch = queue.slice(0, 20)
+  let progressed = false
   return cloudApi
     .analytics('report', { events: batch })
     .then(function (res) {
-      // 云函数可能返回 {code:500}（例如集合不存在），这种情况不能出队，否则数据会丢
+      // 云函数可能返回非 0（集合不存在/触发限流），这种情况不能出队，否则数据会丢
       if (!res || res.code !== 0) return
       queue = queue.slice(batch.length)
       persist()
+      progressed = true
+      failStreak = 0
     })
     .catch(function () {
       // 网络/云函数异常：保留队列，下次再发
     })
     .then(function () {
       flushing = false
+      if (!progressed) {
+        // 失败一次就停，等下一次定时器/下次进入页面再试，绝不在这里递归
+        failStreak += 1
+        schedule(Math.min(FLUSH_INTERVAL * Math.pow(2, failStreak), 10 * 60 * 1000))
+        return null
+      }
       if (queue.length >= FLUSH_SIZE) return flush()
       return null
     })
 }
 
-function schedule() {
+function schedule(delay) {
   if (timer) return
   timer = setTimeout(function () {
     timer = null
     flush()
-  }, FLUSH_INTERVAL)
+  }, delay || FLUSH_INTERVAL)
 }
 
 /**

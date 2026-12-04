@@ -1,5 +1,6 @@
 // 云函数：subscribe —— 订阅消息授权保存 + 定时提醒发送
-// 依赖：云开发订阅消息（openapi.subscribeMessage.send），需在小程序后台申请模板并把模板 ID 配到环境变量。
+// 依赖：云开发订阅消息（openapi.subscribeMessage.send），需在小程序后台申请模板并把模板 ID
+// 配到 config.local.js（不进仓库）或云函数环境变量 TEMPLATE_WASH / TEMPLATE_IDLE / TEMPLATE_FEEDBACK。
 const cloud = require('wx-server-sdk')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
@@ -10,8 +11,24 @@ const COL_SUBSCRIPTIONS = 'subscriptions'
 const COL_QUOTA = 'subscribe_sent'
 const COL_STOCKINGS = 'stockings'
 
-/** 每种提醒对应的模板 ID（在云开发控制台 → 云函数 subscribe → 环境变量里配置） */
+/** 本机配置（可选）：cloudfunctions/subscribe/config.local.js */
+let localConfig = {}
+try {
+  // eslint-disable-next-line global-require
+  localConfig = require('./config.local') || {}
+} catch (err) {
+  localConfig = {}
+}
+
+function localTemplate(kind) {
+  const map = localConfig.templates || {}
+  return map[kind] || ''
+}
+
+/** 每种提醒对应的模板 ID：本机配置优先，其次环境变量 */
 function templateOf(kind) {
+  const local = localTemplate(kind)
+  if (local) return local
   const map = {
     wash: process.env.TEMPLATE_WASH || '',
     idle: process.env.TEMPLATE_IDLE || '',
@@ -91,9 +108,10 @@ async function send(openid, kind, event) {
     await markSent(openid, kind, dateKey, true)
     return { sent: true, kind: kind }
   } catch (err) {
-    const code = String((err && err.errCode) || (err && err.errCode === 0 ? 0 : '') || (err && err.errMsg) || err)
+    const raw = (err && (err.errCode || err.errMsg)) || err
+    const code = String(raw).slice(0, 120)
     await markSent(openid, kind, dateKey, false, code)
-    return { sent: false, kind: kind, error: code.slice(0, 120) }
+    return { sent: false, kind: kind, error: code }
   }
 }
 
@@ -136,6 +154,28 @@ async function idleTargets(days) {
   return map
 }
 
+/** 用当前真实数据拼一条待洗提醒的 data（字段名需与模板一致，可按后台模板字段改） */
+function washData(info) {
+  // 模板字段：道具名称 = {{thing1.DATA}}、到期时间 = {{time2.DATA}}、数量 = {{number5.DATA}}
+  const deadline = new Date(Date.now() + 3 * 86400000 + 8 * 3600000)
+  const timeText = deadline.toISOString().slice(0, 10) + ' 20:00'
+  return {
+    thing1: { value: String(info.sample || '衣橱里的丝袜').slice(0, 20) },
+    time2: { value: timeText },
+    number5: { value: info.count }
+  }
+}
+
+function idleData(info, days) {
+  const next = new Date(Date.now() + 7 * 86400000 + 8 * 3600000)
+  const timeText = next.toISOString().slice(0, 10) + ' 20:00'
+  return {
+    thing1: { value: String(info.sample || '衣橱里的丝袜').slice(0, 20) },
+    time2: { value: timeText },
+    number5: { value: info.count }
+  }
+}
+
 /** 定时任务入口：给每个符合条件的用户发提醒（每人每天每条最多一次） */
 async function remind(event) {
   const days = Math.max(7, Math.min(365, Number(event.days) || 60))
@@ -144,34 +184,32 @@ async function remind(event) {
   for (const openid of Object.keys(wash)) {
     const info = wash[openid]
     result.wash.push(
-      await send(openid, 'wash', {
-        page: 'pages/bills/bills?state=NEED_WASH',
-        data: {
-          thing1: { value: '待洗 ' + info.count + ' 条' },
-          thing2: { value: info.sample.slice(0, 20) || '衣橱里的丝袜' },
-          thing3: { value: '洗完记得标记哦' }
-        }
-      })
+      await send(openid, 'wash', { page: 'pages/bills/bills?state=NEED_WASH', data: washData(info) })
     )
   }
   const idle = await idleTargets(days)
   for (const openid of Object.keys(idle)) {
     const info = idle[openid]
-    result.idle.push(
-      await send(openid, 'idle', {
-        page: 'pages/bills/bills',
-        data: {
-          thing1: { value: days + ' 天没穿 ' + info.count + ' 条' },
-          thing2: { value: info.sample.slice(0, 20) || '衣橱里的丝袜' },
-          thing3: { value: '今天换一条？' }
-        }
-      })
-    )
+    result.idle.push(await send(openid, 'idle', { page: 'pages/bills/bills', data: idleData(info, days) }))
   }
   return result
 }
 
-const HANDLERS = { save: save, send: send, remind: remind }
+/** 调试用：返回当前模板配置与目标数量，不实际发送 */
+async function preview(event) {
+  const days = Math.max(7, Math.min(365, Number(event.days) || 60))
+  const wash = await washTargets()
+  const idle = await idleTargets(days)
+  const firstWash = Object.keys(wash)[0]
+  return {
+    templates: { wash: !!templateOf('wash'), idle: !!templateOf('idle'), feedback: !!templateOf('feedback') },
+    washTargets: Object.keys(wash).length,
+    idleTargets: Object.keys(idle).length,
+    sampleWashData: firstWash ? washData(wash[firstWash]) : null
+  }
+}
+
+const HANDLERS = { save: save, send: send, remind: remind, preview: preview }
 
 exports.main = async function (event) {
   const wxContext = cloud.getWXContext()
@@ -188,6 +226,8 @@ exports.main = async function (event) {
       // 只允许给自己发；批量/定时走 remind
       if (!openid) return { code: 401, msg: '缺少用户身份' }
       data = await send(openid, String(event.kind || ''), event)
+    } else if (action === 'preview') {
+      data = await preview(event)
     } else {
       data = await remind(event)
     }

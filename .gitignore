@@ -8,3 +8,4 @@ project.private.config.json
 _privacy_backup/
 cloudfunctions/admin/config.local.js
 cloudfunctions/monitor/config.local.js
+cloudfunctions/subscribe/config.local.js

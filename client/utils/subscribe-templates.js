@@ -6,7 +6,7 @@
  * 模板 ID 不是密钥，可以放在仓库里；但没申请之前保持为空，代码会自动跳过请求。
  */
 module.exports = {
-  WASH: '',
+  WASH: '5Q_Sl0vhEn4lOooK0I17DLNBJlw27ON1-4pYlBvz4AY',
   IDLE: '',
   FEEDBACK: ''
 }
