@@ -49,7 +49,9 @@ function flush() {
   const batch = queue.slice(0, 20)
   return cloudApi
     .analytics('report', { events: batch })
-    .then(function () {
+    .then(function (res) {
+      // 云函数可能返回 {code:500}（例如集合不存在），这种情况不能出队，否则数据会丢
+      if (!res || res.code !== 0) return
       queue = queue.slice(batch.length)
       persist()
     })
