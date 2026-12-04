@@ -177,6 +177,11 @@ Page({
       self.applySnapshot(snapshot)
       if (!snapshot.trashedKnown) self.loadTrashCount()
     }).catch(function (err) {
+      // 未登录不是网络故障：直接去登录页，别让首页显示「暂时连不上」
+      if (err && err.type === 'NEED_LOGIN') {
+        wx.reLaunch({ url: '/pages/login/login' })
+        return
+      }
       if (!self.data.hasData) self.setData({ loginError: plainError(err) })
     }).then(function () {
       self._loading = null

@@ -32,6 +32,8 @@ App({
     this.initPrivacy()
     if (this.hasLoggedOut()) {
       this.globalData.loggedOut = true
+      // 已退出登录时直接落到登录页，避免首页/统计页把「未登录」显示成「暂时连不上」
+      setTimeout(function () { wx.reLaunch({ url: '/' + LOGIN_ROUTE }) }, 0)
       return
     }
     this.login().then(() => this.prefetchExtras()).catch((err) => {
