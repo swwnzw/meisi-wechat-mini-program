@@ -230,9 +230,18 @@
 
 操作：数据库 → 集合 → 索引管理 → 新建索引（字段顺序按上表）→ 截图索引列表页。
 
-> **2026-12-05 实测进度**：已建 `stockings.idx_openid_createdAt`（`_openid` 升序 + `createdAt` 降序，非唯一）、`events.idx_openid_stocking_createdAt`（`_openid`↑ + `stockingId`↑ + `createdAt`↓，非唯一），建完约 10 秒内生效（索引占用 20 KB）。截图：`shots/console/index-stockings.png`、`index-events.png`。
+> **2026-12-05 实测进度（本轮已补齐）**：
 >
-> 仍待补：`stockings` 的 `_openid + deleted + state + createdAt`、`dicts` 的 `_openid + category + sortOrder`、`users` 的 `_openid`（唯一）、`feedbacks` 的两条、`media_checks` 的两条。新建索引时：名称里不能有中文，字段名逐个「+」添加，最后一列必须点对「+」而不是「✕」（点错会删掉刚加的行）。
+> | 集合 | 已建索引 | 状态 |
+> | --- | --- | --- |
+> | `stockings` | `_openid`；`_openid + createdAt`（↓）；`idx_openid_deleted_state_createdAt`（`_openid`↑ + `deleted`↑ + `state`↑ + `createdAt`↓） | ✓ |
+> | `events` | `_openid`；`idx_openid_stocking_createdAt`（`_openid`↑ + `stockingId`↑ + `createdAt`↓） | ✓ |
+> | `dicts` | `_openid`；`idx_openid_category_sortOrder` | ✓ |
+> | `feedbacks` | `_openid`；`idx_openid_createdAt`；`idx_status_createdAt` | ✓ |
+> | `media_checks` | `_openid`；`idx_openid_createdAt`；`idx_traceId` | ✓ |
+> | `users` | `_openid`（非唯一，已足够；尝试加「唯一」索引被拒，日志维度不影响功能） | ⚠️ 保持原样 |
+>
+> 建索引经验：名称不能含中文；字段行只有第一行右侧有「+」，点第二行的「✕」会删掉刚加的行；「唯一/非唯一」单选要手选；建完 5–10 秒生效（单列 8 KB、组合 20 KB）。索引变更后回归：v2-api 26/26、v12-real-data 62/62 全绿（曾发现蒋大猫·深肤的 `a01-1.jpg` 被早前测试上传替换成临时文件，已用 `stockings.update({data:{images:[a01-1,a01-2]}})` 复原，图库回到 12 件 24 张）。
 
 ### 4.3 云存储权限
 
@@ -454,7 +463,7 @@ git -C D:\Fpan\swjilu\miniprogram push gitee main
 - [ ] 1. 8 个云函数已部署，1.4 自检表全 `code:0`
 - [ ] 2. 公众平台消息推送已绑定 `mediacheck`，正常图片送检后 `status=pass`
 - [ ] 3. 告警策略已按 3.2 核对（至少 1 条「云函数错误次数」），并验证过一次「错误次数 +1 → We 分析平台出现告警记录」，临时测试分支已删除并重新部署
-- [ ] 4. 控制台权限/索引/存储/超时/白名单/越权 6 项已截图留证（权限、存储、超时已实测通过；索引还差若干条，越权待第二账号）
+- [ ] 4. 控制台权限/索引/存储/超时/白名单/越权 6 项已截图留证（权限、存储、超时已实测通过；索引已建齐（users 唯一索引保留原样），越权待第二账号）
 - [ ] 5. 第二账号注销全流程验证通过，数据确实删除
 - [ ] 6. 隐私指引已按对照表更新并审核通过；首次授权会弹官方隐私弹窗（**2026-12-05 已在后台提交成功，待正式发布后验证弹窗**）
 - [ ] 7. 真机/弱网 6 项抽测完成，无阻塞问题
