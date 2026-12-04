@@ -100,12 +100,35 @@ async function report(events, openid) {
   return { accepted: docs.length }
 }
 
+/**
+ * 批量清理（仅本机传确认口令时可用）：用于删掉测试/风暴产生的脏数据。
+ * 云端 SDK 的 remove 一次最多删 1000 条，循环到删完。
+ */
+async function purge(event) {
+  if (String(event.confirm || '') !== 'PURGE-ANALYTICS') {
+    return { removed: 0, error: '需要 confirm: PURGE-ANALYTICS' }
+  }
+  let removed = 0
+  for (let i = 0; i < 100; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await db.collection(COL).where({ _id: db.command.exists(true) }).remove()
+    const n = (res && res.stats && res.stats.removed) || 0
+    removed += n
+    if (!n) break
+  }
+  return { removed: removed }
+}
+
 exports.main = async (event) => {
   const action = (event && event.action) || ''
   const { OPENID } = cloud.getWXContext()
   try {
     if (action === 'report') {
       const data = await report(event.events, OPENID)
+      return { code: 0, data }
+    }
+    if (action === 'purge') {
+      const data = await purge(event)
       return { code: 0, data }
     }
     return { code: 400, msg: '未知动作' }
