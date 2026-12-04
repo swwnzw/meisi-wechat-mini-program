@@ -5,6 +5,7 @@ const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
 const tabbar = require('../../utils/tabbar')
+const track = require('../../utils/analytics.js').track
 const PAGE_SIZE = 20
 const HISTORY_KEY = 'ms:search-history'
 const HISTORY_MAX = 8
@@ -77,6 +78,7 @@ Page({
   },
   // 页面每次显示：同步 tabBar，消费跳转意图与脏标记，再决定读快照还是重新拉列表
   onShow() {
+    track('bills_view')
     this.syncTabBar()
     const intent = store.takeIntent()
     const hasIntent = !!(intent && (intent.view || intent.state || intent.keyword || intent.batchId))

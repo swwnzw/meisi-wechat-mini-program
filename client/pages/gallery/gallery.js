@@ -4,6 +4,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const store = require('../../utils/store')
 const C = require('../../utils/constants')
+const track = require('../../utils/analytics.js').track
 const PAGE_SIZE = C.PAGE_SIZE || 20
 const SNAP_PREFIX = 'gallery'
 const SNAP_TTL = 30 * 1000
@@ -49,6 +50,7 @@ Page({
   },
   // 每次显示：数据脏了先清快照；无数据时优先用快照秒开，过期再后台刷新
   onShow() {
+    track('gallery_view')
     const dirty = store.consumeDirty('gallery')
     if (dirty) {
       this.clearSnapshot()

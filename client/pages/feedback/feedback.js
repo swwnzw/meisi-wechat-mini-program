@@ -152,6 +152,7 @@ Page({
       try { wx.removeStorageSync(DRAFT_KEY) } catch (err) {}
       self.setData({ submitting: false, content: '', contact: '', lastFeedbackText: '' })
       self.loadLatest()
+      track('feedback_submit')
       ui.alertModal('反馈已提交，感谢你！\n我们会尽快在后台查看；如果留了联系方式，需要时会联系你。')
     }).catch(function (err) {
       self.setData({ submitting: false })

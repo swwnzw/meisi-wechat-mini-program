@@ -264,12 +264,15 @@ function mediaCheckStatus(fileIDs) {
 function deleteAccount(confirm, dryRun) {
   return callFunction('login', { action: 'deleteAccount', confirm: confirm, dryRun: !!dryRun })
 }
-module.exports = {
+function analytics(action, payload) {
+  return callFunction('analytics', Object.assign({ action: action }, payload || {}))
+}module.exports = {
   stocking: stocking,
   stats: stats,
   dict: dict,
   feedback: feedback,
   admin: admin,
+  analytics: analytics,
   login: login,
   seed: seed,
   uploadImage: uploadImage,

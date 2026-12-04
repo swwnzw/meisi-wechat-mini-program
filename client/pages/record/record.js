@@ -565,6 +565,7 @@ Page({
       store.markDirty('detail')
       self._dirty = false
       if (typeof wx.disableAlertBeforeUnload === 'function') wx.disableAlertBeforeUnload()
+      track('record_submit', { edit: isEdit ? 1 : 0, qty: payload.quantity || 1 })
       if (isEdit) {
         ui.toast('已保存修改', 'success', 1200)
       } else {

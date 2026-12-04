@@ -4,6 +4,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
+const track = require('../../utils/analytics.js').track
 const RECORD_PAGE_SIZE = 20
 const DAMAGE_FIELD_MAP = { types: 'typeIndex', levels: 'levelIndex', parts: 'partIndex' }
 const DAMAGE_SHEET_TITLES = { types: '损耗类型', levels: '损耗程度', parts: '部位' }
@@ -25,6 +26,7 @@ Page({
   },
   // 页面加载：校验路由参数里的档案 id，缺 id 直接报错，否则拉取详情
   onLoad(options) {
+    track('detail_view')
     const id = options && options.id ? options.id : ''
     if (!id) {
       this.setData({ loading: false, error: '没找到要打开的档案，请返回衣橱重新点一次' })

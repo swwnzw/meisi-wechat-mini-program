@@ -34,6 +34,7 @@ Page({
       loading.hide()
       self.setData({ logging: false, lastAccountMasked: app.lastAccountMasked() })
       ui.toast('登录成功', 'success')
+      track('login_success')
       setTimeout(function () {
         wx.switchTab({ url: '/pages/index/index' })
       }, 300)

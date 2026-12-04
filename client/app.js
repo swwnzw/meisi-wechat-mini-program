@@ -4,6 +4,7 @@ const cloudApi = require('./utils/cloud')
 const ui = require('./utils/ui')
 const store = require('./utils/store')
 const logger = require('./utils/logger')
+const track = require('./utils/analytics.js').track
 const PLACEHOLDER_ENV = '请填写你的云环境ID'
 const LOGOUT_KEY = 'ms:logged-out'
 const LAST_OPENID_KEY = 'ms:last-openid'
@@ -26,7 +27,13 @@ App({
     navMetrics: null
   },
   // 启动钩子：先算导航尺寸、初始化云开发；本机已退出登录时不再自动登录，否则静默拉起登录
+  // 切后台时尽量把埋点队列发出去（失败保留在 storage）
+  onHide() {
+    flushTrack()
+  },
+
   onLaunch() {
+    track('app_open')
     this.initNavMetrics()
     this.initCloud()
     this.initPrivacy()

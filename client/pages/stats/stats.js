@@ -5,6 +5,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const store = require('../../utils/store')
 const C = require('../../utils/constants')
+const track = require('../../utils/analytics.js').track
 const SNAP_KEY = 'stats'
 const SNAP_TTL = 60 * 1000
 const TREND_MAX_HEIGHT = 168
@@ -91,6 +92,7 @@ Page({
   },
   // 每次显示：同步底栏、检查数据是否变脏，必要时后台静默刷新统计
   onShow() {
+    track('stats_view')
     this.syncTabBar()
     const dirty = store.consumeDirty('stats')
     if (dirty) {

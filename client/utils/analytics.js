@@ -1,0 +1,109 @@
+/**
+ * 轻量埋点工具：批量、失败重试、本地缓存上限 100 条。
+ *
+ * 设计目标：埋点绝不能影响主流程 —— 任何异常都吞掉，最多丢数据。
+ * - 事件名必须与云函数 cloudfunctions/analytics/index.js 的 EVENTS 白名单一致；
+ * - 攒够 5 条或隔 20 秒上报一次；页面隐藏/退出时也会尝试 flush；
+ * - 网络失败时把队列写进 storage，下次启动继续发（最多保留 100 条）。
+ */
+const cloudApi = require('./cloud.js')
+
+const QUEUE_KEY = 'ms:analytics-queue'
+const MAX_QUEUE = 100
+const FLUSH_SIZE = 5
+const FLUSH_INTERVAL = 20 * 1000
+
+let queue = []
+let flushing = false
+let timer = null
+
+/** 从 storage 恢复上次未发出去的队列 */
+function restore() {
+  try {
+    const cached = wx.getStorageSync(QUEUE_KEY)
+    if (Array.isArray(cached) && cached.length) {
+      queue = queue.concat(cached).slice(-MAX_QUEUE)
+    }
+  } catch (err) {
+    // 缓存坏了就忽略
+  }
+}
+
+/** 把队列落盘，避免小程序被杀时丢事件 */
+function persist() {
+  try {
+    if (queue.length) {
+      wx.setStorageSync(QUEUE_KEY, queue.slice(-MAX_QUEUE))
+    } else {
+      wx.removeStorageSync(QUEUE_KEY)
+    }
+  } catch (err) {
+    // storage 不可用时放弃持久化
+  }
+}
+
+/** 真正上报；失败保留队列 */
+function flush() {
+  if (flushing || !queue.length) return Promise.resolve()
+  flushing = true
+  const batch = queue.slice(0, 20)
+  return cloudApi
+    .analytics('report', { events: batch })
+    .then(function () {
+      queue = queue.slice(batch.length)
+      persist()
+    })
+    .catch(function () {
+      // 网络/云函数异常：保留队列，下次再发
+    })
+    .then(function () {
+      flushing = false
+      if (queue.length >= FLUSH_SIZE) return flush()
+      return null
+    })
+}
+
+function schedule() {
+  if (timer) return
+  timer = setTimeout(function () {
+    timer = null
+    flush()
+  }, FLUSH_INTERVAL)
+}
+
+/**
+ * 记录一个事件。
+ * @param {string} event 事件名（白名单，见云函数）
+ * @param {object} [extra] 附加信息（只允许字符串/数字/布尔，≤5 个键）
+ * @param {string} [page] 页面路径，缺省取当前页面 route
+ */
+function track(event, extra, page) {
+  try {
+    if (!event) return
+    let route = page
+    if (!route) {
+      const pages = getCurrentPages()
+      const current = pages.length ? pages[pages.length - 1] : null
+      route = (current && current.route) || ''
+    }
+    queue.push({ event: String(event), page: String(route || '').slice(0, 64), extra: extra || {} })
+    if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE)
+    persist()
+    if (queue.length >= FLUSH_SIZE) {
+      flush()
+    } else {
+      schedule()
+    }
+  } catch (err) {
+    // 埋点失败不影响业务
+  }
+}
+
+/** 手动立即上报（如 onHide / onUnload） */
+function flushNow() {
+  return flush()
+}
+
+restore()
+
+module.exports = { track: track, flush: flushNow }

@@ -6,6 +6,7 @@ const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
 const wardrobe = require('../../utils/wardrobe')
+const track = require('../../utils/analytics.js').track
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const SNAP_KEY = 'index'
 const SNAP_TTL = 30 * 1000
@@ -68,6 +69,7 @@ Page({
   },
   // 页面每次显示：同步 tabBar 与问候语；有脏数据就丢掉快照重新拉，快照未过期则直接用缓存
   onShow() {
+    track('home_view')
     this.syncTabBar()
     this.refreshHeader()
     const dirty = store.consumeDirty('index')
