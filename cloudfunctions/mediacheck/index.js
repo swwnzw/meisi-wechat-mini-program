@@ -148,6 +148,11 @@ async function onPush(event) {
   const result = event.result || event.Result || {}
   const suggest = String(result.suggest || event.suggest || '').toLowerCase() || 'pass'
   const label = Number(result.label || event.label || 0) || 0
+  // 每次收到推送都留一条日志：排查「记录一直 pending」时，先看这里有没有日志，即可区分「微信没推」和「推了但没匹配上」
+  console.log(JSON.stringify({
+    level: 'info', fn: 'mediacheck', action: 'onPush', traceId: traceId, suggest: suggest,
+    label: label, hasResult: !!result, at: nowIso()
+  }))
   if (!traceId) return { errcode: 0 }
   try {
     const res = await db.collection(COL_CHECKS).where({ traceId: traceId }).limit(1).get()
