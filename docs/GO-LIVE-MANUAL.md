@@ -219,8 +219,14 @@
 | `{"action":"init"}` | `{"code":0,"data":{"created":[...]}}` | 首次创建集合；已创建则 `created` 为空数组 |
 | `{"action":"status"}` | `{"code":0,"data":{"configured":true,"pending":0,"total":0,...}}` | `configured:false` 说明 webhook 没读到 |
 | `{"action":"test"}` | `{"code":0,"data":{"sent":true}}` | **企业微信群 5 秒内收到「丝物手记 · 告警自检」** |
+| `{"action":"fakeError"}` | `{"code":0,"data":{"sent":true,"count":1}}` | 造一条测试异常并立即巡检，验证「写异常 → 聚合 → 推送」整链，群里收到「云函数异常」消息 |
+| `{"action":"clearTest"}` | `{"code":0,"data":{"removed":1}}` | 清理上一步造的测试记录（`action:'__selftest'`），避免污染巡检 |
 
-#### 3.5.4 验证真实异常链路（可回滚）
+> 实测记录（2026-12-05）：`test` 275 ms 返回 sent:true、`fakeError` 622 ms 返回 count:1 且记录 `sent:true`+`sentAt`、`clearTest` 105 ms 返回 removed:1，链路全部通过。
+
+#### 3.5.4 验证真实异常链路（可选择）
+
+推荐直接用 3.5.3 的 `fakeError`（无需改代码）。若想验证真实业务函数的异常也能被聚合：
 
 1. 临时在 `cloudfunctions/admin/index.js` 的 `exports.main` 最外层加 `if (event.action === '__alertTest') throw new Error('ALERT_TEST')`；
 2. 部署 admin → 云端测试 `{"action":"__alertTest"}`（会失败并写入 `ops_errors`）；

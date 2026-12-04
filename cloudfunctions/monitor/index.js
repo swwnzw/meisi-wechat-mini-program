@@ -228,7 +228,36 @@ async function ack(input) {
   }
   return ok({ acked: acked, requested: ids.length })
 }
-const HANDLERS = { check: check, test: test, status: status, init: init, fetch: fetchAlerts, ack: ack }
+/**
+ * 自检用：造一条测试异常写入 ops_errors，并立即跑一次巡检，
+ * 用于验证「写异常 → 聚合 → 推送企业微信」整条链路。
+ * 只写 fn='monitor'、action='__selftest' 的记录，便于事后清理。
+ */
+async function fakeError() {
+  const now = Date.now()
+  await db.collection(COL_ERRORS).add({
+    data: {
+      _openid: 'system',
+      fn: 'monitor',
+      action: '__selftest',
+      msg: 'SELF TEST：这是一条用于验证告警链路的测试异常，看到即说明机器人工作正常。',
+      at: now,
+      sent: false
+    }
+  })
+  return check()
+}
+
+/**
+ * 清理自检产生的测试异常记录（action = '__selftest'），避免污染巡检结果。
+ */
+async function clearTest() {
+  const res = await db.collection(COL_ERRORS).where({ action: '__selftest' }).remove()
+  const removed = (res && res.stats && res.stats.removed) || 0
+  return { removed: removed }
+}
+
+const HANDLERS = { check: check, test: test, status: status, init: init, fetch: fetchAlerts, ack: ack, fakeError: fakeError, clearTest: clearTest }
 /**
  * 云函数入口：定时触发直接巡检；手动调用按 action 分发
  * @param {object} event 定时器事件或 { action }
