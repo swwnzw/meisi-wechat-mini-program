@@ -1,4 +1,16 @@
 // 文件职责：字典云函数（云开发函数 dict）——维护用户自建的 8 类字典项（品牌/颜色/风格/材质/渠道/尺码/季节/场景）。
+
+// 把未预期异常写入 ops_errors，供 monitor 云函数聚合后推送到企业微信群机器人（写入失败不影响主流程）
+async function reportOpsError(fn, action, openid, err) {
+  try {
+    await db.collection('ops_errors').add({ data: {
+      _openid: 'system', fn: fn, action: String(action || '').slice(0, 40),
+      msg: String((err && (err.errMsg || err.message)) || err || 'unknown').slice(0, 400),
+      at: Date.now(), sent: false
+    } })
+  } catch (e) {}
+}
+
 // 路由入口：exports.main 按 event.action 分发：list 查询（可按 category 过滤）、add 新增，默认 list。
 // 鉴权方式：以 cloud.getWXContext().OPENID 作为唯一数据边界，查询与写入都强制带 _openid，未取到身份返回 401；
 // 按 action 做单实例内存限流（写 60 次/读 240 次每分钟），写入前做内容安全检测。
@@ -206,6 +218,7 @@ exports.main = async function (event) {
     if (isMissingCollection(err)) return fail(500, '云数据库集合不存在，请先创建 dicts 集合')
     // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
     console.error(JSON.stringify({ level: 'error', fn: 'dict', action: action, openid: maskOpenid(openid), err: sanitizeError(err, openid), at: new Date().toISOString() }))
+      await reportOpsError('dict', action, openid, err)
     throw err
   }
 }

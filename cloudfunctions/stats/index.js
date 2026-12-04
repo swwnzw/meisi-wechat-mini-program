@@ -1,4 +1,16 @@
 // 文件职责：统计云函数（云开发函数 stats）——为首页与统计页提供只读聚合：概览、状态分布、维度分布、月度趋势、成本与待办。
+
+// 把未预期异常写入 ops_errors，供 monitor 云函数聚合后推送到企业微信群机器人（写入失败不影响主流程）
+async function reportOpsError(fn, action, openid, err) {
+  try {
+    await db.collection('ops_errors').add({ data: {
+      _openid: 'system', fn: fn, action: String(action || '').slice(0, 40),
+      msg: String((err && (err.errMsg || err.message)) || err || 'unknown').slice(0, 400),
+      at: Date.now(), sent: false
+    } })
+  } catch (e) {}
+}
+
 // 路由入口：exports.main 按 event.action 分发（overview/states/dimension/trend/cost/todos/snapshot/home，默认 overview）。
 // 鉴权方式：以 cloud.getWXContext().OPENID 作为唯一数据边界，所有查询强制带 _openid（且排除回收站），未取到身份返回 401；
 // 读接口做单实例内存限流，避免脚本刷统计消耗数据库配额。
@@ -655,6 +667,7 @@ exports.main = async function (event) {
     }
     // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
     console.error(JSON.stringify({ level: 'error', fn: 'stats', action: action, openid: maskOpenid(openid), err: sanitizeError(err, openid), at: new Date().toISOString() }))
+      await reportOpsError('stats', action, openid, err)
     throw err
   }
 }

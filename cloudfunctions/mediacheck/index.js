@@ -206,6 +206,18 @@ async function removeImageFromStockings(openid, fileID) {
  * @param {object} event 入参
  * @returns {Promise<object>} 业务响应或 { errcode: 0 }
  */
+
+// 把未预期异常写入 ops_errors，供 monitor 云函数聚合后推送到企业微信群机器人（写入失败不影响主流程）
+async function reportOpsError(fn, action, openid, err) {
+  try {
+    await db.collection('ops_errors').add({ data: {
+      _openid: 'system', fn: fn, action: String(action || '').slice(0, 40),
+      msg: String((err && (err.errMsg || err.message)) || err || 'unknown').slice(0, 400),
+      at: Date.now(), sent: false
+    } })
+  } catch (e) {}
+}
+
 exports.main = async function (event) {
   if (!event || typeof event !== 'object') event = {}
   const isPush = event.Event === 'wxa_media_check' || event.MsgType === 'event' && event.TraceId
@@ -225,6 +237,7 @@ exports.main = async function (event) {
     if (isMissingCollection(err)) return { code: 500, msg: '云数据库集合不存在，请稍后重试' }
     // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
     console.error(JSON.stringify({ level: 'error', fn: 'mediacheck', action: action, openid: maskOpenid(openid), err: errText, at: new Date().toISOString() }))
+      await reportOpsError('mediacheck', action, openid, err)
     throw err
   }
 }

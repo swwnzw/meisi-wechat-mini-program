@@ -1,0 +1,9 @@
+{
+  "name": "monitor",
+  "version": "1.0.0",
+  "description": "巡检云函数：聚合 ops_errors 并推送企业微信群机器人",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "2.6.3"
+  }
+}

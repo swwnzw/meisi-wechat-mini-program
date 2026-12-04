@@ -184,16 +184,62 @@
 - 错误次数曲线是否真的 +1（没涨说明异常仍被 catch 住了）；
 - 告警条件是否写成「> 1 次」而实际只错了 1 次（改成 `> 0` 再测）。
 
-### 3.5 兜底方案（建议尽快做，因告警群已下线）
+### 3.5 企业微信群机器人（本轮已实现，推荐作为主通道）
 
-控制台告警只能看「函数级错误次数」，且渠道下线后没有即时通知。按 `docs/ALERTING.md` 第 4 节方案 A 增加 `monitor` 云函数：
+平台告警群下线后，即时通知改由自建链路承担：**各云函数把未预期异常写 `ops_errors` → `monitor` 每 5 分钟聚合 → POST 企业微信群机器人**。
 
-- 各函数捕获未预期异常时写 `ops_errors`（异步、失败不影响主流程）；
-- `monitor` 用定时触发器每 5 分钟聚合，P0 函数 ≥1 次、其他 ≥3 次即写 `ops_alerts`；
-- 同时 POST 企业微信群机器人（或公众号模板消息）实现即时通知；
-- `admin` 页增加「告警」页签读取两个集合。
+#### 3.5.1 代码与部署（已完成，无需重做）
 
-本轮**未实现**，属于后续迭代；在实现前，上线初期建议每天人工看一次 We 分析平台的告警记录。
+| 组件 | 位置 | 说明 |
+| --- | --- | --- |
+| 异常上报 | `cloudfunctions/*/index.js` 里的 `reportOpsError()` | 各函数 catch 里在 `throw` 前写一条 `ops_errors`（`_openid:'system'`、`fn`、`action`、`msg`≤400 字、`at`、`sent:false`）；写入失败静默，不影响主流程 |
+| 巡检函数 | `cloudfunctions/monitor/` | 动作 `check`（默认/定时）、`test`、`status`、`init` |
+| 定时触发器 | `cloudfunctions/monitor/config.json` | `0 */5 * * * * *`（每 5 分钟；触发器随部署上传，控制台「版本与配置 → 触发器」可核对） |
+| 集合 | `ops_errors`、`ops_state` | **权限必须设为「所有用户不可读写」**；已由 `monitor init` 创建并改好权限 |
+
+规则：只聚合最近 **15 分钟**内 `sent:false` 的记录；按 `fn + msg 前 80 字` 分组，最多列 8 类；相同签名 **30 分钟**内不重复推送（`ops_state` 记 `lastKey/lastAt`）；发送成功后逐条标记 `sent:true`；`ops_errors` 保留 **7 天**，每次巡检顺手清 50 条过期记录。
+
+> 定时器需要上传：`.\cli.bat cloud functions deploy --env cloud1-d4g1cv1j3de9d541c --project D:\Fpan\swjilu\miniprogram --names monitor --remote-npm-install` 会自动带上 `config.json` 里的 triggers。
+
+#### 3.5.2 配置 webhook（5 分钟）
+
+1. 企业微信（或微信企业号）里建一个群（可以只有自己，建议拉上另一位维护者）。
+2. 群右上角 **… → 群机器人 → 添加机器人 → 新建**，名字填「丝物手记告警」，复制 **Webhook 地址**（形如 `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxxxxxx`）。
+3. 二选一填进代码：
+   - **推荐（本地文件，已被 .gitignore 忽略）**：把 `cloudfunctions/monitor/config.local.example.js` 复制为 `config.local.js`，把 `webhook: ''` 填成上一步地址；
+   - 或云开发控制台 → 云函数 → `monitor` → 版本与配置 → 环境变量，新增 `WECOM_WEBHOOK` = 该地址。
+4. 重新部署 monitor（同 3.5.1 命令）。注意：`config.local.js` 会随云函数上传，但**不会进公开仓库**（`.gitignore` 已包含 `cloudfunctions/monitor/config.local.js`）。
+
+#### 3.5.3 自检（必做）
+
+云开发控制台 → 云函数 → `monitor` → 云端测试，依次运行：
+
+| 入参 | 预期返回 | 说明 |
+| --- | --- | --- |
+| `{"action":"init"}` | `{"code":0,"data":{"created":[...]}}` | 首次创建集合；已创建则 `created` 为空数组 |
+| `{"action":"status"}` | `{"code":0,"data":{"configured":true,"pending":0,"total":0,...}}` | `configured:false` 说明 webhook 没读到 |
+| `{"action":"test"}` | `{"code":0,"data":{"sent":true}}` | **企业微信群 5 秒内收到「丝物手记 · 告警自检」** |
+
+#### 3.5.4 验证真实异常链路（可回滚）
+
+1. 临时在 `cloudfunctions/admin/index.js` 的 `exports.main` 最外层加 `if (event.action === '__alertTest') throw new Error('ALERT_TEST')`；
+2. 部署 admin → 云端测试 `{"action":"__alertTest"}`（会失败并写入 `ops_errors`）；
+3. 等 5–10 分钟（或直接云端测试 `monitor` 的 `{"action":"check"}` 立即触发）；
+4. 预期：企业微信群收到「丝物手记 · 云函数异常」，内容含 `admin`、`__alertTest`、`ALERT_TEST`；
+5. 控制台 → 数据库 → `ops_errors` 里该条 `sent` 已变 `true`；
+6. **回滚**：删掉临时分支 → 重新部署 admin。
+
+#### 3.5.5 常见问题
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `test` 返回 500「未配置企业微信机器人 webhook」 | 既没有 `config.local.js` 也没配环境变量 | 按 3.5.2 配置后重新部署 |
+| `test` 返回 500「企业微信发送失败」 | webhook 失效 / 机器人被移出群 / key 错 | 群里重新添加机器人换地址 |
+| 群消息一直不来 | 定时触发器没上传 / monitor 未部署 | 控制台看 monitor 的「触发器」与「日志」 |
+| `status.pending` 一直增长 | 巡检没有在跑，或 webhook 一直失败 | 手动 `{"action":"check"}` 看返回错误 |
+| 群被刷屏 | 异常量很大 | 已有 30 分钟去重；如仍过多，改 `DEDUPE_WINDOW_MS` 或提高分组上限 |
+
+> 与平台告警的关系：企业微信机器人负责**即时通知**，控制台「自定义告警」负责**平台侧兜底统计**（We 分析平台看记录），两者互补，建议都保留。
 
 ---
 

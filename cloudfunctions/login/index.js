@@ -1,4 +1,16 @@
 // 文件职责：登录云函数（云开发函数 login）——完成微信身份识别，并为新用户建档 / 为老用户更新昵称、头像和最近登录时间。
+
+// 把未预期异常写入 ops_errors，供 monitor 云函数聚合后推送到企业微信群机器人（写入失败不影响主流程）
+async function reportOpsError(fn, action, openid, err) {
+  try {
+    await db.collection('ops_errors').add({ data: {
+      _openid: 'system', fn: fn, action: String(action || '').slice(0, 40),
+      msg: String((err && (err.errMsg || err.message)) || err || 'unknown').slice(0, 400),
+      at: Date.now(), sent: false
+    } })
+  } catch (e) {}
+}
+
 // 路由入口：exports.main 直接处理登录，不区分 action；event 可携带 nickname、avatarUrl。
 // 鉴权方式：从 cloud.getWXContext().OPENID 取微信身份（小程序内调用），未取到直接 401；同一 openid 单实例内存限流，返回前剥离 _openid 等私有字段。
 const cloud = require('wx-server-sdk')
@@ -198,6 +210,7 @@ exports.main = async function (event) {
     if (isMissingCollection(err)) return { code: 500, msg: '云数据库集合不存在，请先创建 users 集合' }
     // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
     console.error(JSON.stringify({ level: 'error', fn: 'login', action: 'login', openid: maskOpenid(OPENID), err: sanitizeError(err, OPENID), at: new Date().toISOString() }))
+      await reportOpsError('login', action, OPENID, err)
     throw err
   }
 }

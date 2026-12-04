@@ -1,4 +1,16 @@
 // 文件职责：档案核心云函数（云开发函数 stocking）——负责档案增删改查、状态机流转、事件流水、图片清理、数据导出与清库。
+
+// 把未预期异常写入 ops_errors，供 monitor 云函数聚合后推送到企业微信群机器人（写入失败不影响主流程）
+async function reportOpsError(fn, action, openid, err) {
+  try {
+    await db.collection('ops_errors').add({ data: {
+      _openid: 'system', fn: fn, action: String(action || '').slice(0, 40),
+      msg: String((err && (err.errMsg || err.message)) || err || 'unknown').slice(0, 400),
+      at: Date.now(), sent: false
+    } })
+  } catch (e) {}
+}
+
 // 路由入口：exports.main 按 event.action 查 HANDLERS 表分发（默认 list），未知 action 返回 400。
 // 鉴权方式：以 cloud.getWXContext().OPENID 为唯一数据归属，所有读写都强制带 _openid 条件（_id + _openid 双重校验，杜绝越权）；
 // 写操作另做内容安全检测，读/写按 action 分别限流，任何返回都不包含 _openid。
@@ -854,6 +866,7 @@ exports.main = async function (event) {
     if (isMissingCollection(err)) return fail(500, '云数据库集合不存在，请先创建 stockings / events 集合')
     // 未预期异常记录结构化日志后抛出：云开发「错误次数」才会增长，告警才能触发
     console.error(JSON.stringify({ level: 'error', fn: 'stocking', action: action, openid: maskOpenid(openid), err: sanitizeError(err, openid), at: new Date().toISOString() }))
+      await reportOpsError('stocking', action, openid, err)
     throw err
   }
 }
