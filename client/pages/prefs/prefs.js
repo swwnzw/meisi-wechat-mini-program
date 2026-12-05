@@ -13,7 +13,7 @@ Page({
   data: {
     version: config.APP_VERSION || '2.0.0',
     appName: config.APP_NAME || '丝物手记',
-    remindDesc: subscribe.configured() ? '点一下开启，待洗和久未穿会提醒你' : '开发者还没配置模板，暂时不可用',
+    remindDesc: subscribe.configured() ? '点一下开启，晚上提醒待洗和久未穿' : '提醒暂未开放，等模板配置',
     nickname: '',
     avatarUrl: '',
     avatarLetter: '丝',
@@ -76,20 +76,27 @@ Page({
     wx.navigateTo({ url: '/pages/feedback/feedback' })
   },
 
-  // 开启订阅提醒：弹一次微信订阅面板，授权结果回传云函数保存
+  // 开启订阅提醒：先说明会发什么，再弹微信订阅面板，授权结果回传云函数保存
   openRemind() {
+    const self = this
     if (!subscribe.configured()) {
       subscribe.request()
       return
     }
-    subscribe.request().then(function (res) {
-      if (res && res.ok) {
-        getApp().globalData.remindOn = true
-        getApp().globalData.remindDesc = '已开启，待洗和久未穿会提醒你'
-        const page = getCurrentPages()
-        const current = page[page.length - 1]
-        if (current && current.setData) current.setData({ remindDesc: '已开启，待洗和久未穿会提醒你' })
-      }
+    ui.confirm(
+      '开启后，晚上 20:00 会给你发两类提醒：\n' +
+        '· 有丝袜标成「待洗」时\n' +
+        '· 有丝袜超过 60 天没穿时\n\n' +
+        '每天最多一条，随时可以再来关掉。',
+      { title: '开启提醒', confirmText: '去开启' }
+    ).then(function (ok) {
+      if (!ok) return
+      subscribe.request().then(function (res) {
+        if (res && res.ok) {
+          getApp().globalData.remindOn = true
+          if (self && self.setData) self.setData({ remindDesc: '已开启，晚上提醒待洗和久未穿' })
+        }
+      })
     })
   },
 

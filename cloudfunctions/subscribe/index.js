@@ -69,9 +69,10 @@ async function save(openid, event) {
 
 /** 当天是否已给该 openid 发过这类提醒（每天最多一条） */
 async function sentToday(openid, kind, dateKey) {
+  // 只有「真的发送成功」才算当天已发；失败（未订阅/参数错误）不影响当天重试
   const res = await db
     .collection(COL_QUOTA)
-    .where({ _openid: openid, kind: kind, date: dateKey })
+    .where({ _openid: openid, kind: kind, date: dateKey, ok: true })
     .limit(1)
     .get()
   return res.data.length > 0
@@ -108,8 +109,9 @@ async function send(openid, kind, event) {
     await markSent(openid, kind, dateKey, true)
     return { sent: true, kind: kind }
   } catch (err) {
-    const raw = (err && (err.errCode || err.errMsg)) || err
-    const code = String(raw).slice(0, 120)
+    const code = String(
+      (err && err.errCode ? err.errCode + ':' : '') + ((err && err.errMsg) || err)
+    ).slice(0, 160)
     await markSent(openid, kind, dateKey, false, code)
     return { sent: false, kind: kind, error: code }
   }
@@ -155,24 +157,31 @@ async function idleTargets(days) {
 }
 
 /** 用当前真实数据拼一条待洗提醒的 data（字段名需与模板一致，可按后台模板字段改） */
+/** 微信 time 类型要求「2026年12月8日 20:00」这种中文格式 */
+function cnTime(ms) {
+  const t = new Date(ms + 8 * 3600000)
+  const y = t.getUTCFullYear()
+  const m = t.getUTCMonth() + 1
+  const d = t.getUTCDate()
+  const hh = String(t.getUTCHours()).padStart(2, '0')
+  const mm = String(t.getUTCMinutes()).padStart(2, '0')
+  return y + '年' + m + '月' + d + '日 ' + hh + ':' + mm
+}
+
 function washData(info) {
   // 模板字段：道具名称 = {{thing1.DATA}}、到期时间 = {{time2.DATA}}、数量 = {{number5.DATA}}
-  const deadline = new Date(Date.now() + 3 * 86400000 + 8 * 3600000)
-  const timeText = deadline.toISOString().slice(0, 10) + ' 20:00'
   return {
     thing1: { value: String(info.sample || '衣橱里的丝袜').slice(0, 20) },
-    time2: { value: timeText },
-    number5: { value: info.count }
+    time2: { value: cnTime(Date.now() + 3 * 86400000) },
+    number5: { value: Number(info.count) || 1 }
   }
 }
 
 function idleData(info, days) {
-  const next = new Date(Date.now() + 7 * 86400000 + 8 * 3600000)
-  const timeText = next.toISOString().slice(0, 10) + ' 20:00'
   return {
     thing1: { value: String(info.sample || '衣橱里的丝袜').slice(0, 20) },
-    time2: { value: timeText },
-    number5: { value: info.count }
+    time2: { value: cnTime(Date.now() + 7 * 86400000) },
+    number5: { value: Number(info.count) || 1 }
   }
 }
 

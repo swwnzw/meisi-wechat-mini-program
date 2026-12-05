@@ -26,7 +26,10 @@ function configured() {
 function request() {
   const ids = tmplIds()
   if (!ids.length) {
-    ui.alertModal('提醒还没开通', '开发者需要先在小程序后台申请订阅消息模板（待洗 / 久未穿 / 反馈处理完成），配置后这里就能用了。')
+    ui.alertModal(
+      '提醒暂未开放',
+      '需要先在小程序后台申请订阅消息模板（待洗 / 久未穿 / 反馈处理完成），\n配置好之后这里就能开启。'
+    )
     return Promise.resolve({ ok: false, reason: 'template-missing' })
   }
   return new Promise(function (resolve) {
@@ -43,11 +46,11 @@ function request() {
         cloudApi
           .subscribe('save', { tmplIds: ids, granted: granted, scene: 'prefs' })
           .then(function () {
-            ui.toast(anyOk ? '提醒已开启' : '本次未授权提醒')
+            ui.toast(anyOk ? '已开启，晚上会提醒你' : '这次没开，随时可以再来')
             resolve({ ok: anyOk, granted: granted })
           })
           .catch(function () {
-            ui.toast('授权已记录，稍后同步')
+            ui.toast('已记下你的选择')
             resolve({ ok: anyOk, granted: granted })
           })
       },
@@ -57,7 +60,7 @@ function request() {
           resolve({ ok: false, reason: 'cancel' })
           return
         }
-        ui.toast('订阅面板打不开，稍后再试')
+        ui.toast('订阅面板没打开，稍后再试')
         resolve({ ok: false, reason: 'fail', error: msg })
       }
     })
