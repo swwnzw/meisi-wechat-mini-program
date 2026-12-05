@@ -60,7 +60,15 @@ Page({
         adminsConfigured: !!(res && res.adminsConfigured),
         maskedOpenid: (res && res.maskedOpenid) || ''
       })
-      if (res && res.isAdmin) self.loadOverview()
+      if (res && res.isAdmin) {
+        self.loadOverview()
+        return
+      }
+      // 非管理员：静默退回首页，不向普通用户暴露「后台存在」这一事实；
+      // 仅当白名单未配置（开发者自身配置缺失）时保留提示，便于自查。
+      if (res && res.adminsConfigured) {
+        wx.reLaunch({ url: '/pages/index/index' })
+      }
     }).catch(function (err) {
       self.setData({ checking: false, isAdmin: false })
       ui.errorToast(err)

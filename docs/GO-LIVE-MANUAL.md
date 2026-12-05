@@ -541,3 +541,34 @@ A：不需要。只有第 3.4 节的临时测试分支改代码，必须删掉�
 
 **Q：备案还在进行中，能先上线吗？**
 A：不能。小程序必须先完成备案才能发布，代码侧已就绪，等备案通过即可按本指导书逐项完成。
+
+---
+
+## 12. 自定义域名 admin.siwushouji.cn（2026-12-06 状态：卡在备案）
+
+**目标**：管理后台（云托管服务 `yuntuoguan`）用 `https://admin.siwushouji.cn` 访问，替代默认域名。
+
+**已完成**
+1. DNSPod 已添加 `_cloudbase-challenge.admin` TXT = `cloud1-d4g1cv1j3de9d541c`（CloudBase 域名归属校验，控制台显示「域名归属校验通过」）。
+2. SSL 证书 `cubi9O6k`（admin.siwushouji.cn，TrustAsia C1 DV Free，2026-12-06 签发，2027-03-05 到期）已签发。
+3. 云托管服务 `yuntuoguan` 曾处于「已暂停（实例数 0）」，已用「更新服务 → 部署（分支 main）→ 自动切换流量」重新部署 **011 版本** 恢复；`/healthz` 与 `/login` 均返回 200。
+
+**当前阻塞**
+- 在 CloudBase「HTTP 网关 → 域名及路由 → 添加自定义域名」提交时返回：
+  `[InvalidParameter.HTTPServiceDomainNotICP] 域名未备案`（腾讯云与工信部数据同步需 1 小时）。
+- 结论：**ICP 备案通过前，自定义域名无法绑定**，与 DNS、证书配置无关。
+
+**备案通过后（建议同步 1 小时后再操作）按序执行**
+1. CloudBase → HTTP 网关 → 域名及路由 → 添加自定义域名：域名 `admin.siwushouji.cn`，接入方式「云开发接入」，证书选 `admin.siwushouji.cn - cubi9O6k`，协议 HTTP→HTTPS，确定。
+2. DNSPod 添加 CNAME：主机记录 `admin`，记录值 `cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com`（以控制台最终给出的 CNAME 目标为准）。
+3. 校验：`Resolve-DnsName admin.siwushouji.cn`，浏览器打开 `https://admin.siwushouji.cn/login` 确认可登录。
+
+**补充**
+- 旧证书 `cuTQYLsT` 已签发（`siwushouji.cn` + `www.siwushouji.cn`，2027-03-05 到期），可直接用于用户自己的网站。
+- `www` / 裸域的 A 记录仍指向 `111.229.47.13`，与 CloudBase 无关；`_cloudbase-challenge`、`_cloudbase-challenge.www` 两条 TXT 现在无害，可留待确认后再删。
+**更新（2026-12-06 01:35）**
+- CloudBase 侧域名 `admin.siwushouji.cn` 已加入列表（证书状态「正常」，状态仍「失败」）；路由管理里已出现同名分组。
+- DNSPod 已添加 `admin` CNAME → `cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com`，公网解析已验证：
+  `admin.siwushouji.cn CNAME cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com → 124.223.146.214 / 124.223.148.238`。
+- 实测：`http://admin.siwushouji.cn/login` 返回 302（已到达 CloudBase 网关）；`https://…` 仍被 reset（域名未激活，证书未生效）。
+- 也就是说：**DNS + 证书 + 域名登记都齐了，只等 ICP 备案**；备案通过后回到 CloudBase 点一次「编辑 → 确定」让它重新校验，或直接刷新等待状态转「正常」。

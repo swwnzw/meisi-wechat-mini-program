@@ -1,0 +1,9 @@
+{
+  "name": "keepalive",
+  "version": "1.0.0",
+  "description": "云托管后台探活：定时请求 /healthz 与 /login，失败时写 ops_errors 由 monitor 告警",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "2.6.3"
+  }
+}
