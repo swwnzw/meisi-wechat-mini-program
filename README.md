@@ -541,6 +541,18 @@ Get-ChildItem -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName 
 - **隐私授权**：公众平台声明只是后台登记，代码侧还需在 `client/app.json` 开启 `"__usePrivacyCheck__": true`，首次调用相册/剪贴板/头像昵称等隐私接口时由框架拉起官方隐私弹窗；不注册自定义 `onNeedPrivacyAuthorization` 避免误 resolve 不存在的按钮 id。
 - **运维文档**：新增 [`docs/GO-LIVE-MANUAL.md`](docs/GO-LIVE-MANUAL.md)（上线前手工操作指导书：部署自检、消息推送绑定、告警配置与验证、控制台留证、第二账号注销验证、隐私核对、真机抽测、签字清单）、[`docs/ALERTING.md`](docs/ALERTING.md)（告警能配什么/不能配什么、配置步骤、可回滚的验证方法、monitor 兜底方案）、[`docs/DEVICE-MATRIX.md`](docs/DEVICE-MATRIX.md)（6 机型 × 弱网/异常网络验收清单）、[`docs/CONSOLE-EVIDENCE.md`](docs/CONSOLE-EVIDENCE.md)（集合权限/索引/存储权限/函数超时/消息推送/隐私指引/越权自测的留证清单）、[`docs/CLOUDRUN-INTEGRATION.md`](docs/CLOUDRUN-INTEGRATION.md)（小程序 ↔ 微信云托管 Django 服务对接：`callContainer`、`X-WX-OPENID`、Django 中间件与控制台开关）。
 
+## 9.14 体验增强（2026-12）
+
+- 分享卡海报：详情页「更多 → 生成分享卡」，Canvas 绘制 750×1200 卡片，可直接保存到相册。
+- 粘贴智能拆档：记一笔「粘贴填充」可从剪贴板文本识别品牌/颜色/款式/材质/季节/场景/D数/价格/数量/尺码，只填空字段。
+- 统计「偏好画像」：分类页展示 8 个维度的最高项与占比摘要（云函数一次算全维度）。
+- 衣橱多选批量：批量穿一次 / 洗好了 / 删除（3 件一批并发）。
+- 档案图片长按排序：设封面 / 前移 / 后移 / 删除，顺序即云端顺序。
+- 成就与日历：设置页「成就与日历」入口，8 枚徽章 + 穿着日历热力图 + 成本摊销曲线。
+- 意见反馈回推：反馈页显示开发者回复。
+- 埋点设备维度与漏斗：`app_open → home_view → bills_view → detail_view → record_submit`。
+- 后台（cloudrun-admin）：admin/viewer 角色分离、TOTP 两步验证、审计筛选与 CSV 导出、转化漏斗与设备分布看板。
+
 ## 11. 仓库隐私
 
 - 本仓库为公开仓库，已移除：云环境 ID、小程序 AppID、本机绝对路径、真实账号信息与个人档案数据。

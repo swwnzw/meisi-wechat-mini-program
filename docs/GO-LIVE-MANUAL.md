@@ -115,6 +115,14 @@
 
 回滚：消息推送页面点「停用」；图片功能不受影响（只是不再自动删违规图）。
 
+### 2.5 已经验证过了（2026-12-06 复核）
+
+本节无需再操作：`admin.mediaChecks` 自检显示已有图片回调成功回写——
+`id=ebf15efc6b12f1c500b0ebf5694d1f83`，`createdAt=2026-12-04T17:00:53.729Z`，
+`updatedAt=2026-12-04T17:04:35.632Z`，`status=pass`，`label=100`，`pushedBack=true`。
+其余 3 条 `pending` 是绑定更早之前提交的图片。若以后新增环境，按 2.2 重新绑定即可。
+
+
 > **2026-12-05 实测：绑好了，链路已通。** 证据链：档案图片送检生成 `media_checks` 记录（`status=pending`，`traceId=6b12f1c5-14d0cf31-39ff6b60`，创建于 01:00:53）→ 3 分 42 秒后 `mediacheck` 日志出现 `action:"onPush"`、`suggest:"pass"`、返回 `{errcode:0}` → 集合里该记录 `status` 变为 `pass`、`updatedAt=2026-12-04T17:04:35.632Z`。截图：`shots/console/media_checks-pass.png`、`shots/console/mediacheck-onpush-log.png`。
 >
 > 经验：结果不是秒回，**几分钟内都算正常**；判断是否「卡住」不要看 1 分钟内的状态，直接看 `mediacheck` 日志有没有 `onPush`（我已在代码里加了这条日志，没日志才是没配置/没推送）。

@@ -902,3 +902,62 @@ v2-api 26、v2-ui 36、v3-interact 21、v4 11、v5 14、v6 9、v7 12、v8 14、v
 - 数据页入口由 2 个变 3 个后，v12/v15/v16 的入口数断言同步更新；v15 的 `p.$('.entry')` 误写为单元素选择器导致长度恒为 1，已改回 `p.$$`。
 
 数据基线（测试后核对）：在册 12 / 报废 3 / 共 15，累计花费 ¥400.11（含报废 ¥475.34），累计穿着 42（在册 37），图库 24 张，`feedbacks` 与 `media_checks` 已清空，无测试残留。
+
+---
+
+## 26. 体验增强 20 项落地（2026-12-06）
+
+### 26.1 小程序端新增能力
+
+| 编号 | 能力 | 落点 |
+| --- | --- | --- |
+| A | 穿着日历热力图、成本摊销曲线、成就徽章页 | `client/pages/calendar`、`client/pages/achieve`（设置页「成就与日历」入口） |
+| #3 | 分享卡海报 | 详情页「更多 → 生成分享卡」→ `client/pages/poster`（Canvas 2D 750×1200，保存到相册，含相册授权引导） |
+| #7 | 衣橱多选批量 | 衣橱「批量」：批量穿一次 / 洗好了 / 删除（3 件一批并发） |
+| #8 | 档案图片长按排序 | 详情 → 编辑：长按图片可设封面 / 前移 / 后移 / 删除（`form.images` 顺序即云端顺序） |
+| #9 | 粘贴智能拆档 | 记一笔「粘贴填充」：`client/utils/quickparse.js` 解析品牌/颜色/款式/材质/季节/场景/D数/价格/数量/尺码，只填空字段 |
+| #11 | 统计「偏好画像」 | 统计 → 分类：8 维度（品牌/颜色/款式/材质/季节/场景/渠道/尺码）最高项 + 一句话摘要；由 `stats` 云函数一次算全维度 |
+| #19 | 开发者回复回推 | 意见反馈页新增「开发者回复」卡片（`feedback.latest` 增返 `reply/replyAt`） |
+| #20 | 埋点设备维度 | 上报体新增 `device`（机型），`analytics` 云函数新增 `funnel` / `device` 动作 |
+
+### 26.2 云函数与服务端
+
+| 编号 | 能力 | 说明 |
+| --- | --- | --- |
+| #13 | 订阅额度池 | `subscribe_quota` 集合；每授权 1 条模板加 1 条额度，发送时扣减，空则 `skipped:'quota-empty'` |
+| #14 | 埋点日聚合 | `analytics_daily` + 定时器 `daily-rollup 0 10 0 * * * *` |
+| #15 | 每日 CSV 备份 | `backup` 云函数写 `backups/stockings-YYYY-MM-DD.csv`，保留 30 份 |
+| #17 | 全函数 traceId | 9 个云函数返回体带 `traceId`（含异常 500） |
+| #20 | 漏斗 + 设备维度 | `funnel`：`app_open → home_view → bills_view → detail_view → record_submit`；`device`：机型 TOP10 |
+| #16 | 图片违规回调 | `admin.mediaChecks` 自检动作；实测回调已生效（见 26.4） |
+
+后台 `cloudrun-admin`（FastAPI）：角色分离（admin / viewer 只读）、TOTP 两步验证（`ADMIN_TOTP_SECRET`）、审计日志 kind 筛选 + `/export/audit.csv`、分析页新增「转化漏斗」「设备分布」。
+
+### 26.3 回归与探针
+
+| 套件 | 结果 |
+| --- | --- |
+| v2-api-test | 26/26 |
+| v2-ui-test | 36/36 |
+| v11-new-ux | 24/24 |
+| v12-real-data | 62/62 |
+| v15-ui-walk | 46/46 |
+| v16-new-features | 44/44 |
+| v17-feedback-history | 35/35 |
+| v19-account-media | 17/17 |
+| v19-achieve-calendar | ALL PASS |
+| probe-radar / poster / image-order / multiselect / paste-fill / reply / quota / rollup / traceid | 8/8 · 13/13 · 7/7 · 10/10 · 10/10 · 11/11 · 5/5 · 9/9 · 6/6 |
+| 后台 `pytest`（cloudrun-admin） | 61 passed |
+
+### 26.4 消息推送（#16）实测证据
+
+`admin.mediaChecks` 返回 `counts = {pending:3, pass:1, risky:0}`，其中
+`id=ebf15efc6b12f1c500b0ebf5694d1f83` 的 `createdAt=2026-12-04T17:00:53.729Z`、`updatedAt=2026-12-04T17:04:35.632Z`、`status=pass`、`label=100`
+（`pushedBack=true`）——说明微信公众平台「消息推送」已绑定到 `mediacheck` 云函数且回调会把异步结果回写。
+另外 3 条 `pending` 为绑定前更早提交的图片。
+
+### 26.5 已知限制
+
+- 云函数运行时为 **Node.js 16.13 且不可修改**（平台限制，`cli` 无 runtime 参数），Node 20 升级需等平台开放。
+- 分享卡海报中的示例图片为示意图（卡片内嵌自带文字），换成真实照片后即为正式效果。
+- 漏斗/设备看板数据来自客户端上报，历史数据（本功能上线前）无 `device` 字段，会归入「未知机型」。
