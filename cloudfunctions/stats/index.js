@@ -40,9 +40,10 @@ const FIELDS = {
   trend: ['price', 'purchaseDate', 'createdAt'],
   cost: ['brand', 'color', 'style', 'price', 'wearCount'],
   usage: ['brand', 'color', 'style', 'state', 'wearCount', 'lastWorn', 'damageCount'],
+  radar: ['brand', 'color', 'style', 'material', 'season', 'scenario', 'channel', 'size'],
   todos: ['brand', 'color', 'style', 'state', 'price', 'purchaseDate', 'lastWorn', 'wearCount', 'damageCount', 'createdAt']
 }
-const SNAPSHOT_FIELDS = ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount', 'washCount', 'lastWorn', 'damageCount', 'brand', 'color', 'style']
+const SNAPSHOT_FIELDS = ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount', 'washCount', 'lastWorn', 'damageCount', 'brand', 'color', 'style', 'material', 'scenario', 'season', 'channel', 'size']
 const RECENT_FIELDS = {
   _id: true,
   brand: true,
@@ -444,6 +445,59 @@ function buildDimension(items, dim, period, limit) {
   return { dim: dim, period: period, list: list }
 }
 /**
+ * 偏好画像：逐维度统计在册档案的取值分布，各取占比最高的一项，用于「偏好雷达」。
+ * 与 buildDimension 不同，这里一次性算全部维度，避免客户端发起 8 次请求。
+ * @param {object[]} items 在册档案数组
+ * @returns {object} { total, list:[{key,label,value,count,share}] }
+ */
+function buildRadar(items) {
+  const dims = ['brand', 'color', 'style', 'material', 'season', 'scenario', 'channel', 'size']
+  const labels = {
+    brand: '品牌',
+    color: '颜色',
+    style: '款式',
+    material: '材质',
+    season: '季节',
+    scenario: '场景',
+    channel: '渠道',
+    size: '尺码'
+  }
+  const total = items.length
+  const list = []
+  dims.forEach(function (dim) {
+    const map = {}
+    items.forEach(function (item) {
+      const value = cleanText(item[dim], 30) || '未填写'
+      map[value] = (map[value] || 0) + 1
+    })
+    const keys = Object.keys(map)
+    if (!keys.length) return
+    keys.sort(function (a, b) {
+      if (map[b] !== map[a]) return map[b] - map[a]
+      return a < b ? -1 : 1
+    })
+    const value = keys[0]
+    const count = map[value]
+    list.push({
+      key: dim,
+      label: labels[dim],
+      value: value,
+      count: count,
+      share: total > 0 ? round2((count / total) * 100) : 0
+    })
+  })
+  list.sort(function (a, b) {
+    // 「未填写」沉底：否则空值维度会顶到画像最前面
+    const blankA = a.value === '未填写'
+    const blankB = b.value === '未填写'
+    if (blankA !== blankB) return blankA ? 1 : -1
+    if (b.share !== a.share) return b.share - a.share
+    if (b.count !== a.count) return b.count - a.count
+    return a.key < b.key ? -1 : 1
+  })
+  return { total: total, list: list }
+}
+/**
  * 生成最近 N 个月的月度趋势：按月份分桶统计件数与金额，缺失月份补 0。
  * @param {object[]} items 档案数组
  * @param {number} months 月份数量（1~24）
@@ -626,6 +680,16 @@ async function dimension(event, openid) {
   return ok(buildDimension(items, dim, period, limit))
 }
 /**
+ * 偏好画像：一次返回全部维度的占比最高项，供统计页「偏好雷达」渲染。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { total, list:[{key,label,value,count,share}] }
+ */
+async function radar(event, openid) {
+  const items = await fetchAll(openid, false, FIELDS.radar)
+  return ok(buildRadar(items))
+}
+/**
  * 月度趋势统计：最近 months 个月的新增件数与金额。
  * @param {object} event 小程序入参（months，1~24）
  * @param {string} openid 微信用户身份
@@ -698,7 +762,8 @@ async function snapshot(event, openid) {
     cost: buildCost(collected.active),
     usage: buildUsage(collected.active),
     checkins: buildCheckins(dayMap),
-    dimension: buildDimension(collected.active, dim, period, limit)
+    dimension: buildDimension(collected.active, dim, period, limit),
+    radar: buildRadar(collected.active)
   })
 }
 /**
@@ -738,6 +803,7 @@ async function __handler(event) {
     overview: overview,
     states: states,
     dimension: dimension,
+    radar: radar,
     trend: trend,
     cost: cost,
     usage: usage,

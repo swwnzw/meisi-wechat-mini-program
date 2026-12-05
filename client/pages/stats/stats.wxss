@@ -169,3 +169,59 @@
 }
 .amort-bar.is-current { background: linear-gradient(180deg, #C1577A, #8E2E4A); }
 .amort-label { margin-top: 8rpx; font-size: 20rpx; color: #9C8F94; text-align: center; }
+
+/* ---- 偏好画像（分类 Tab 顶部） ---- */
+.radar-summary {
+  font-size: 26rpx;
+  line-height: 38rpx;
+  color: #6B5E63;
+  padding: 18rpx 22rpx;
+  background: rgba(176, 65, 95, 0.06);
+  border-radius: 18rpx;
+  margin-bottom: 22rpx;
+}
+.radar-row {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid rgba(0, 0, 0, 0.04);
+}
+.radar-row:last-child { border-bottom: none; }
+.radar-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10rpx;
+}
+.radar-label {
+  font-size: 24rpx;
+  color: #9C8F94;
+  width: 96rpx;
+  flex-shrink: 0;
+}
+.radar-value {
+  flex: 1;
+  font-size: 28rpx;
+  color: #2F2A2C;
+  font-weight: 500;
+}
+.radar-share {
+  font-size: 24rpx;
+  color: #B0415F;
+  font-weight: 600;
+  margin-left: 12rpx;
+}
+.radar-track {
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+.radar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #C1577A, #A93C5A);
+  transition: width 0.3s ease;
+}
+.radar-foot {
+  font-size: 22rpx;
+  color: #B4A9AD;
+  margin-top: 8rpx;
+}

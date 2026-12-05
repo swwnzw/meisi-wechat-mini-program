@@ -14,7 +14,8 @@
     "pages/data/data",
     "pages/feedback/feedback",
     "pages/achievements/achievements",
-    "pages/admin/admin"
+    "pages/admin/admin",
+    "pages/poster/poster"
   ],
   "window": {
     "navigationStyle": "custom",

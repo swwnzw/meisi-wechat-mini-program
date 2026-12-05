@@ -90,6 +90,8 @@ Page({
     dimKey: 'brand',
     periodKey: 'all',
     dimensionList: [],
+    radar: [],
+    radarSummary: '',
     dimLoading: false,
     dimError: ''
   },
@@ -157,6 +159,8 @@ Page({
     if (snapshot.usage) patch.usage = snapshot.usage
     if (snapshot.checkins) patch.checkins = snapshot.checkins
     if (snapshot.dimensionList) patch.dimensionList = snapshot.dimensionList
+    if (snapshot.radar) patch.radar = snapshot.radar
+    if (snapshot.radarSummary) patch.radarSummary = snapshot.radarSummary
     if (snapshot.dimKey) patch.dimKey = snapshot.dimKey
     if (snapshot.periodKey) patch.periodKey = snapshot.periodKey
     patch.hasData = true
@@ -179,6 +183,8 @@ Page({
       usage: this.data.usage,
       checkins: this.data.checkins,
       dimensionList: this.data.dimensionList,
+      radar: this.data.radar,
+      radarSummary: this.data.radarSummary,
       dimKey: this.data.dimKey,
       periodKey: this.data.periodKey
     })
@@ -202,6 +208,7 @@ Page({
     Object.assign(patch, this.buildUsage(data.usage || {}))
     Object.assign(patch, this.buildCheckins(data.checkins || {}))
     Object.assign(patch, this.buildDimension(data.dimension || {}))
+    if (data.radar) Object.assign(patch, this.buildRadarMap(data.radar))
     patch.hasData = true
     patch.loading = false
     patch.refreshing = false
@@ -269,6 +276,8 @@ Page({
       self._inflight = null
       if (seq !== self._seq) return
       self.applySnapshotPayload(res || {})
+      // 旧快照/旧云函数没带偏好画像时补一次请求（不阻塞主流程）
+      if (!self.data.radar.length) self.loadRadar()
     }).catch(function (err) {
       self._inflight = null
       if (seq !== self._seq) return
@@ -605,6 +614,42 @@ Page({
   // 跳转到记一笔页面
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
+  },
+  /**
+   * 把云函数 radar 结果映射为页面渲染用的行：百分比文案 + 进度条宽度 + 一句话摘要。
+   * @param {object} res 云函数返回 { total, list:[{key,label,value,count,share}] }
+   * @returns {object} { radar, radarSummary }
+   */
+  buildRadarMap(res) {
+    const list = (res && res.list) || []
+    const rows = list.map(function (row) {
+      const share = fmt.toNumber(row && row.share, 0)
+      const value = (row && row.value) || '未填写'
+      return {
+        key: (row && row.key) || '',
+        label: (row && row.label) || '',
+        value: value,
+        count: fmt.toNumber(row && row.count, 0),
+        pct: Math.max(2, Math.round(share)),
+        shareText: share + '%'
+      }
+    })
+    let summary = ''
+    if (rows.length) {
+      const top = rows[0]
+      summary = '你最常选的是' + top.label + '「' + top.value + '」，' +
+        top.count + ' 件在册（' + top.shareText + '）'
+      if (rows.length > 1) summary += '；其次是' + rows[1].label + '「' + rows[1].value + '」'
+    }
+    return { radar: rows, radarSummary: summary }
+  },
+  // 单独拉取偏好画像（旧快照里没有时调用；失败静默，不影响其它统计）
+  loadRadar() {
+    const self = this
+    return cloudApi.stats('radar').then(function (res) {
+      self.setData(self.buildRadarMap(res))
+      self.saveSnapshot()
+    }).catch(function () {})
   },
   // 整页重新加载（错误态里的「重新加载」按钮）
   retry() {

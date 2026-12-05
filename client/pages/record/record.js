@@ -5,6 +5,7 @@ const ui = require('../../utils/ui')
 const C = require('../../utils/constants')
 const store = require('../../utils/store')
 const logger = require('../../utils/logger')
+const quickparse = require('../../utils/quickparse')
 const PLACEHOLDER = '未选择'
 const DICT_CACHE_KEY = 'dict'
 const DICT_CACHE_TTL = 5 * 60 * 1000
@@ -530,6 +531,48 @@ Page({
     form.images = list
     this.setData({ form: form })
     this.markDirtyForm()
+  },
+  // 从剪贴板读取商品描述，自动拆成档案字段（只填空着的项，已有值不覆盖）
+  pasteFill() {
+    const self = this
+    wx.getClipboardData({
+      success: function (res) {
+        const text = String((res && res.data) || '').trim()
+        if (!text) {
+          ui.toast('剪贴板是空的，先复制商品标题再来')
+          return
+        }
+        const parsed = quickparse.parseText(text, self._dictMap || {})
+        const found = parsed.fields || {}
+        const labels = C.DICT_CATEGORIES.reduce(function (map, cat) {
+          map[cat.key] = cat.label
+          return map
+        }, {})
+        labels.denier = 'D 数'
+        labels.price = '价格'
+        labels.quantity = '数量'
+        const form = Object.assign({}, self.data.form)
+        const filled = []
+        Object.keys(found).forEach(function (key) {
+          if (!found[key]) return
+          // 已有内容的字段保持用户自己的选择
+          if (form[key] && String(form[key]).trim()) return
+          form[key] = found[key]
+          filled.push(labels[key] + ' ' + found[key])
+        })
+        if (!filled.length) {
+          ui.toast('这段文字里没认出档案字段，可以手动填')
+          return
+        }
+        self.setData({ form: form })
+        self.applyDict(self._dictMap || {})
+        self.markDirtyForm()
+        ui.toast('已填入：' + filled.join('、'))
+      },
+      fail: function () {
+        ui.toast('读取剪贴板失败，请手动粘贴')
+      }
+    })
   },
   // 弹框新增品牌：写入云端字典、刷新本页选项并选中新品牌
   addBrand() {

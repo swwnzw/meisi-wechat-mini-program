@@ -366,6 +366,12 @@ Page({
     this.setData({ showMore: false })
     wx.navigateTo({ url: '/pages/record/record?id=' + this.data.id })
   },
+  // 生成分享卡（海报）页
+  goPoster() {
+    if (!this.data.id || !this.data.item) return
+    this.setData({ showMore: false })
+    wx.navigateTo({ url: '/pages/poster/poster?id=' + this.data.id })
+  },
   // 把档案信息拼成文本复制到剪贴板
   copyInfo() {
     const item = this.data.item

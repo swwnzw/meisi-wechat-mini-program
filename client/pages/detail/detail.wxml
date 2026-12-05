@@ -198,6 +198,13 @@
             </view>
             <view class="list-arrow"></view>
           </view>
+          <view class="entry" bindtap="goPoster">
+            <view class="flex-1">
+              <text class="entry-title">生成分享卡</text>
+              <text class="entry-desc">把这条档案画成一张图，可保存到相册</text>
+            </view>
+            <view class="list-arrow"></view>
+          </view>
           <view wx:if="{{!item.deleted}}" class="entry entry-danger" bindtap="removeFromMore">
             <view class="flex-1">
               <text class="entry-title">删除档案</text>

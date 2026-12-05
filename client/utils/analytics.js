@@ -14,6 +14,7 @@ const FLUSH_SIZE = 5
 const FLUSH_INTERVAL = 20 * 1000
 
 let queue = []
+let deviceTag = ''
 let flushing = false
 let timer = null
 let failStreak = 0
@@ -50,7 +51,7 @@ function flush() {
   const batch = queue.slice(0, 20)
   let progressed = false
   return cloudApi
-    .analytics('report', { events: batch })
+    .analytics('report', { events: batch, device: detectDevice() })
     .then(function (res) {
       // 云函数可能返回非 0（集合不存在/触发限流），这种情况不能出队，否则数据会丢
       if (!res || res.code !== 0) return
@@ -73,6 +74,27 @@ function flush() {
       if (queue.length >= FLUSH_SIZE) return flush()
       return null
     })
+}
+
+/** 机型标签（用于设备维度统计）：brand + model，取不到就留空 */
+function detectDevice() {
+  if (deviceTag) return deviceTag
+  try {
+    let info = null
+    if (typeof wx.getDeviceInfo === 'function') {
+      info = wx.getDeviceInfo()
+    } else if (typeof wx.getSystemInfoSync === 'function') {
+      info = wx.getSystemInfoSync()
+    }
+    if (info) {
+      const brand = String(info.brand || '').trim()
+      const model = String(info.model || '').trim()
+      deviceTag = (brand && model && model.indexOf(brand) === 0 ? model : (brand + ' ' + model)).trim().slice(0, 40)
+    }
+  } catch (err) {
+    // 取不到就当未知机型
+  }
+  return deviceTag
 }
 
 function schedule(delay) {

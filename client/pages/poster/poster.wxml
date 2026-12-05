@@ -1,0 +1,12 @@
+<nav-bar title="分享卡" back="{{true}}" plain="{{false}}"></nav-bar>
+<view class="poster-page">
+  <view wx:if="{{loading}}" class="state">正在生成海报…</view>
+  <view wx:else class="poster-body">
+    <canvas type="2d" id="poster" class="poster-canvas"></canvas>
+    <view wx:if="{{failed}}" class="fail-bar">{{errorText}}<text class="fail-retry" bindtap="retry">重试</text></view>
+    <view class="poster-actions">
+      <button class="save-btn" bindtap="save" disabled="{{saving || failed}}">{{saving ? '保存中…' : '保存到相册'}}</button>
+      <view class="poster-hint">保存后可发到聊天、朋友圈或收藏；图片不含你的账号信息</view>
+    </view>
+  </view>
+</view>

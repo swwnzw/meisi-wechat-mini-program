@@ -34,6 +34,7 @@
             <text class="section-title">{{item.title}}</text>
             <text class="section-desc">{{item.desc}}</text>
           </view>
+          <text wx:if="{{item.key === 'basic'}}" class="section-more" bindtap="pasteFill">粘贴填充</text>
         </view>
         <block wx:for="{{item.fields}}" wx:for-item="field" wx:key="key">
           <view class="field">

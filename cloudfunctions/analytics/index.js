@@ -66,7 +66,7 @@ function cleanText(value, max) {
 }
 
 /** 归一化单条事件；非法返回 null */
-function normalize(raw, openid, ms) {
+function normalize(raw, openid, ms, device) {
   if (!raw || typeof raw !== 'object') return null
   const event = cleanText(raw.event, 32)
   if (!EVENTS_SET.has(event)) return null
@@ -84,17 +84,18 @@ function normalize(raw, openid, ms) {
     event,
     page: cleanText(raw.page, 64),
     extra,
+    device: cleanText(device, 40),
     ts: ms,
     date: todayKey(ms)
   }
 }
 
-async function report(events, openid) {
+async function report(events, openid, device) {
   if (!openid) throw new Error('缺少 openid')
   if (rateLimited(openid)) return { accepted: 0, dropped: 'RATE_LIMITED' }
   const list = Array.isArray(events) ? events.slice(0, MAX_BATCH) : []
   const ms = nowMs()
-  const docs = list.map((item) => normalize(item, openid, ms)).filter(Boolean)
+  const docs = list.map((item) => normalize(item, openid, ms, device)).filter(Boolean)
   for (let i = 0; i < docs.length; i += 1) {
     // eslint-disable-next-line no-await-in-loop
     await db.collection(COL).add({ data: docs[i] })
@@ -215,6 +216,99 @@ async function daily(event) {
   }
 }
 
+// 漏斗步骤：从打开到记一笔的主链路（按顺序算转化率）
+const FUNNEL_STEPS = [
+  { event: 'app_open', label: '打开小程序' },
+  { event: 'home_view', label: '看首页' },
+  { event: 'bills_view', label: '进衣橱' },
+  { event: 'detail_view', label: '看详情' },
+  { event: 'record_submit', label: '记一笔' }
+]
+
+/** 最近 days 天的日期键（东八区，旧 → 新） */
+function dayKeys(days) {
+  const out = []
+  const base = nowMs()
+  for (let i = days - 1; i >= 0; i -= 1) {
+    out.push(todayKey(base - i * 86400000))
+  }
+  return out
+}
+
+/** 拉最近 days 天的原始事件（1000 条/页，最多 30 页） */
+async function fetchRecent(days, maxPages) {
+  const keys = dayKeys(days)
+  const rows = []
+  let truncated = false
+  for (let page = 0; page < (maxPages || 30); page += 1) {
+    let res = null
+    try {
+      res = await db.collection(COL).where({ date: db.command.in(keys) })
+        .orderBy('ts', 'desc').skip(page * 1000).limit(1000).get()
+    } catch (err) {
+      return { rows: rows, truncated: truncated }
+    }
+    const list = (res && res.data) || []
+    rows.push.apply(rows, list)
+    if (list.length < 1000) return { rows: rows, truncated: truncated }
+    if (page === 29) truncated = true
+  }
+  return { rows: rows, truncated: truncated }
+}
+
+/** 漏斗：每步独立用户数 + 相对上一步/首步的转化率 */
+async function funnel(event) {
+  const days = Math.min(30, Math.max(1, Number((event && event.days) || 7)))
+  const fetched = await fetchRecent(days)
+  const sets = FUNNEL_STEPS.map(() => new Set())
+  const counts = FUNNEL_STEPS.map(() => 0)
+  const index = {}
+  FUNNEL_STEPS.forEach((step, i) => { index[step.event] = i })
+  fetched.rows.forEach((row) => {
+    const i = index[row.event]
+    if (i === undefined) return
+    counts[i] += 1
+    if (row._openid) sets[i].add(row._openid)
+  })
+  const first = sets[0].size
+  const steps = FUNNEL_STEPS.map((step, i) => {
+    const users = sets[i].size
+    const prev = i === 0 ? users : sets[i - 1].size
+    return {
+      event: step.event,
+      label: step.label,
+      users: users,
+      events: counts[i],
+      rate: first ? Math.round((users / first) * 1000) / 10 : 0,
+      stepRate: i === 0 || !prev ? (i === 0 ? 100 : 0) : Math.round((users / prev) * 1000) / 10
+    }
+  })
+  return { days: days, steps: steps, total: first, truncated: fetched.truncated }
+}
+
+/** 设备维度：按机型分组，返回用户数与事件数 TOP 10 */
+async function deviceStats(event) {
+  const days = Math.min(30, Math.max(1, Number((event && event.days) || 7)))
+  const fetched = await fetchRecent(days)
+  const map = {}
+  fetched.rows.forEach((row) => {
+    const key = cleanText(row.device, 40) || '未知机型'
+    if (!map[key]) map[key] = { device: key, users: new Set(), events: 0 }
+    map[key].events += 1
+    if (row._openid) map[key].users.add(row._openid)
+  })
+  const list = Object.keys(map).map((key) => ({
+    device: map[key].device,
+    users: map[key].users.size,
+    events: map[key].events
+  })).sort((a, b) => (b.users - a.users) || (b.events - a.events) || String(a.device).localeCompare(String(b.device)))
+  const totalUsers = list.reduce((sum, item) => sum + item.users, 0)
+  const top = list.slice(0, 10).map((item) => Object.assign({}, item, {
+    share: totalUsers ? Math.round((item.users / totalUsers) * 1000) / 10 : 0
+  }))
+  return { days: days, list: top, devices: list.length, totalUsers: totalUsers, truncated: fetched.truncated }
+}
+
 exports.main = async (event) => {
   const isTimer = !!event && (event.Type === 'Timer' || event.type === 'Timer' || !!event.triggerName)
   const action = String((event && event.action) || (isTimer ? 'rollup' : ''))
@@ -222,7 +316,7 @@ exports.main = async (event) => {
   const traceId = nowMs().toString(36) + Math.random().toString(36).slice(2, 8)
   try {
     if (action === 'report') {
-      const data = await report(event.events, OPENID)
+      const data = await report(event.events, OPENID, event.device)
       return { code: 0, data: data, traceId: traceId }
     }
     if (action === 'purge') {
@@ -231,6 +325,14 @@ exports.main = async (event) => {
     }
     if (action === 'rollup') {
       const data = await rollup(event)
+      return { code: 0, data: data, traceId: traceId }
+    }
+    if (action === 'funnel') {
+      const data = await funnel(event)
+      return { code: 0, data: data, traceId: traceId }
+    }
+    if (action === 'device') {
+      const data = await deviceStats(event)
       return { code: 0, data: data, traceId: traceId }
     }
     if (action === 'daily') {

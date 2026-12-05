@@ -314,6 +314,24 @@
     </view>
   </block>
   <block wx:if="{{tab === 'dim' && hasData}}">
+    <view class="card" wx:if="{{radar.length}}">
+      <view class="section-head">
+        <text class="section-title">偏好画像</text>
+        <text class="section-desc">各维度占比最高的一项</text>
+      </view>
+      <view wx:if="{{radarSummary}}" class="radar-summary">{{radarSummary}}</view>
+      <view wx:for="{{radar}}" wx:key="key" class="radar-row">
+        <view class="radar-head">
+          <text class="radar-label">{{item.label}}</text>
+          <text class="radar-value ellipsis">{{item.value}}</text>
+          <text class="radar-share">{{item.shareText}}</text>
+        </view>
+        <view class="radar-track">
+          <view class="radar-fill" style="width:{{item.pct}}%"></view>
+        </view>
+        <view class="radar-foot">{{item.count}} 件在册 · 占比 {{item.shareText}}</view>
+      </view>
+    </view>
     <view class="card">
       <view class="section-head">
         <text class="section-title">分类统计</text>

@@ -324,6 +324,39 @@ async function cleanupTest(event) {
   }
   return ok({ removedStockings: removedStockings, removedEvents: removedEvents, scanned: list.length })
 }
+/**
+ * 图片合规检测记录（#16 消息推送回调是否生效的自检入口）。
+ * @param {object} event { limit }
+ * @returns {Promise<object>} { list, counts }
+ */
+async function mediaChecks(event) {
+  const limit = Math.min(50, Math.max(1, Number((event && event.limit) || 20)))
+  let rows = []
+  try {
+    const res = await db.collection('media_checks')
+      .orderBy('createdAt', 'desc').limit(limit).get()
+    rows = res.data || []
+  } catch (err) {
+    return ok({ list: [], counts: { pending: 0, pass: 0, risky: 0 }, missing: true })
+  }
+  const counts = { pending: 0, pass: 0, risky: 0 }
+  const list = rows.map((row) => {
+    const status = String(row.status || 'pending')
+    if (counts[status] !== undefined) counts[status] += 1
+    return {
+      id: row._id,
+      status: status,
+      suggest: String(row.suggest || ''),
+      label: Number(row.label || 0),
+      traceId: String(row.traceId || ''),
+      createdAt: String(row.createdAt || ''),
+      updatedAt: String(row.updatedAt || ''),
+      pushedBack: Boolean(row.updatedAt && row.updatedAt !== row.createdAt)
+    }
+  })
+  return ok({ list: list, counts: counts, missing: false })
+}
+
 // 动作白名单：用 hasOwnProperty 判断，避免原型链属性被当成 action
 const HANDLERS = {
   whoami: whoami,
@@ -332,7 +365,8 @@ const HANDLERS = {
   feedbackUpdate: feedbackUpdate,
   feedbackRemove: feedbackRemove,
   dataAudit: dataAudit,
-  cleanupTest: cleanupTest
+  cleanupTest: cleanupTest,
+  mediaChecks: mediaChecks
 }
 /**
  * 云函数入口：取微信身份 → 管理员校验 → 分发 action → 统一异常兜底。
