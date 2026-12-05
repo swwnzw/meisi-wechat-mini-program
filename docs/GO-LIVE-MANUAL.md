@@ -572,3 +572,32 @@ A：不能。小程序必须先完成备案才能发布，代码侧已就绪，�
   `admin.siwushouji.cn CNAME cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com → 124.223.146.214 / 124.223.148.238`。
 - 实测：`http://admin.siwushouji.cn/login` 返回 302（已到达 CloudBase 网关）；`https://…` 仍被 reset（域名未激活，证书未生效）。
 - 也就是说：**DNS + 证书 + 域名登记都齐了，只等 ICP 备案**；备案通过后回到 CloudBase 点一次「编辑 → 确定」让它重新校验，或直接刷新等待状态转「正常」。
+
+### 12.1 域名规划定稿（2026-12-06 决定）
+
+**结论：后台固定用 `admin.siwushouji.cn`，裸域与 `www` 留给官网，不再改动。**
+
+| 域名 | 用途 | 解析 | 证书 |
+| --- | --- | --- | --- |
+| `siwushouji.cn` | 官网/落地页（备案号展示位） | A `111.229.47.13`（自有服务器） | `cuTQYLsT` |
+| `www.siwushouji.cn` | 官网主入口 | A `111.229.47.13` | `cuTQYLsT` |
+| `admin.siwushouji.cn` | **管理后台**（云托管 `yuntuoguan`） | CNAME → `cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com` | `cubi9O6k` |
+
+**为什么不用裸域当后台入口（三个理由）**
+1. 备案按**主域名**计，子域名不额外备案、不额外花钱；用 `admin` 子域不会增加任何备案工作量。
+2. 裸域一旦被后台占用，将来官网要么换域名、要么挂到二级路径，等于把选择权提前锁死。
+3. `www` 已明确归官网（2026-12-05 决定），若后台改用裸域，`www` 与裸域的证书/解析策略会不一致，维护成本反而更高。
+
+**唯一代价**：多一张免费 DV 证书（90 天有效，到期前重签；CloudBase 免费额度 50 张/账号）。当前 `cubi9O6k` 到期时间 **2027-03-05**。
+
+**不变式（后续所有改动都要守住）**
+- 生产入口只写 `https://admin.siwushouji.cn/login`；云托管默认域名 `yuntuoguan-359581-14-1322777083.sh.run.tcloudbase.com` 仅用于调试，**不要**写进文档、二维码、对外说明。
+- 后台只允许管理员登录：账号密码在云托管环境变量 `ADMIN_USER`/`ADMIN_PASS`，登录失败 10 分钟 5 次锁定（`login_attempts`），操作留痕于 `admin_audit`。
+- 裸域/`www` 的 A 记录与 `_cloudbase-challenge*.admin` 的 TXT 互不影响，改一边不要动另一边。
+
+**若将来改主意（后台直接绑裸域），按此顺序回滚**
+1. CloudBase「HTTP 网关 → 域名及路由」删除 `admin.siwushouji.cn`（连同同名路由分组）。
+2. DNSPod 删除 `admin` CNAME 与 `_cloudbase-challenge.admin` TXT。
+3. SSL 控制台不续签 `cubi9O6k`（到期自动失效即可）。
+4. 把 `@`/`www` 的 A 记录改成 CNAME → `cloud1-d4g1cv1j3de9d541c.service.tcloudbase.com`，再在网关提交裸域、绑定 `cuTQYLsT`。
+5. 同步更新本文档 §12 与 README 中的后台入口。
