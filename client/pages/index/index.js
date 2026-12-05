@@ -78,8 +78,29 @@ Page({
       this._snapAt = 0
     }
     const restored = this.restoreSnapshot()
+    this.maybeWelcome()
     if (restored && !dirty && Date.now() - (this._snapAt || 0) < SNAP_TTL) return
     this.loadAll({ background: restored })
+  },
+  /**
+   * 首次进入时说明账号与数据归属：小程序按当前微信自动建号，数据只存在本人云环境里。
+   * 只弹一次，storage 里记下标记；不阻塞加载，也不做任何授权操作。
+   * @returns {void}
+   */
+  maybeWelcome() {
+    const KEY = 'ms:welcome'
+    try {
+      if (wx.getStorageSync(KEY)) return
+      wx.setStorageSync(KEY, '1')
+    } catch (e) {
+      return
+    }
+    wx.showModal({
+      title: '欢迎使用丝物手记',
+      content: '小程序按当前登录的微信自动建号，档案只属于这个微信号，不会出现在别的账号里。\n\n所有记录保存在你自己的云环境，可随时在「设置 → 数据管理」导出备份。',
+      confirmText: '开始使用',
+      showCancel: false
+    })
   },
   // 下拉刷新：清掉快照后强制重新拉首页，请求结束无论成败都收起下拉动画
   onPullDownRefresh() {

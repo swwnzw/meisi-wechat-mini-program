@@ -112,20 +112,23 @@ function callFunction(name, data) {
   const started = Date.now()
   const run = function (attempt) {
     const pending = callOnce(name, payload)
-    // 只读请求最多等 5 秒：超时按网络错误抛出，避免骨架屏无限转；写请求不设超时，防止“已写入但客户端以为失败”
+    // 只读请求最多等 12 秒再判超时：云函数冷启动首次调用可能要 3–10 秒，
+    // 原来 5 秒会在冷启动时误判成「暂时连不上」；写请求不设超时，防止“已写入但客户端以为失败”
     const limited = readOnly ? Promise.race([pending, new Promise(function (resolve, reject) {
       setTimeout(function () {
         const err = makeError('网络有点慢，请稍后重试', 'TIMEOUT')
         err.code = 408
         reject(err)
-      }, 5000)
+      }, 12000)
     })]) : pending
     return limited.then(function (res) {
       logger.perf(name, payload.action, Date.now() - started, true)
       return res
     }).catch(function (err) {
-      if (attempt === 1 && readOnly && err && err.type === 'CALL_FAIL') {
-        logger.warn('cloud', '网络失败，重试 ' + name + '.' + (payload.action || '-'))
+      // 超时和网络失败都重试一次：首次调用常撞上云函数冷启动（几秒到十几秒），重试时实例已热
+      const retryable = err && (err.type === 'CALL_FAIL' || err.type === 'TIMEOUT')
+      if (attempt === 1 && readOnly && retryable) {
+        logger.warn('cloud', '网络/超时，重试 ' + name + '.' + (payload.action || '-'))
         return new Promise(function (resolve) {
           setTimeout(resolve, 250)
         }).then(function () {
