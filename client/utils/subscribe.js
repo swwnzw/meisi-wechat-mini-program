@@ -67,8 +67,37 @@ function request() {
   })
 }
 
+/** 查询剩余可推送次数（一次性订阅：每点一次授权加一条额度） */
+function quota() {
+  return cloudApi
+    .subscribe('quota', {})
+    .then(function (res) {
+      const data = (res && res.data) || {}
+      return {
+        ok: true,
+        hasPool: !!data.hasPool,
+        remaining: data.hasPool ? Number(data.remaining) || 0 : null,
+        totalGranted: Number(data.totalGranted) || 0,
+        totalUsed: Number(data.totalUsed) || 0
+      }
+    })
+    .catch(function () {
+      return { ok: false, hasPool: false, remaining: null, totalGranted: 0, totalUsed: 0 }
+    })
+}
+
+/** 把剩余次数写成一句人话 */
+function quotaText(info) {
+  if (!info || !info.ok) return '点一下开启，晚上提醒待洗和久未穿'
+  if (!info.hasPool) return '还没开过提醒，可以发 0 条'
+  if (info.remaining <= 0) return '额度用完了，再点一次可以继续提醒'
+  return '还能收到 ' + info.remaining + ' 条提醒（每点一次授权加 1 条）'
+}
+
 module.exports = {
   configured: configured,
   tmplIds: tmplIds,
-  request: request
+  request: request,
+  quota: quota,
+  quotaText: quotaText
 }

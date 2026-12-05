@@ -200,7 +200,7 @@ async function add(event, openid) {
  * @param {object} event 小程序入参，action 为 list 或 add（默认 list）
  * @returns {Promise<object>} 统一响应 { code, data } 或 { code, msg }
  */
-exports.main = async function (event) {
+async function __handler(event) {
   const openid = cloud.getWXContext().OPENID
   if (!openid) return fail(401, '未获取到微信用户身份，请在小程序内调用')
   if (!event || typeof event !== 'object') event = {}
@@ -220,5 +220,22 @@ exports.main = async function (event) {
     console.error(JSON.stringify({ level: 'error', fn: 'dict', action: action, openid: maskOpenid(openid), err: sanitizeError(err, openid), at: new Date().toISOString() }))
       await reportOpsError('dict', action, openid, err)
     throw err
+  }
+}
+
+// 统一入口：每个响应都补 traceId（异常也带上），便于对着云函数日志排查
+function __traceId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+}
+
+exports.main = async function (event) {
+  const traceId = __traceId()
+  try {
+    const result = await __handler(event)
+    if (result && typeof result === "object") return Object.assign({}, result, { traceId: result.traceId || traceId })
+    return result
+  } catch (err) {
+    console.error("[dict] 未捕获异常", traceId, err && err.message)
+    return { code: 500, msg: "服务器开小差了，请稍后再试", traceId: traceId }
   }
 }

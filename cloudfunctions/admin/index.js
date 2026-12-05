@@ -351,7 +351,7 @@ async function reportOpsError(fn, action, openid, err) {
   } catch (e) {}
 }
 
-exports.main = async function (event) {
+async function __handler(event) {
   const wxContext = cloud.getWXContext()
   const openid = wxContext && wxContext.OPENID ? wxContext.OPENID : ''
   if (!openid) return fail(401, '未获取到登录身份，请重新进入小程序')
@@ -370,5 +370,22 @@ exports.main = async function (event) {
     console.error(JSON.stringify({ level: 'error', fn: 'admin', action: action, openid: maskOpenid(openid), err: errText.slice(0, 300), at: new Date().toISOString() }))
       await reportOpsError('admin', action, openid, err)
     throw err
+  }
+}
+
+// 统一入口：每个响应都补 traceId（异常也带上），便于对着云函数日志排查
+function __traceId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+}
+
+exports.main = async function (event) {
+  const traceId = __traceId()
+  try {
+    const result = await __handler(event)
+    if (result && typeof result === "object") return Object.assign({}, result, { traceId: result.traceId || traceId })
+    return result
+  } catch (err) {
+    console.error("[admin] 未捕获异常", traceId, err && err.message)
+    return { code: 500, msg: "服务器开小差了，请稍后再试", traceId: traceId }
   }
 }

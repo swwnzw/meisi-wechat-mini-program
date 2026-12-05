@@ -168,7 +168,7 @@ async function deleteAccount(event, openid) {
  * @param {object} event 小程序入参，可含 nickname（≤12 字）、avatarUrl（≤500 字符），或 action:'deleteAccount' + confirm + dryRun
  * @returns {Promise<object>} { code, openid, user }；user 已脱敏，出错时返回 { code, msg }
  */
-exports.main = async function (event) {
+async function __handler(event) {
   const OPENID = cloud.getWXContext().OPENID
   if (!OPENID) return { code: 401, msg: '未获取到微信用户身份，请在小程序内调用' }
   if (event && event.action === 'deleteAccount') {
@@ -212,5 +212,22 @@ exports.main = async function (event) {
     console.error(JSON.stringify({ level: 'error', fn: 'login', action: 'login', openid: maskOpenid(OPENID), err: sanitizeError(err, OPENID), at: new Date().toISOString() }))
       await reportOpsError('login', action, OPENID, err)
     throw err
+  }
+}
+
+// 统一入口：每个响应都补 traceId（异常也带上），便于对着云函数日志排查
+function __traceId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+}
+
+exports.main = async function (event) {
+  const traceId = __traceId()
+  try {
+    const result = await __handler(event)
+    if (result && typeof result === "object") return Object.assign({}, result, { traceId: result.traceId || traceId })
+    return result
+  } catch (err) {
+    console.error("[login] 未捕获异常", traceId, err && err.message)
+    return { code: 500, msg: "服务器开小差了，请稍后再试", traceId: traceId }
   }
 }

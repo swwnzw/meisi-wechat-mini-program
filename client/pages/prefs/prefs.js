@@ -48,6 +48,16 @@ Page({
       const result = achievements.computeBadges(cached)
       this.setData({ achievementDesc: '已解锁 ' + result.unlocked + '/' + result.total })
     }
+    // 刷新「还能收到几条提醒」：额度池按 1 条/次授权计，发完需要再点一次
+    if (subscribe.configured()) this.refreshQuota()
+  },
+
+  // 读取订阅额度池，失败保持默认文案（不打扰用户）
+  refreshQuota() {
+    const self = this
+    subscribe.quota().then(function (info) {
+      if (self && self.setData) self.setData({ remindDesc: subscribe.quotaText(info) })
+    })
   },
 
   // 长按底部版本号：累计 5 次后校验开发者身份，是管理员才进入后台；普通用户静默无反应
@@ -108,7 +118,8 @@ Page({
       subscribe.request().then(function (res) {
         if (res && res.ok) {
           getApp().globalData.remindOn = true
-          if (self && self.setData) self.setData({ remindDesc: '已开启，晚上提醒待洗和久未穿' })
+          // 授权成功后立刻刷新剩余额度（每点一次授权加 1 条）
+          self.refreshQuota()
         }
       })
     })
