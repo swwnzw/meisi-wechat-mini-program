@@ -62,9 +62,14 @@
   </view>
   <view wx:if="{{loaded}}" class="result-line">
     <text class="result-text">共 {{total}} 件<text wx:if="{{sumText}}"> · {{sumText}}</text></text>
-    <view class="result-sort" bindtap="openFilter">
-      <text class="result-sort-text">{{sortLabel}} · {{orderLabel}}</text>
-      <view class="result-sort-arrow"></view>
+    <view class="result-actions">
+      <text wx:if="{{selecting}}" class="result-action" bindtap="onSelectAll">{{selectedCount === list.length && list.length ? '取消全选' : '全选'}}</text>
+      <text wx:if="{{selecting}}" class="result-action" bindtap="exitSelect">退出</text>
+      <text wx:else class="result-action" bindtap="enterSelect">批量</text>
+      <view class="result-sort" bindtap="openFilter">
+        <text class="result-sort-text">{{sortLabel}} · {{orderLabel}}</text>
+        <view class="result-sort-arrow"></view>
+      </view>
     </view>
   </view>
   <view wx:if="{{error}}" class="card error-card">
@@ -92,12 +97,15 @@
     <view
       wx:for="{{list}}"
       wx:key="id"
-      class="bill-card"
+      class="bill-card {{selecting ? 'selectable' : ''}} {{selected[item.id] ? 'selected' : ''}}"
       hover-class="bill-card-hover"
       data-id="{{item.id}}"
       bindtap="onTapItem"
       bindlongpress="onLongPress"
     >
+      <view wx:if="{{selecting}}" class="bill-check {{selected[item.id] ? 'on' : ''}}">
+        <view wx:if="{{selected[item.id]}}" class="bill-check-mark"></view>
+      </view>
       <view class="bill-thumb-wrap">
         <image wx:if="{{item.thumb}}" class="bill-thumb" src="{{item.thumb}}" mode="aspectFill" lazy-load />
         <view wx:else class="bill-thumb bill-thumb-empty">
@@ -173,6 +181,14 @@
         <view class="btn btn-plain" bindtap="resetFilter">重置</view>
         <view class="btn btn-primary" bindtap="applyFilter">确定</view>
       </view>
+    </view>
+  </view>
+  <view wx:if="{{selecting}}" class="batch-bar">
+    <text class="batch-count">已选 {{selectedCount}} 件</text>
+    <view class="batch-actions">
+      <view class="batch-btn" bindtap="runBatch" data-action="wear">穿一次</view>
+      <view class="batch-btn" bindtap="runBatch" data-action="wash">洗好了</view>
+      <view class="batch-btn batch-btn-danger" bindtap="runBatch" data-action="remove">删除</view>
     </view>
   </view>
   <view class="fab" bindtap="goRecord">＋ 记一笔</view>

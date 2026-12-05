@@ -59,7 +59,12 @@ Page({
     emptyText: '还没有档案',
     error: '',
     hasFilter: false,
-    filterCount: 0
+    filterCount: 0,
+    // 多选批量：长按或点「批量」进入，勾选后底部出现操作条
+    selecting: false,
+    selected: {},
+    selectedCount: 0,
+    batchBusy: false
   },
   // 页面加载：初始化请求序号、快照时间与基础数据副本，创建防抖搜索，读取本地搜索历史
   onLoad() {
@@ -452,8 +457,12 @@ Page({
     }
     return null
   },
-  // 点卡片进入该档案的详情页
+  // 点卡片进入该档案的详情页；多选模式下改为勾选/取消
   onTapItem(e) {
+    if (this.data.selecting) {
+      this.toggleSelect(e.currentTarget.dataset.id)
+      return
+    }
     wx.navigateTo({ url: '/pages/detail/detail?id=' + e.currentTarget.dataset.id })
   },
   // 切换「在用 / 已报废 / 回收站」视图：重置分页与筛选后重新拉列表
@@ -745,6 +754,80 @@ Page({
   afterWrite() {
     store.markAllDirty()
     this.loadList()
+  },
+  /**
+   * 勾选/取消勾选一件档案（多选模式）
+   * @param {string} id 档案 id
+   */
+  toggleSelect(id) {
+    if (!id) return
+    const selected = Object.assign({}, this.data.selected)
+    if (selected[id]) delete selected[id]
+    else selected[id] = true
+    this.setData({ selected: selected, selectedCount: Object.keys(selected).length })
+  },
+  // 进入多选模式并清空已选
+  enterSelect() {
+    this.setData({ selecting: true, selected: {}, selectedCount: 0 })
+  },
+  // 退出多选模式（底部操作条随之收起）
+  exitSelect() {
+    if (this.data.batchBusy) return
+    this.setData({ selecting: false, selected: {}, selectedCount: 0 })
+  },
+  // 全选/取消全选当前已加载的列表
+  onSelectAll() {
+    const list = this.data.list || []
+    const selected = {}
+    const allOn = this.data.selectedCount === list.length && list.length > 0
+    if (!allOn) list.forEach(function (item) { selected[item.id] = true })
+    this.setData({ selected: selected, selectedCount: allOn ? 0 : list.length })
+  },
+  /**
+   * 批量执行动作：按 3 件一批并发，全部结束后统一提示并刷新
+   * @param {string} action stocking 云函数动作：wash/wear/remove
+   */
+  runBatch(action) {
+    const self = this
+    const ids = Object.keys(this.data.selected)
+    if (!ids.length) {
+      ui.toast('先勾选要处理的档案')
+      return
+    }
+    if (this.data.batchBusy) return
+    const labels = { wash: '标记为可穿', wear: '记为穿了一次', remove: '移到回收站' }
+    const confirmText = action === 'remove' ? '移入回收站' : labels[action]
+    const tip = action === 'remove'
+      ? '这 ' + ids.length + ' 件会放进回收站，之后还能恢复。'
+      : '将对勾选的 ' + ids.length + ' 件执行「' + labels[action] + '」。'
+    ui.confirm(tip, { confirmText: confirmText }).then(function (ok) {
+      if (!ok) return null
+      self.setData({ batchBusy: true })
+      let done = 0
+      let failed = 0
+      function runChunk(from) {
+        const chunk = ids.slice(from, from + 3)
+        if (!chunk.length) return Promise.resolve()
+        return Promise.all(chunk.map(function (id) {
+          return cloudApi.stocking(action, { id: id }).then(function () {
+            done += 1
+          }).catch(function () {
+            failed += 1
+          })
+        })).then(function () {
+          return runChunk(from + 3)
+        })
+      }
+      return runChunk(0).then(function () {
+        self.setData({ batchBusy: false, selecting: false, selected: {}, selectedCount: 0 })
+        const failText = failed ? '，' + failed + ' 件失败' : ''
+        ui.toast('已处理 ' + done + ' 件' + failText, failed ? 'none' : 'success')
+        self.afterWrite()
+      })
+    }).catch(function (err) {
+      self.setData({ batchBusy: false })
+      ui.errorToast(err)
+    })
   },
   // 跳转到「记一笔」新增档案页
   goRecord() {

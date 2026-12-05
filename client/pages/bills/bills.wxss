@@ -175,3 +175,31 @@
   z-index: 20;
 }
 .hint-action { flex: none; margin-left: 16rpx; color: #B0415F; font-size: 22rpx; }
+
+/* ---- 多选批量 ---- */
+.result-actions { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
+.result-action { font-size: 22rpx; color: #B0415F; padding: 4rpx 12rpx; }
+.result-action + .result-action { border-left: 1rpx solid #EADFE2; }
+.bill-card.selectable { padding-left: 12rpx; }
+.bill-card.selected { background: #FDF2F5; box-shadow: 0 6rpx 18rpx rgba(176, 65, 95, 0.14); }
+.bill-check {
+  flex: none; width: 40rpx; height: 40rpx; margin-right: 16rpx;
+  border-radius: 50%; border: 2rpx solid #D8C9CE; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+}
+.bill-check.on { border-color: #B0415F; background: #B0415F; }
+.bill-check-mark { width: 16rpx; height: 8rpx; border-left: 3rpx solid #FFFFFF; border-bottom: 3rpx solid #FFFFFF; transform: rotate(-45deg) translate(1rpx, -2rpx); }
+.batch-bar {
+  position: fixed; left: 24rpx; right: 24rpx; bottom: calc(228rpx + env(safe-area-inset-bottom));
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+  padding: 16rpx 20rpx 16rpx 28rpx; border-radius: 28rpx;
+  background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(20rpx);
+  box-shadow: 0 12rpx 32rpx rgba(96, 60, 72, 0.16); z-index: 21;
+}
+.batch-count { font-size: 24rpx; color: #6E6066; }
+.batch-actions { display: flex; flex-direction: row; align-items: center; }
+.batch-btn {
+  margin-left: 12rpx; padding: 12rpx 22rpx; border-radius: 24rpx;
+  font-size: 24rpx; color: #B0415F; background: #FBF0F3;
+}
+.batch-btn-danger { color: #B3453B; background: #FBEFEE; }
