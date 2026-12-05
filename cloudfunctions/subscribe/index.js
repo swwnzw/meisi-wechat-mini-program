@@ -223,7 +223,9 @@ const HANDLERS = { save: save, send: send, remind: remind, preview: preview }
 exports.main = async function (event) {
   const wxContext = cloud.getWXContext()
   const openid = wxContext.OPENID || ''
-  const action = String((event && event.action) || '')
+  // 定时触发器（config.json 的 daily-remind）不会带 action，只带 Type='Timer'
+  const isTimer = !!event && (event.Type === 'Timer' || event.type === 'Timer' || !!event.triggerName)
+  const action = String((event && event.action) || (isTimer ? 'remind' : ''))
   const handler = Object.prototype.hasOwnProperty.call(HANDLERS, action) ? HANDLERS[action] : null
   if (!handler) return { code: 400, msg: '未知 action：' + action }
   try {
