@@ -75,6 +75,16 @@ Page({
       topWorn: [],
       damaged: { count: 0, list: [] }
     },
+    checkins: {
+      streak: 0,
+      streakText: '今天还没穿',
+      totalDays: 0,
+      wornDays30: 0,
+      lastWornText: '—',
+      cells: [],
+      weekLabels: ['一', '二', '三', '四', '五', '六', '日']
+    },
+    costCurve: [],
     dimensions: C.STATS_DIMENSIONS,
     periods: C.PERIODS,
     dimKey: 'brand',
@@ -143,7 +153,9 @@ Page({
     if (snapshot.trendMaxText) patch.trendMaxText = snapshot.trendMaxText
     if (typeof snapshot.trendAllZero === 'boolean') patch.trendAllZero = snapshot.trendAllZero
     if (snapshot.cost) patch.cost = snapshot.cost
+    if (snapshot.costCurve) patch.costCurve = snapshot.costCurve
     if (snapshot.usage) patch.usage = snapshot.usage
+    if (snapshot.checkins) patch.checkins = snapshot.checkins
     if (snapshot.dimensionList) patch.dimensionList = snapshot.dimensionList
     if (snapshot.dimKey) patch.dimKey = snapshot.dimKey
     if (snapshot.periodKey) patch.periodKey = snapshot.periodKey
@@ -163,7 +175,9 @@ Page({
       trendMaxText: this.data.trendMaxText,
       trendAllZero: this.data.trendAllZero,
       cost: this.data.cost,
+      costCurve: this.data.costCurve,
       usage: this.data.usage,
+      checkins: this.data.checkins,
       dimensionList: this.data.dimensionList,
       dimKey: this.data.dimKey,
       periodKey: this.data.periodKey
@@ -184,7 +198,9 @@ Page({
     Object.assign(patch, this.buildStates(data.states || {}))
     Object.assign(patch, this.buildTrend(data.trend || {}))
     Object.assign(patch, this.buildCost(data.cost || {}))
+    Object.assign(patch, this.buildAmortization(data.cost || {}))
     Object.assign(patch, this.buildUsage(data.usage || {}))
+    Object.assign(patch, this.buildCheckins(data.checkins || {}))
     Object.assign(patch, this.buildDimension(data.dimension || {}))
     patch.hasData = true
     patch.loading = false
@@ -278,7 +294,8 @@ Page({
       guard(cloudApi.stats('trend', { months: 12 })),
       guard(cloudApi.stats('cost')),
       guard(cloudApi.stats('usage')),
-      guard(cloudApi.stats('dimension', { dim: dimKey, period: periodKey, limit: 10 }))
+      guard(cloudApi.stats('dimension', { dim: dimKey, period: periodKey, limit: 10 })),
+      guard(cloudApi.stats('checkins'))
     ]).then(function (results) {
       const failed = results.filter(function (row) {
         return !row.ok
@@ -299,8 +316,10 @@ Page({
     if (parts[1].ok) Object.assign(patch, self.buildStates(parts[1].data))
     if (parts[2].ok) Object.assign(patch, self.buildTrend(parts[2].data))
     if (parts[3].ok) Object.assign(patch, self.buildCost(parts[3].data))
+    if (parts[3].ok) Object.assign(patch, self.buildAmortization(parts[3].data))
     if (parts[4].ok) Object.assign(patch, self.buildUsage(parts[4].data))
     if (parts[5].ok) Object.assign(patch, self.buildDimension(parts[5].data))
+    if (parts[6] && parts[6].ok) Object.assign(patch, self.buildCheckins(parts[6].data))
     patch.hasData = true
     patch.loading = false
     patch.refreshing = false
@@ -418,9 +437,39 @@ Page({
       }
     }
   },
+  // 生成成本摊销曲线：把「累计花费」摊到不同穿着次数上，看单次成本能降到多少
+  buildAmortization(cost) {
+    const data = cost || {}
+    const totalAmount = typeof data.totalAmountAll === 'number' ? data.totalAmountAll : (data.totalAmount || 0)
+    const wears = fmt.toNumber(data.totalWears, 0)
+    const base = Math.max(wears, 1)
+    const targets = [base]
+    const factors = [1.5, 2, 3]
+    factors.forEach(function (k) {
+      const value = Math.round(base * k)
+      if (value > base && targets.indexOf(value) < 0) targets.push(value)
+    })
+    const rows = targets.map(function (target, index) {
+      const perWear = totalAmount > 0 ? totalAmount / target : 0
+      return {
+        key: 'amort-' + index,
+        label: index === 0 ? '现在 · ' + wears + ' 次' : '穿到 ' + target + ' 次',
+        cost: perWear,
+        costText: fmt.formatMoney(perWear),
+        current: index === 0
+      }
+    })
+    let max = 0
+    rows.forEach(function (row) {
+      if (row.cost > max) max = row.cost
+    })
+    rows.forEach(function (row) {
+      row.h = max > 0 ? Math.max(12, Math.round((row.cost / max) * 100)) : 12
+    })
+    return { costCurve: rows }
+  },
   // 整理使用情况：累计/平均穿着、从未穿过、穿得最多 TOP5 与待报废清单
-  buildUsage(usage) {
-    const data = usage || {}
+  buildUsage(usage) {    const data = usage || {}
     // 把单条档案的穿着/损耗数据转成列表可渲染结构
     function mapItem(item) {
       return {
@@ -445,6 +494,36 @@ Page({
           count: fmt.toNumber(damaged.count, 0),
           list: (damaged.list || []).slice(0, 20).map(mapItem)
         }
+      }
+    }
+  },
+  // 整理签到数据：连续天数、累计天数与近 30 天日历（首日按周一对齐）
+  buildCheckins(checkins) {
+    const data = checkins || {}
+    const calendar = (data.calendar || []).slice(-30)
+    const cells = []
+    const firstDate = calendar[0] && calendar[0].date ? new Date(calendar[0].date + 'T00:00:00') : null
+    const pad = firstDate && !isNaN(firstDate.getTime()) ? (firstDate.getDay() + 6) % 7 : 0
+    let wornDays30 = 0
+    for (let i = 0; i < pad; i += 1) cells.push({ key: 'pad-' + i, empty: true })
+    calendar.forEach(function (row) {
+      if (row && row.worn) wornDays30 += 1
+      cells.push({
+        key: (row && row.date) || ('cell-' + cells.length),
+        day: row && row.date ? String(row.date).slice(8) : '',
+        worn: !!(row && row.worn)
+      })
+    })
+    const streak = fmt.toNumber(data.streak, 0)
+    return {
+      checkins: {
+        streak: streak,
+        streakText: streak > 0 ? '连续 ' + streak + ' 天' : '今天还没穿',
+        totalDays: fmt.toNumber(data.totalDays, 0),
+        wornDays30: wornDays30,
+        lastWornText: data.lastWornDate ? fmt.formatDate(data.lastWornDate) : '—',
+        cells: cells,
+        weekLabels: ['一', '二', '三', '四', '五', '六', '日']
       }
     }
   },

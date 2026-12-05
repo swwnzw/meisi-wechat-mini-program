@@ -1,0 +1,132 @@
+/* 成就页：徽章墙 */
+.achievements-page {
+  padding-bottom: 60rpx;
+}
+
+.summary-card {
+  padding: 26rpx 24rpx;
+}
+
+.summary-row {
+  display: flex;
+  align-items: flex-end;
+}
+
+.summary-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.summary-value {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #B0415F;
+}
+
+.summary-label {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #9C8F94;
+}
+
+.summary-tip {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  color: #9C8F94;
+  text-align: center;
+}
+
+.badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 18rpx;
+}
+
+.badge-card {
+  width: 50%;
+  box-sizing: border-box;
+  padding: 10rpx;
+}
+
+.badge-card > .badge-icon,
+.badge-card > .badge-name,
+.badge-card > .badge-desc,
+.badge-card > .badge-bar,
+.badge-card > .badge-progress {
+  display: block;
+}
+
+.badge-card > .badge-icon {
+  margin: 22rpx auto 0;
+  width: 76rpx;
+  height: 76rpx;
+  line-height: 76rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 36rpx;
+  color: #C9B6BC;
+  background: #F5EFF1;
+}
+
+.badge-name {
+  margin-top: 14rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #4A3F43;
+}
+
+.badge-desc {
+  margin-top: 6rpx;
+  text-align: center;
+  font-size: 21rpx;
+  color: #9C8F94;
+}
+
+.badge-bar {
+  margin: 16rpx 12rpx 0;
+  height: 8rpx;
+  border-radius: 8rpx;
+  background: #F0E8EA;
+  overflow: hidden;
+}
+
+.badge-bar-fill {
+  height: 100%;
+  border-radius: 8rpx;
+  background: linear-gradient(90deg, #E9A6B8, #C1577A);
+}
+
+.badge-progress {
+  margin-top: 8rpx;
+  text-align: center;
+  font-size: 20rpx;
+  color: #B6A7AC;
+}
+
+/* 已解锁的卡片整体提亮 */
+.badge-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(160, 90, 110, 0.06);
+  margin: 10rpx;
+  width: calc(50% - 20rpx);
+  padding: 0 0 22rpx;
+}
+
+.badge-card.is-unlocked {
+  background: linear-gradient(180deg, #FDF3F6, #FFFFFF);
+  box-shadow: 0 10rpx 28rpx rgba(176, 65, 95, 0.12);
+}
+
+.badge-card.is-unlocked .badge-icon {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #C1577A, #A93C5A);
+}
+
+.badge-card.is-unlocked .badge-name {
+  color: #A93C5A;
+}

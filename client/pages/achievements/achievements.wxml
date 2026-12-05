@@ -1,0 +1,56 @@
+<view class="page achievements-page">
+  <nav-bar title="成就" subtitle="穿得越多，解锁越多" />
+
+  <view class="card summary-card">
+    <view class="summary-row">
+      <view class="summary-block">
+        <text class="summary-value">{{unlocked}}/{{total}}</text>
+        <text class="summary-label">已解锁</text>
+      </view>
+      <view class="summary-block">
+        <text class="summary-value">{{streak}}</text>
+        <text class="summary-label">{{streakText}}</text>
+      </view>
+      <view class="summary-block">
+        <text class="summary-value">{{totalDays}}</text>
+        <text class="summary-label">穿着天数</text>
+      </view>
+    </view>
+    <text class="summary-tip">最近穿着 {{lastWornText}}</text>
+  </view>
+
+  <view wx:if="{{error}}" class="card">
+    <view class="inline-empty">{{error}}</view>
+    <view class="btn btn-ghost" bindtap="load">点这里重试</view>
+  </view>
+
+  <view class="badge-grid">
+    <view
+      wx:for="{{badges}}"
+      wx:key="key"
+      class="badge-card {{item.unlocked ? 'is-unlocked' : ''}}"
+    >
+      <view class="badge-icon">{{item.unlocked ? '★' : '☆'}}</view>
+      <text class="badge-name">{{item.name}}</text>
+      <text class="badge-desc">{{item.desc}}</text>
+      <view class="badge-bar">
+        <view class="badge-bar-fill" style="width: {{item.pct}}%"></view>
+      </view>
+      <text class="badge-progress">{{item.progressText}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-head">
+      <text class="section-title">想看得更细</text>
+    </view>
+    <view class="entry" bindtap="goStats" hover-class="entry-hover">
+      <view class="entry-icon">历</view>
+      <view class="flex-1">
+        <text class="entry-title">穿着日历与成本曲线</text>
+        <text class="entry-desc">在统计页「使用」和「成本」里</text>
+      </view>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+</view>

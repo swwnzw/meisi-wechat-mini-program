@@ -13,6 +13,7 @@
     "pages/prefs/prefs",
     "pages/data/data",
     "pages/feedback/feedback",
+    "pages/achievements/achievements",
     "pages/admin/admin"
   ],
   "window": {

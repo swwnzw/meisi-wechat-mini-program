@@ -19,6 +19,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 const COL_STOCKINGS = 'stockings'
+const COL_EVENTS = 'events'
 const STATES = ['NEW', 'IN_USE', 'NEED_WASH', 'DAMAGED', 'RETIRED']
 const DIM_FIELDS = ['brand', 'color', 'style', 'material', 'channel', 'size', 'season', 'scenario']
 const PERIODS = ['all', 'month', 'year', 'days90']
@@ -26,6 +27,10 @@ const CHUNK = 100
 const FETCH_LIMIT = 5000
 const IDLE_DAYS = 90
 const HOME_RECENT = 3
+// 签到（连续穿着）窗口：日历展示最近 90 天，事件最多读 400 条 wear
+const CHECKIN_DAYS = 90
+const CHECKIN_LIMIT = 400
+const TZ_OFFSET_MS = 8 * 60 * 60 * 1000
 const RATE_WINDOW_MS = 60 * 1000
 const RATE_READ_MAX = 600
 const RATE_KEY_MAX = 2000
@@ -37,7 +42,7 @@ const FIELDS = {
   usage: ['brand', 'color', 'style', 'state', 'wearCount', 'lastWorn', 'damageCount'],
   todos: ['brand', 'color', 'style', 'state', 'price', 'purchaseDate', 'lastWorn', 'wearCount', 'damageCount', 'createdAt']
 }
-const SNAPSHOT_FIELDS = ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount', 'lastWorn', 'damageCount', 'brand', 'color', 'style']
+const SNAPSHOT_FIELDS = ['state', 'price', 'purchaseDate', 'createdAt', 'wearCount', 'washCount', 'lastWorn', 'damageCount', 'brand', 'color', 'style']
 const RECENT_FIELDS = {
   _id: true,
   brand: true,
@@ -178,6 +183,75 @@ function monthOf(value) {
 function itemMonth(item) {
   return monthOf(item.purchaseDate) || monthOf(item.createdAt)
 }
+// 把任意时间值换算成东八区的 YYYY-MM-DD（签到日历按自然日统计）
+function dayKeyOf(value) {
+  const d = value instanceof Date ? value : parseDate(value)
+  if (!d) return ''
+  const shifted = new Date(d.getTime() + TZ_OFFSET_MS)
+  return shifted.getUTCFullYear() + '-' + pad2(shifted.getUTCMonth() + 1) + '-' + pad2(shifted.getUTCDate())
+}
+// 日期 key 加减天数（dayKey 形如 YYYY-MM-DD）
+function shiftDay(key, delta) {
+  const d = new Date(String(key) + 'T00:00:00Z')
+  if (isNaN(d.getTime())) return ''
+  d.setUTCDate(d.getUTCDate() + delta)
+  return d.toISOString().slice(0, 10)
+}
+/**
+ * 拉取本人最近 400 条穿着事件的日期集合（用于签到日历与连续天数）。
+ * 集合不存在时降级为空集合，保证统计页不会因为没建 events 而整页失败。
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { 'YYYY-MM-DD': true }
+ */
+async function fetchWearDays(openid) {
+  const dayMap = {}
+  let rows = []
+  try {
+    const res = await db.collection(COL_EVENTS)
+      .where({ _openid: openid, type: 'wear' })
+      .field({ createdAt: true })
+      .orderBy('createdAt', 'desc')
+      .limit(CHECKIN_LIMIT)
+      .get()
+    rows = (res && res.data) || []
+  } catch (err) {
+    if (!isMissingCollection(err)) throw err
+    console.warn('[stats] events 集合不存在，签到数据降级为空')
+    return dayMap
+  }
+  rows.forEach(function (row) {
+    const key = dayKeyOf(row.createdAt)
+    if (key) dayMap[key] = true
+  })
+  return dayMap
+}
+/**
+ * 计算签到指标：累计穿着天数、当前连续天数、最近穿着日期与近 90 天日历。
+ * 连续天数允许「今天还没穿但从昨天连续」仍算连续，避免早上一打开就断签。
+ * @param {object} dayMap 穿着日期集合 { 'YYYY-MM-DD': true }
+ * @returns {object} { totalDays, streak, lastWornDate, calendar }
+ */
+function buildCheckins(dayMap) {
+  const days = Object.keys(dayMap).sort()
+  const today = dayKeyOf(new Date())
+  let cursor = dayMap[today] ? today : shiftDay(today, -1)
+  let streak = 0
+  while (cursor && dayMap[cursor]) {
+    streak += 1
+    cursor = shiftDay(cursor, -1)
+  }
+  const calendar = []
+  for (let i = CHECKIN_DAYS - 1; i >= 0; i -= 1) {
+    const key = shiftDay(today, -i)
+    calendar.push({ date: key, worn: !!dayMap[key] })
+  }
+  return {
+    totalDays: days.length,
+    streak: streak,
+    lastWornDate: days.length ? days[days.length - 1] : '',
+    calendar: calendar
+  }
+}
 // 生成档案展示标题（品牌 · 颜色 · 风格），全空时回退「未命名档案」
 function titleOf(item) {
   const parts = [item.brand, item.color, item.style].filter(function (v) {
@@ -274,6 +348,7 @@ function buildOverview(collected) {
   let monthAmount = 0
   let monthNew = 0
   let wears = 0
+  let washes = 0
   active.forEach(function (item) {
     const price = num(item.price)
     totalAmount += price
@@ -282,11 +357,15 @@ function buildOverview(collected) {
       monthAmount += price
     }
   })
-  // 累计穿着与「累计花费」口径一致：含已报废档案穿过的次数
+  // 累计穿着/清洗与「累计花费」口径一致：含已报废档案穿过的次数
   collected.all.forEach(function (item) {
     totalAmountAll += num(item.price)
     wears += toInt(item.wearCount, 0)
+    washes += toInt(item.washCount, 0)
   })
+  const damagedCount = active.filter(function (item) {
+    return item.state === 'DAMAGED'
+  }).length
   return {
     total: active.length,
     totalAmount: round2(totalAmount),
@@ -294,6 +373,8 @@ function buildOverview(collected) {
     monthAmount: round2(monthAmount),
     monthNew: monthNew,
     wears: wears,
+    washes: washes,
+    damaged: damagedCount,
     totalAll: collected.all.length,
     retired: collected.retired,
     trashed: collected.trashed
@@ -586,6 +667,17 @@ async function usage(event, openid) {
   return ok(buildUsage(items))
 }
 /**
+ * 签到统计：连续穿着天数、累计穿着天数、最近穿着日期与近 90 天日历。
+ * 数据源为 events 集合的 wear 事件，供统计页日历与成就页复用。
+ * @param {object} event 小程序入参（当前未使用，保留统一签名）
+ * @param {string} openid 微信用户身份
+ * @returns {Promise<object>} { totalDays, streak, lastWornDate, calendar }
+ */
+async function checkins(event, openid) {
+  const dayMap = await fetchWearDays(openid)
+  return ok(buildCheckins(dayMap))
+}
+/**
  * 快照统计：一次读取同时算出概览、状态分布、趋势、成本、使用情况与维度分布，减少前端多次调用。
  * @param {object} event 小程序入参（dim/period/months/limit）
  * @param {string} openid 微信用户身份
@@ -598,12 +690,14 @@ async function snapshot(event, openid) {
   const limit = clamp(toInt(event.limit, 10), 1, 50)
   const extra = dim === 'brand' ? [] : [dim]
   const collected = await collect(openid, extra)
+  const dayMap = await fetchWearDays(openid)
   return ok({
     overview: buildOverview(collected),
     states: buildStates(collected.all),
     trend: buildTrend(collected.active, months),
     cost: buildCost(collected.active),
     usage: buildUsage(collected.active),
+    checkins: buildCheckins(dayMap),
     dimension: buildDimension(collected.active, dim, period, limit)
   })
 }
@@ -647,6 +741,7 @@ exports.main = async function (event) {
     trend: trend,
     cost: cost,
     usage: usage,
+    checkins: checkins,
     todos: todos,
     snapshot: snapshot,
     home: home

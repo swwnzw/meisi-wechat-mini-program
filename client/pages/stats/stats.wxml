@@ -100,6 +100,45 @@
   <block wx:if="{{tab === 'usage' && hasData}}">
     <view class="card">
       <view class="section-head">
+        <text class="section-title">穿着日历</text>
+        <text class="section-desc">{{checkins.streakText}}</text>
+      </view>
+      <view class="cost-summary usage-summary">
+        <view class="cost-block">
+          <text class="cost-value">{{checkins.streak}}</text>
+          <text class="cost-label">连续天数</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{checkins.totalDays}}</text>
+          <text class="cost-label">累计穿着天数</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value">{{checkins.wornDays30}}</text>
+          <text class="cost-label">近 30 天</text>
+        </view>
+        <view class="cost-block">
+          <text class="cost-value cost-value-date">{{checkins.lastWornText}}</text>
+          <text class="cost-label">最近穿着</text>
+        </view>
+      </view>
+      <view class="heat-week">
+        <text wx:for="{{checkins.weekLabels}}" wx:key="*this" class="heat-week-label">{{item}}</text>
+      </view>
+      <view class="heat-grid">
+        <view
+          wx:for="{{checkins.cells}}"
+          wx:key="key"
+          class="heat-cell {{item.empty ? 'is-empty' : (item.worn ? 'is-worn' : '')}}"
+        >
+          <text wx:if="{{!item.empty}}" class="heat-day">{{item.day}}</text>
+        </view>
+      </view>
+      <view class="cost-tip">
+        <text class="tiny muted">每穿过一次点亮一格；今天还没穿不算断签，从昨天连续上仍然计为连续</text>
+      </view>
+    </view>
+    <view class="card">
+      <view class="section-head">
         <text class="section-title">使用概览</text>
         <text class="section-desc">在用档案 · 共 {{usage.total}} 件</text>
       </view>
@@ -253,6 +292,24 @@
       <view wx:if="{{!cost.lowest.length}}" class="inline-empty">还没有可比较的数据</view>
       <view wx:if="{{cost.highest.length || cost.lowest.length}}" class="cost-tip">
         <text class="tiny muted">点条目可查看档案详情</text>
+      </view>
+    </view>
+    <view wx:if="{{costCurve.length}}" class="card">
+      <view class="section-head">
+        <text class="section-title">越穿越便宜</text>
+        <text class="section-desc">总花费 ÷ 不同穿着次数</text>
+      </view>
+      <view class="amort-chart">
+        <view wx:for="{{costCurve}}" wx:key="key" class="amort-col">
+          <text class="amort-value">{{item.costText}}</text>
+          <view class="amort-bar-wrap">
+            <view class="amort-bar {{item.current ? 'is-current' : ''}}" style="height: {{item.h}}%"></view>
+          </view>
+          <text class="amort-label">{{item.label}}</text>
+        </view>
+      </view>
+      <view class="cost-tip">
+        <text class="tiny muted">同样的钱摊到更多次穿着上，单次成本就会下降；多穿一次就是实打实的省钱</text>
       </view>
     </view>
   </block>

@@ -36,6 +36,21 @@
 
   <view class="card entry-card">
     <view class="section-head entry-head">
+      <text class="section-title">有趣</text>
+      <text class="section-desc">{{achievementDesc}}</text>
+    </view>
+    <view class="entry" bindtap="goAchievements" hover-class="entry-hover">
+      <view class="entry-icon">奖</view>
+      <view class="flex-1">
+        <text class="entry-title">成就与日历</text>
+        <text class="entry-desc">穿得越多解锁越多，看看连续穿了几天</text>
+      </view>
+      <view class="list-arrow"></view>
+    </view>
+  </view>
+
+  <view class="card entry-card">
+    <view class="section-head entry-head">
       <text class="section-title">提醒</text>
       <text class="section-desc">需要你点一次授权</text>
     </view>

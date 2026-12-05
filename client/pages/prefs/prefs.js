@@ -4,6 +4,8 @@ const config = require('../../config')
 const cloudApi = require('../../utils/cloud')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
+const store = require('../../utils/store')
+const achievements = require('../../utils/achievements')
 const subscribe = require('../../utils/subscribe')
 
 // 开发者入口：底部版本号连续长按 5 次；次数只存在内存里，离开页面即重置
@@ -17,7 +19,8 @@ Page({
     nickname: '',
     avatarUrl: '',
     avatarLetter: '丝',
-    openidMasked: ''
+    openidMasked: '',
+    achievementDesc: '看看解锁了几枚'
   },
 
   // 开发者入口计数：非管理员连点不会暴露任何信息
@@ -39,6 +42,12 @@ Page({
     }).catch(function () {
       // 账号信息失败不阻塞设置页使用
     })
+    // 用缓存里的统计快照刷新成就进度；没有缓存就保持默认文案，不额外发请求
+    const cached = store.cacheGet('prefetch:stats', 5 * 60 * 1000)
+    if (cached && cached.overview) {
+      const result = achievements.computeBadges(cached)
+      this.setData({ achievementDesc: '已解锁 ' + result.unlocked + '/' + result.total })
+    }
   },
 
   // 长按底部版本号：累计 5 次后校验开发者身份，是管理员才进入后台；普通用户静默无反应
@@ -64,6 +73,11 @@ Page({
   // 进入数据管理页（导出备份 / 清空数据）
   goData() {
     wx.navigateTo({ url: '/pages/data/data' })
+  },
+
+  // 进入成就页：徽章墙 + 连续穿着天数
+  goAchievements() {
+    wx.navigateTo({ url: '/pages/achievements/achievements' })
   },
 
   // 进入关于页（帮助、隐私政策、服务条款）
