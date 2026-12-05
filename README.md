@@ -8,6 +8,7 @@
   - GitHub：https://github.com/swwnzw/meisi-wechat-mini-program
   - Gitee：https://gitee.com/swwn/meisi-wechat-mini-program
   - 一条命令推送两边：`pwsh -File .\scripts\push-all.ps1 -Message "提交说明"`
+  - **GitHub 偶发连不上**（`Failed to connect to github.com port 443` / `Recv failure: Connection was reset`）属常见网络问题：脚本本身已对 `origin` 重试 3 次，若仍失败，**不要回滚提交**，等网络恢复后重跑同一条命令即可（脚本会先对齐差量，只补推缺的那一边）。
 - AppID：`<你的小程序AppID>`
 
 > **首次使用（本地配置文件，均已被 .gitignore 忽略、不会提交）**
