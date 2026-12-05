@@ -31,6 +31,14 @@
       />
     </view>
   </view>
+  <!-- 开发者回复：只有在后台处理并写了回复后才出现 -->
+  <view class="card reply-card" wx:if="{{replyText}}">
+    <view class="section-head">
+      <text class="section-title">开发者回复</text>
+      <text class="section-desc" wx:if="{{replyAtText}}">{{replyAtText}}</text>
+    </view>
+    <text class="reply-body">{{replyText}}</text>
+  </view>
   <view class="card feedback-env">
     <view class="section-head">
       <text class="section-title">环境信息</text>

@@ -477,6 +477,60 @@ Page({
     this.setData({ form: form })
     this.markDirtyForm()
   },
+  // 长按已上传图片：预览 / 设封面 / 前移 / 后移 / 删除（数组顺序即展示顺序，第一张为封面）
+  onImageLongPress(e) {
+    const self = this
+    const index = Number(e.currentTarget.dataset.index)
+    const list = this.data.form.images || []
+    if (!list[index]) return
+    const options = [
+      { label: '预览大图', action: 'preview' },
+      { label: index === 0 ? '已是封面' : '设为封面', action: 'cover' },
+      { label: '向前移一位', action: 'left' },
+      { label: '向后移一位', action: 'right' },
+      { label: '删除这张', action: 'remove' }
+    ]
+    ui.actionSheet(options.map(function (option) { return option.label }), '第 ' + (index + 1) + ' 张图')
+      .then(function (picked) {
+        if (picked < 0 || !options[picked]) return
+        self.runImageAction(options[picked].action, index)
+      })
+  },
+  // 执行图片操作：只改本地顺序/内容，保存时随 update 一次性提交
+  runImageAction(action, index) {
+    const list = (this.data.form.images || []).slice()
+    if (!list[index]) return
+    if (action === 'preview') {
+      const urls = list.map(function (img) { return fmt.imageSrc(img) }).filter(function (src) { return !!src })
+      if (urls.length) wx.previewImage({ current: urls[index] || urls[0], urls: urls })
+      return
+    }
+    if (action === 'remove') {
+      this.removeImage({ currentTarget: { dataset: { index: index } } })
+      return
+    }
+    if (action === 'cover') {
+      if (index === 0) return
+      const picked = list.splice(index, 1)[0]
+      list.unshift(picked)
+    } else if (action === 'left') {
+      if (index <= 0) return
+      const tmp = list[index - 1]
+      list[index - 1] = list[index]
+      list[index] = tmp
+    } else if (action === 'right') {
+      if (index >= list.length - 1) return
+      const tmp = list[index + 1]
+      list[index + 1] = list[index]
+      list[index] = tmp
+    } else {
+      return
+    }
+    const form = Object.assign({}, this.data.form)
+    form.images = list
+    this.setData({ form: form })
+    this.markDirtyForm()
+  },
   // 弹框新增品牌：写入云端字典、刷新本页选项并选中新品牌
   addBrand() {
     const self = this

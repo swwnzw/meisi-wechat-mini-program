@@ -54,6 +54,9 @@ Page({
     openidMasked: '',
     submitting: false,
     lastFeedbackText: '',
+    // 开发者回复：没回复时为空，wxml 用 wx:if 控制显示
+    replyText: '',
+    replyAtText: '',
     hintText: buildHint('')
   },
 
@@ -111,7 +114,7 @@ Page({
     }).catch(function () {})
   },
 
-  // 读取本人最近一条反馈，用于展示「上次提交」提醒（失败静默）
+  // 读取本人最近一条反馈，用于展示「上次提交」和开发者回复（失败静默）
   loadLatest() {
     const self = this
     cloudApi.feedback('latest', {}).then(function (res) {
@@ -120,7 +123,15 @@ Page({
       const text = fmt.formatDateTime(new Date(Number(item.createdAt) || Date.now()))
       const status = item.status === 'done' ? '已处理' : '待处理'
       const lastText = text + ' · ' + status
-      self.setData({ lastFeedbackText: lastText, hintText: buildHint(lastText) })
+      // 开发者回复：有回复就单独显示一块，没有则保持隐藏
+      const reply = String(item.reply || '').trim()
+      const patch = { lastFeedbackText: lastText, hintText: buildHint(lastText), replyText: reply }
+      if (reply) {
+        patch.replyAtText = item.replyAt
+          ? fmt.formatDateTime(new Date(Number(item.replyAt) || Date.now()))
+          : ''
+      }
+      self.setData(patch)
     }).catch(function () {})
   },
 

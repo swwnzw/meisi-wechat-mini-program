@@ -210,6 +210,9 @@ async function latest(event, openid) {
       id: row._id,
       content: row.content,
       status: row.status || 'new',
+      // 开发者回复（后台处理意见反馈时写入同一条记录），有回复才返回非空
+      reply: cleanText(row.reply, 300),
+      replyAt: row.readAt || row.updatedAt || '',
       createdAt: row.createdAt,
       createdAtText: row.createdAtText || new Date(Number(row.createdAt || 0)).toISOString()
     }

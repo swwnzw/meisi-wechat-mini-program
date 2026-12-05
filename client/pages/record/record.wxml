@@ -174,7 +174,9 @@
               lazy-load
               data-index="{{index}}"
               bindtap="previewImage"
+              bindlongpress="onImageLongPress"
             />
+            <view wx:if="{{index === 0}}" class="image-cover-tag">封面</view>
             <view class="image-del" data-index="{{index}}" catchtap="removeImage">删</view>
           </view>
           <view wx:for="{{pendingImages}}" wx:for-item="task" wx:key="id" class="image-box image-box-pending">
