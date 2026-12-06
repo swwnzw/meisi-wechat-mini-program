@@ -41,6 +41,7 @@
             <view class="field-label">
               <text>{{field.label}}</text>
               <text wx:if="{{field.required}}" class="field-required">*</text>
+              <text wx:if="{{dictReady}}" class="field-add" data-key="{{field.key}}" catchtap="addDictOption">＋新增</text>
             </view>
             <view
               class="field-control {{field.value ? '' : 'placeholder'}}"
@@ -53,9 +54,6 @@
             </view>
           </view>
         </block>
-        <view wx:if="{{item.key === 'basic' && dictReady}}" class="brand-add" bindtap="addBrand">
-          <text>没有想要的品牌？新增品牌</text>
-        </view>
         <block wx:if="{{item.key === 'buy'}}">
           <view class="form-row">
             <view class="form-col {{mode === 'edit' ? 'form-col-full' : ''}}">

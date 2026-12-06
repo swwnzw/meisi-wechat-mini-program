@@ -961,3 +961,71 @@ v2-api 26、v2-ui 36、v3-interact 21、v4 11、v5 14、v6 9、v7 12、v8 14、v
 - 云函数运行时为 **Node.js 16.13 且不可修改**（平台限制，`cli` 无 runtime 参数），Node 20 升级需等平台开放。
 - 分享卡海报中的示例图片为示意图（卡片内嵌自带文字），换成真实照片后即为正式效果。
 - 漏斗/设备看板数据来自客户端上报，历史数据（本功能上线前）无 `device` 字段，会归入「未知机型」。
+
+## 27. 成就等级体系 + 五项缺陷修复（2026-12-06）
+
+### 27.1 成就等级体系（用户反馈「成就放我的这页用户名右边，可进阶、有排行」）
+
+规则集中定义在 `client/utils/achievements.js`，云端只存结果供排行榜读取，避免两端口径漂移。
+
+| 徽章 | key | 指标 | 5 级阈值（Lv1→Lv5） |
+| --- | --- | --- | --- |
+| 开张 | `first` | 档案总数 `overview.totalAll` | 1 / 3 / 10 / 30 / 60 |
+| 记一笔 | `keep` | 在册档案 `overview.total` | 1 / 5 / 15 / 40 / 100 |
+| 初次穿搭 | `wear1` | 穿着次数 `overview.wears` | 1 / 5 / 20 / 60 / 150 |
+| 连击 | `streak` | 连续记录天数 `checkins.streak` | 2 / 5 / 10 / 20 / 40 |
+| 穿着天数 | `days` | 有穿搭的天数 `checkins.totalDays` | 7 / 30 / 90 / 180 / 365 |
+| 穿回本 | `cheap` | 最低单次成本 `cost.lowest` | 5 / 3 / 2 / 1 / 0.5（越低越好） |
+| 洗护达人 | `wash` | 清洗次数 `overview.washes` | 5 / 20 / 50 / 120 / 300 |
+| 断舍离 | `retire` | 报废数 `overview.retired` | 1 / 3 / 8 / 20 / 40 |
+| 十条衣橱 | `ten` | 档案总数 | 10 / 20 / 40 / 80 / 150 |
+
+- 总等级 = 9 枚徽章等级之和，上限 **45**；称号随等级变化：新来的 → 刚开张 → 有习惯的人 → 常客 → 熟练玩家 → 衣橱老手 → 整理达人 → 丝物专家 → 丝袜仙人。
+- 入口：「我的」页用户名右侧 `Lv.N` 徽章 → 成就页（总等级 + 称号 + 进度条、已解锁 X/9、每枚徽章 `Lv.n` 与 5 个进度点、排行榜）。
+- 新增云函数 `achievement`（`cloudfunctions/achievement/`，wx-server-sdk 2.6.3）：
+  - `sync`：`{level, unlocked, title}` → 写 `users` 的 `achLevel/achUnlocked/achTitle/achUpdatedAt`；用户文档不存在时不创建，返回 `{saved:false}`，可重复调用。
+  - `rank`：读 `users` 后内存排序（等级降 → 已解锁降 → 更新时间升），返回前 20 行 `{nickname, maskedOpenid, level, unlocked, mine}` + `myRank/total/me`；**不回 openid 明文、不含档案数据**；不依赖数据库索引（`where + orderBy` 需要联合索引，改成 `limit(200)` 后内存排序）。
+  - 未知 action 返回 400，未登录返回 403。
+
+### 27.2 五项缺陷修复（用户实测反馈）
+
+| # | 现象 | 根因 | 修复 |
+| --- | --- | --- | --- |
+| 1 | 分享卡保存相册失败 | `client/pages/poster/poster.js` 调 `track()` 但未 `require('../../utils/analytics.js')`，云端成功后抛 `ReferenceError: track is not defined`，被 catch 归一成「暂时连不上」 | 补引用；保存链路重写为 `wx.requirePrivacyAuthorize → wx.getSetting → wx.authorize('scope.writePhotosAlbum') → wx.saveImageToPhotosAlbum`，并区分未授权（引导去设置）/隐私未声明（提示后台开启「相册（仅写入）」）/用户取消（静默） |
+| 2 | 批量操作全部失败 | 非网络问题：`stocking` 的 `wash` 仅接受 `NEED_WASH`、`wear` 仅接受 `NEW/IN_USE`，全选后状态不符的被云函数 400 拒绝 | `runBatch` 前按 `canWear/canWash` 过滤目标；批量条按钮显示可执行数量、不可执行置灰；结束提示「已处理 N 件，M 件状态不符已跳过」 |
+| 3 | 保存修改「暂时连不上」 | 与 #1 同源（`client/pages/record/record.js` 缺埋点引用），保存成功后回调抛异常 | 补引用后正常；实测云端 `note` 写入成功 |
+| 4 | 品牌/材质/款式等不能添加 | 记录页只有「新增品牌」单入口 | 改为 8 类维度（品牌/颜色/款式/材质/渠道/尺码/季节/场景）每个字段标题右侧「＋新增」→ `dict.add` → 回填 `form` + 刷新缓存；实测 8 个入口均在 |
+| 5 | 提交反馈后出现 `un…` 提示 | `client/pages/feedback/feedback.js` 缺埋点引用，成功回调抛异常 | 补引用；实测提交后 `submitting=false`、输入清空、云端入库 `status='new'` |
+
+同批修复的体验问题：批量按钮原本无数量提示（改为 `批量穿一次 (2)` 形式并置灰不可用操作）。
+
+### 27.3 回归（22 套件，约 533 项全绿，automation 端口 9481）
+
+| 套件 | 结果 | 套件 | 结果 |
+| --- | --- | --- | --- |
+| v2-api-test | 26/26 | v12-real-data | 62/62 |
+| v2-ui-test | 36/36 | v13-state-machine | 36/36 |
+| v3-interact-test | 21/21 | v14-api-edge | 32/32 |
+| v4-settings-test | 11/11 | v15-ui-walk | 46/46 |
+| v5-feedback-test | 14/14 | v16-new-features | 44/44 |
+| v5b-detail-test | 3/3 | v17-feedback-history | 35/35 |
+| v6-account-test | 9/9 | v18-admin | 29/29 |
+| v7-components-test | 12/12 | v19-account-media | 17/17 |
+| v8-consistency-test | 14/14 | v19-achieve-calendar | ALL PASS |
+| v9-account-flow | 10/10 | v20-achievements-bugfix | 43/43 |
+| v10-shell-test | 9/9 | v11-new-ux | 24/24 |
+
+v20 覆盖：成就 `rank/sync`（含未知 action 400、不回 openid 明文）、设置页 `Lv.N`、成就页 9 徽章 / 45 个进度点 / 排行榜「第 1 名」、临时档案 create→wear→批量 wash→`IN_USE` 与结束状态复位、记录页 8 个字典入口与保存修改落库、分享卡加载与保存无异常、反馈提交入库与输入复用。
+
+### 27.4 数据完整性
+
+- 回归前后真实档案恒为 **12 条在册 / 3 条报废 / 共 15 条**（蒋大猫 4、辣妹日记 2、绫 3、涞觅 3），累计穿着 42、清洗 39、待报废 2。
+- 探针临时档案（`T-*`/`T-V20*`/`T-DBG*`）均按 `remove → force` 清理；`admin.dataAudit` 复核 `testStockings=0、orphanEvents=0、imageMismatch=0`。
+- 清理测试字典时 `admin.cleanupTest` 的 dict 正则补上 `T-` 前缀（原只匹配 `PROBE|TEST`），清掉 `T-V2品牌` 残留。
+
+### 27.5 未覆盖 / 已知限制
+
+- 等级与徽章由 `stats snapshot` 派生，清空数据后等级会回落（预期行为，非缺陷）。
+- 排行榜当前按 `users` 集合（登录过的账号）计算，未登录用户不参与；读取上限 200 行，超出后榜单只反映前 200 人的相对排序。
+- 分享卡「保存到相册」需在小程序后台声明「相册（仅写入）」隐私接口，真机首启会有一次授权弹窗，自动化环境无法代替人工点击。
+- 成就徽章数据量大时（档案/事件百万级）`stats snapshot` 仍是主要耗时，后续如需可把成就指标另存为独立集合。

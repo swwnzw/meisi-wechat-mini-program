@@ -6,6 +6,7 @@ const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const store = require('../../utils/store')
 const wardrobe = require('../../utils/wardrobe')
+const achievements = require('../../utils/achievements')
 const tabbar = require('../../utils/tabbar')
 
 const DAY = 24 * 60 * 60 * 1000
@@ -40,7 +41,10 @@ Page({
     healthVisible: false,
     healthLines: [],
     healthTip: '',
-    tip: TIPS[0]
+    tip: TIPS[0],
+    // 成就总等级：昵称右侧的 Lv 徽章，点进去看徽章与排行
+    level: 0,
+    levelTitle: ''
   },
 
   // 每次显示：同步底栏、随机换一条保养提示，并刷新账号信息
@@ -48,6 +52,7 @@ Page({
     this.syncTabBar()
     this.setData({ tip: TIPS[Math.floor(Math.random() * TIPS.length)] })
     this.load()
+    this.loadLevel()
   },
 
   // 把自定义底栏高亮到「我的」并取消隐藏
@@ -57,8 +62,9 @@ Page({
     if (tabBar) tabBar.setData({ selected: 3, hidden: false })
   },
 
-  // 下拉刷新账号信息，无论成功失败都收起刷新动画
+  // 下拉刷新账号信息与等级，无论成功失败都收起刷新动画
   onPullDownRefresh() {
+    this.loadLevel()
     this.load(true).then(function () {
       wx.stopPullDownRefresh()
     }).catch(function () {
@@ -94,6 +100,42 @@ Page({
     app.globalData.loginReady = null
     this.setData({ loginError: '' })
     this.load()
+  },
+
+  /**
+   * 读一次统计快照算出成就总等级，只用于昵称右侧的 Lv 徽章。
+   * 优先用统计页预取的缓存（2 分钟内），避免每次进「我的」都打一次云函数；
+   * 失败静默，等级保持原值，不影响页面其它内容。
+   * @returns {Promise<void>}
+   */
+  loadLevel() {
+    const self = this
+    const cached = store.cacheGet('prefetch:stats', 120 * 1000)
+    if (cached) {
+      this.applyLevel(cached)
+      return Promise.resolve()
+    }
+    return app.ensureLogin().then(function () {
+      return cloudApi.stats('snapshot')
+    }).then(function (payload) {
+      self.applyLevel(payload)
+    }).catch(function () {
+    })
+  },
+
+  /**
+   * 把快照换算成等级并写入 data。
+   * @param {Object} payload stats.snapshot 的返回体
+   */
+  applyLevel(payload) {
+    if (!payload) return
+    const result = achievements.computeBadges(payload)
+    this.setData({ level: result.level, levelTitle: result.title })
+  },
+
+  // 打开成就页：看总等级、已解锁徽章与排行榜
+  goAchievements() {
+    wx.navigateTo({ url: '/pages/achievements/achievements' })
   },
 
   // 进入偏好/设置二级页

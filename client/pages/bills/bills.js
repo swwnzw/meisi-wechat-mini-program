@@ -765,15 +765,18 @@ Page({
     if (selected[id]) delete selected[id]
     else selected[id] = true
     this.setData({ selected: selected, selectedCount: Object.keys(selected).length })
+    this.refreshBatch()
   },
   // 进入多选模式并清空已选
   enterSelect() {
     this.setData({ selecting: true, selected: {}, selectedCount: 0 })
+    this.refreshBatch()
   },
   // 退出多选模式（底部操作条随之收起）
   exitSelect() {
     if (this.data.batchBusy) return
     this.setData({ selecting: false, selected: {}, selectedCount: 0 })
+    this.refreshBatch()
   },
   // 全选/取消全选当前已加载的列表
   onSelectAll() {
@@ -782,31 +785,75 @@ Page({
     const allOn = this.data.selectedCount === list.length && list.length > 0
     if (!allOn) list.forEach(function (item) { selected[item.id] = true })
     this.setData({ selected: selected, selectedCount: allOn ? 0 : list.length })
+    this.refreshBatch()
   },
   /**
-   * 批量执行动作：按 3 件一批并发，全部结束后统一提示并刷新
+   * 按已选档案的真实状态，算出每个批量动作能作用到几件（其余会跳过）
+   * 状态机规则与云函数一致：穿一次仅「全新/可穿」，洗好了仅「待洗」，删除对所有在册档案都可用
+   */
+  refreshBatch() {
+    const selected = this.data.selected || {}
+    const stat = { wear: 0, wash: 0, remove: 0 }
+    const brands = {}
+    ;(this.data.list || []).forEach(function (item) {
+      if (!selected[item.id]) return
+      if (item.state === 'NEW' || item.state === 'IN_USE') stat.wear += 1
+      if (item.state === 'NEED_WASH') stat.wash += 1
+      stat.remove += 1
+      const key = item.state || 'NEW'
+      brands[key] = (brands[key] || 0) + 1
+    })
+    const skippedWear = stat.remove - stat.wear
+    const skippedWash = stat.remove - stat.wash
+    this.setData({
+      batchWear: stat.wear,
+      batchWash: stat.wash,
+      batchRemove: stat.remove,
+      batchWearSkip: skippedWear,
+      batchWashSkip: skippedWash
+    })
+  },
+  /**
+   * 批量执行动作：只对状态允许的档案发起请求，其余跳过并说明原因
    * @param {string} action stocking 云函数动作：wash/wear/remove
    */
   runBatch(action) {
     const self = this
-    const ids = Object.keys(this.data.selected)
+    const selected = this.data.selected || {}
+    const ids = Object.keys(selected)
     if (!ids.length) {
       ui.toast('先勾选要处理的档案')
       return
     }
     if (this.data.batchBusy) return
+    const stateMap = {}
+    ;(this.data.list || []).forEach(function (item) { stateMap[item.id] = item.state || 'NEW' })
+    const canWear = function (state) { return state === 'NEW' || state === 'IN_USE' }
+    const canWash = function (state) { return state === 'NEED_WASH' }
+    const targets = ids.filter(function (id) {
+      const state = stateMap[id]
+      if (action === 'wear') return canWear(state)
+      if (action === 'wash') return canWash(state)
+      return true
+    })
+    const skipped = ids.length - targets.length
+    if (!targets.length) {
+      ui.toast(action === 'wash' ? '勾选的档案都不是「待洗」状态' : '勾选的档案都不是「全新/可穿」状态')
+      return
+    }
     const labels = { wash: '标记为可穿', wear: '记为穿了一次', remove: '移到回收站' }
     const confirmText = action === 'remove' ? '移入回收站' : labels[action]
-    const tip = action === 'remove'
-      ? '这 ' + ids.length + ' 件会放进回收站，之后还能恢复。'
-      : '将对勾选的 ' + ids.length + ' 件执行「' + labels[action] + '」。'
+    let tip = action === 'remove'
+      ? '这 ' + targets.length + ' 件会放进回收站，之后还能恢复。'
+      : '将对勾选的 ' + targets.length + ' 件执行「' + labels[action] + '」。'
+    if (skipped > 0) tip += '\n另有 ' + skipped + ' 件状态不符，会自动跳过。'
     ui.confirm(tip, { confirmText: confirmText }).then(function (ok) {
       if (!ok) return null
       self.setData({ batchBusy: true })
       let done = 0
       let failed = 0
       function runChunk(from) {
-        const chunk = ids.slice(from, from + 3)
+        const chunk = targets.slice(from, from + 3)
         if (!chunk.length) return Promise.resolve()
         return Promise.all(chunk.map(function (id) {
           return cloudApi.stocking(action, { id: id }).then(function () {
@@ -820,8 +867,11 @@ Page({
       }
       return runChunk(0).then(function () {
         self.setData({ batchBusy: false, selecting: false, selected: {}, selectedCount: 0 })
-        const failText = failed ? '，' + failed + ' 件失败' : ''
-        ui.toast('已处理 ' + done + ' 件' + failText, failed ? 'none' : 'success')
+        self.refreshBatch()
+        const parts = ['已处理 ' + done + ' 件']
+        if (skipped) parts.push(skipped + ' 件状态不符已跳过')
+        if (failed) parts.push(failed + ' 件失败')
+        ui.toast(parts.join('，'), failed ? 'none' : 'success')
         self.afterWrite()
       })
     }).catch(function (err) {

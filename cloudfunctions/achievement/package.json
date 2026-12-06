@@ -1,0 +1,1 @@
+{"name":"achievement","version":"1.0.0","description":"成就等级云函数：等级同步 / 排行榜","main":"index.js","private":true,"dependencies":{"wx-server-sdk":"2.6.3"}}

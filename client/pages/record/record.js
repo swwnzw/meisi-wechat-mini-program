@@ -6,6 +6,7 @@ const C = require('../../utils/constants')
 const store = require('../../utils/store')
 const logger = require('../../utils/logger')
 const quickparse = require('../../utils/quickparse')
+const track = require('../../utils/analytics.js').track
 const PLACEHOLDER = '未选择'
 const DICT_CACHE_KEY = 'dict'
 const DICT_CACHE_TTL = 5 * 60 * 1000
@@ -574,26 +575,40 @@ Page({
       }
     })
   },
-  // 弹框新增品牌：写入云端字典、刷新本页选项并选中新品牌
-  addBrand() {
+  /**
+   * 弹框新增字典选项（品牌/颜色/款式/材质/渠道/尺码/季节/场景通用）
+   * 写入云端字典后刷新本页选项，并把新值直接选中，省得再点一次
+   * @param {object} e 事件对象，data-key 为字典分类
+   */
+  addDictOption(e) {
     const self = this
-    ui.prompt('新增品牌', '例如：浪莎').then(function (value) {
-      if (!value) return
-      return cloudApi.dict('add', { category: 'brand', value: value }).then(function () {
+    const key = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || 'brand'
+    const category = C.DICT_CATEGORIES.filter(function (cat) { return cat.key === key })[0]
+    if (!category) return
+    ui.prompt('新增' + category.label, '输入' + category.label + '名称').then(function (value) {
+      if (!value) return null
+      return cloudApi.dict('add', { category: key, value: value }).then(function (res) {
+        const saved = (res && res.item && res.item.value) || value
         const form = Object.assign({}, self.data.form)
-        form.brand = value
+        form[key] = saved
         self.setData({ form: form })
         const map = self._dictMap || self.mergeDict({})
-        if (map.brand.indexOf(value) < 0) map.brand.push(value)
+        if (!Array.isArray(map[key])) map[key] = []
+        if (map[key].indexOf(saved) < 0) map[key].push(saved)
         self._dictMap = map
         store.cacheSet(DICT_CACHE_KEY, { map: map }, DICT_CACHE_TTL)
         self.applyDict(map)
         self.markDirtyForm()
-        ui.toast('已添加品牌')
+        const dup = res && res.duplicated
+        ui.toast(dup ? '字典里已有「' + saved + '」，已帮你选上' : '已添加' + category.label)
       })
     }).catch(function (err) {
       ui.errorToast(err)
     })
+  },
+  // 兼容旧入口（外部探针用过 addBrand）：等价于新增品牌
+  addBrand() {
+    this.addDictOption({ currentTarget: { dataset: { key: 'brand' } } })
   },
   // 提交入口：等图片传完、校验表单，通过后保存
   submit() {

@@ -10,6 +10,7 @@ const COL_STOCKINGS = 'stockings'
 const COL_EVENTS = 'events'
 const COL_USERS = 'users'
 const COL_FEEDBACK = 'feedbacks'
+const COL_DICTS = 'dicts'
 
 const STATUSES = ['new', 'processing', 'done']
 const REPLY_MAX = 300
@@ -304,7 +305,8 @@ async function dataAudit() {
   })
 }
 /**
- * 清理测试数据：删除品牌以 T- 开头或含 CHK/测试 的档案及其事件（需 confirm=CLEAN-TEST）。
+ * 清理测试数据：删除品牌以 T- 开头或含 CHK/测试 的档案及其事件（需 confirm=CLEAN-TEST），
+ * 并顺带清掉自测时新增的字典项（value 以 PROBE/TEST 开头或含「探针」）。
  * @param {object} event { confirm }
  * @returns {Promise<object>} 清理结果
  */
@@ -322,7 +324,27 @@ async function cleanupTest(event) {
     const st = await db.collection(COL_STOCKINGS).where({ _id: id }).remove()
     removedStockings += st && st.stats ? st.stats.removed : 0
   }
-  return ok({ removedStockings: removedStockings, removedEvents: removedEvents, scanned: list.length })
+  let removedDicts = 0
+  try {
+    const dictRows = await db.collection(COL_DICTS)
+      .where({ value: db.RegExp({ regexp: '^(PROBE|TEST|T-)|探针', options: 'i' }) })
+      .limit(100)
+      .get()
+    const dictList = (dictRows && dictRows.data) || []
+    for (let j = 0; j < dictList.length; j++) {
+      const d = await db.collection(COL_DICTS).where({ _id: dictList[j]._id }).remove()
+      removedDicts += d && d.stats ? d.stats.removed : 0
+    }
+  } catch (err) {
+    // 集合不存在时忽略，不影响档案清理结果
+    removedDicts = removedDicts
+  }
+  return ok({
+    removedStockings: removedStockings,
+    removedEvents: removedEvents,
+    removedDicts: removedDicts,
+    scanned: list.length
+  })
 }
 /**
  * 图片合规检测记录（#16 消息推送回调是否生效的自检入口）。

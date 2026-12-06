@@ -2,6 +2,7 @@
 const app = getApp()
 const config = require('../../config')
 const ui = require('../../utils/ui')
+const track = require('../../utils/analytics.js').track
 
 Page({
   data: {

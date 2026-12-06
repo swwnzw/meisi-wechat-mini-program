@@ -250,49 +250,107 @@ Page({
     while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) out = out.slice(0, -1)
     return out + '…'
   },
-  // 导出图片并保存到相册（未授权时引导去设置页开启）
+  // 导出图片并保存到相册：隐私授权 → 相册权限 → 写入，各环节失败都给可操作提示
   save() {
     if (this.data.saving || this.data.failed || !this.canvas) return
     const self = this
     this.setData({ saving: true })
-    wx.canvasToTempFilePath({
-      canvas: this.canvas,
-      x: 0,
-      y: 0,
-      width: DESIGN_WIDTH * this.dpr,
-      height: DESIGN_HEIGHT * this.dpr,
-      destWidth: DESIGN_WIDTH,
-      destHeight: DESIGN_HEIGHT,
-      success(res) {
-        wx.saveImageToPhotosAlbum({
-          filePath: res.tempFilePath,
-          success() {
-            self.setData({ saving: false })
-            ui.toast('已保存到相册')
-          },
-          fail(err) {
-            self.setData({ saving: false })
-            const msg = (err && err.errMsg) || ''
-            if (msg.indexOf('auth deny') >= 0 || msg.indexOf('authorize') >= 0) {
-              wx.showModal({
-                title: '需要相册权限',
-                content: '保存海报需要「保存到相册」权限，去设置里打开？',
-                confirmText: '去设置',
-                success(modal) {
-                  if (modal.confirm) wx.openSetting({})
-                }
-              })
+    this.exportImage().then(function (tempFilePath) {
+      return self.persist(tempFilePath)
+    }).then(function () {
+      self.setData({ saving: false })
+      ui.toast('已保存到相册', 'success')
+    }).catch(function (err) {
+      self.setData({ saving: false })
+      self.handleSaveError(err)
+    })
+  },
+  // 把画布导出成临时图片文件
+  exportImage() {
+    const self = this
+    return new Promise(function (resolve, reject) {
+      wx.canvasToTempFilePath({
+        canvas: self.canvas,
+        x: 0,
+        y: 0,
+        width: DESIGN_WIDTH * self.dpr,
+        height: DESIGN_HEIGHT * self.dpr,
+        destWidth: DESIGN_WIDTH,
+        destHeight: DESIGN_HEIGHT,
+        success(res) { resolve(res.tempFilePath) },
+        fail(err) { reject(err) }
+      })
+    })
+  },
+  // 隐私弹窗授权（新基础库要求先声明后才能调用相册写入接口）
+  ensurePrivacy() {
+    return new Promise(function (resolve) {
+      if (typeof wx.requirePrivacyAuthorize !== 'function') { resolve(); return }
+      wx.requirePrivacyAuthorize({ success() { resolve() }, fail() { resolve() } })
+    })
+  },
+  // 检查并申请「保存到相册」权限，再写入相册
+  persist(tempFilePath) {
+    return this.ensurePrivacy().then(function () {
+      return new Promise(function (resolve, reject) {
+        wx.getSetting({
+          success(res) {
+            const setting = (res && res.authSetting) || {}
+            if (setting['scope.writePhotosAlbum'] === false) {
+              const err = new Error('相册权限已关闭')
+              err.needSetting = true
+              reject(err)
               return
             }
-            ui.toast('保存失败，请重试')
-          }
+            wx.authorize({
+              scope: 'scope.writePhotosAlbum',
+              success() { resolve() },
+              fail() {
+                const err = new Error('相册权限未授予')
+                err.needSetting = true
+                reject(err)
+              }
+            })
+          },
+          fail() { resolve() }
         })
-      },
-      fail() {
-        self.setData({ saving: false })
-        ui.toast('图片生成失败，请重试')
-      }
+      })
+    }).then(function () {
+      return new Promise(function (resolve, reject) {
+        wx.saveImageToPhotosAlbum({
+          filePath: tempFilePath,
+          success() { resolve() },
+          fail(err) { reject(err) }
+        })
+      })
     })
+  },
+  // 保存失败分诊：权限类引导去设置，隐私声明类提示后台配置，其余给通用提示
+  handleSaveError(err) {
+    const raw = String((err && (err.errMsg || err.message)) || '')
+    const msg = raw.toLowerCase()
+    console.error('[poster] 保存海报失败', raw)
+    if ((err && err.needSetting) || msg.indexOf('auth deny') >= 0 || msg.indexOf('auth denied') >= 0 || msg.indexOf('authorize') >= 0) {
+      wx.showModal({
+        title: '需要相册权限',
+        content: '保存海报需要「保存到相册」权限。去设置里打开后再试一次？',
+        confirmText: '去设置',
+        success(modal) {
+          if (modal.confirm) wx.openSetting({})
+        }
+      })
+      return
+    }
+    if (msg.indexOf('privacy') >= 0 || msg.indexOf('not declared') >= 0) {
+      wx.showModal({
+        title: '相册接口还未开通',
+        content: '小程序还没在后台声明「相册（仅写入）」权限，暂时无法保存。可先用手机截图，或联系开发者开通后再试。',
+        showCancel: false
+      })
+      return
+    }
+    if (msg.indexOf('cancel') >= 0) return
+    ui.toast('保存失败，可截图或用「重试」再存一次')
   },
   // 失败态：重新加载
   retry() {

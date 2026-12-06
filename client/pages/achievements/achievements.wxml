@@ -1,22 +1,21 @@
 <view class="page achievements-page">
-  <nav-bar title="成就" subtitle="穿得越多，解锁越多" />
+  <nav-bar title="成就" subtitle="每枚徽章都能进阶，越往后越难" />
 
-  <view class="card summary-card">
-    <view class="summary-row">
-      <view class="summary-block">
-        <text class="summary-value">{{unlocked}}/{{total}}</text>
-        <text class="summary-label">已解锁</text>
+  <view class="card level-card">
+    <view class="level-main">
+      <view class="level-left">
+        <text class="level-title">{{title}}</text>
+        <text class="level-tip">已解锁 {{unlocked}}/{{total}} 枚徽章 · 连续 {{streak}} 天</text>
       </view>
-      <view class="summary-block">
-        <text class="summary-value">{{streak}}</text>
-        <text class="summary-label">{{streakText}}</text>
-      </view>
-      <view class="summary-block">
-        <text class="summary-value">{{totalDays}}</text>
-        <text class="summary-label">穿着天数</text>
+      <view class="level-badge">
+        <text class="level-badge-num">Lv.{{level}}</text>
+        <text class="level-badge-max">上限 {{maxLevel}}</text>
       </view>
     </view>
-    <text class="summary-tip">最近穿着 {{lastWornText}}</text>
+    <view class="level-bar">
+      <view class="level-bar-fill" style="width: {{levelPct}}%"></view>
+    </view>
+    <text class="level-hint">首次登录就有 1 级，每达成一个徽章门槛再升一级</text>
   </view>
 
   <view wx:if="{{error}}" class="card">
@@ -28,16 +27,45 @@
     <view
       wx:for="{{badges}}"
       wx:key="key"
-      class="badge-card {{item.unlocked ? 'is-unlocked' : ''}}"
+      class="badge-card {{item.unlocked ? 'is-unlocked' : ''}} {{item.maxed ? 'is-maxed' : ''}}"
     >
       <view class="badge-icon">{{item.unlocked ? '★' : '☆'}}</view>
-      <text class="badge-name">{{item.name}}</text>
+      <view class="badge-level-dots">
+        <view
+          wx:for="{{[1,2,3,4,5]}}"
+          wx:for-item="dot"
+          wx:key="*this"
+          class="badge-dot {{dot <= item.level ? 'on' : ''}}"
+        ></view>
+      </view>
+      <text class="badge-name">{{item.name}} · Lv.{{item.level}}</text>
       <text class="badge-desc">{{item.desc}}</text>
       <view class="badge-bar">
         <view class="badge-bar-fill" style="width: {{item.pct}}%"></view>
       </view>
       <text class="badge-progress">{{item.progressText}}</text>
     </view>
+  </view>
+
+  <view class="card rank-card">
+    <view class="section-head">
+      <text class="section-title">等级排行</text>
+      <text class="section-extra">{{myRankText}}</text>
+    </view>
+    <view wx:if="{{rankLoading}}" class="inline-empty">正在看排名…</view>
+    <view wx:elif="{{rankError}}" class="inline-empty" bindtap="retryRank">{{rankError}}（点这里重试）</view>
+    <view wx:elif="{{!rankList.length}}" class="inline-empty">还没有人上榜，你先来</view>
+    <block wx:else>
+      <view
+        wx:for="{{rankList}}"
+        wx:key="rank"
+        class="rank-row {{item.mine ? 'is-mine' : ''}}"
+      >
+        <text class="rank-no {{item.rank <= 3 ? 'is-top' : ''}}">{{item.rank}}</text>
+        <text class="rank-name ellipsis">{{item.name}}</text>
+        <text class="rank-level">Lv.{{item.level}}</text>
+      </view>
+    </block>
   </view>
 
   <view class="card">

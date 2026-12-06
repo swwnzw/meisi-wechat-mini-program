@@ -7,7 +7,11 @@
 .form-col { width: 48.5%; }
 .form-col-full { width: 100%; }
 .currency { font-size: 30rpx; color: #B0415F; margin-right: 10rpx; }
-.brand-add { margin-top: 4rpx; padding: 12rpx 0 4rpx; font-size: 24rpx; color: #B0415F; }
+/* 每个字典字段右侧的「＋新增」，点了可以随手补一条选项 */
+.field-add {
+  margin-left: auto; padding: 4rpx 14rpx; border-radius: 20rpx;
+  font-size: 22rpx; color: #B0415F; background: #FBF0F3;
+}
 
 /* ---------- 更多信息折叠 ---------- */
 .collapse-head { display: flex; flex-direction: row; align-items: center; padding: 4rpx 0; }

@@ -32,7 +32,12 @@
           <view wx:else class="identity-img identity-empty">{{avatarLetter}}</view>
         </view>
         <view class="flex-1 identity-main">
-          <text class="identity-name">{{nickname || '丝物用户'}}</text>
+          <view class="identity-line">
+            <text class="identity-name">{{nickname || '丝物用户'}}</text>
+            <view class="level-chip" hover-class="level-chip-hover" bindtap="goAchievements">
+              <text class="level-chip-text">Lv.{{level}}</text>
+            </view>
+          </view>
           <text class="identity-desc">资料在「设置 → 账号与资料」里改</text>
         </view>
       </view>

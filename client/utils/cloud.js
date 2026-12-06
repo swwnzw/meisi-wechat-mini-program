@@ -185,6 +185,15 @@ function dict(action, payload) {
 function feedback(action, payload) {
   return callFunction('feedback', Object.assign({ action: action }, payload || {}))
 }
+/**
+ * 调用 achievement 云函数（成就等级：同步本人等级 / 等级排行榜）。
+ * @param {string} action 业务动作名：sync / rank
+ * @param {Object} [payload] 其余参数（level、unlocked、title；rank 时可带 limit）
+ * @returns {Promise<*>} 成就业务数据
+ */
+function achievement(action, payload) {
+  return callFunction('achievement', Object.assign({ action: action }, payload || {}))
+}
 // 调用 login 云函数换取 openid 并同步用户资料，extra 会随请求一起提交
 function login(extra) {
   return callFunction('login', extra || {})
@@ -281,6 +290,7 @@ module.exports = {
   stats: stats,
   dict: dict,
   feedback: feedback,
+  achievement: achievement,
   admin: admin,
   analytics: analytics,
   subscribe: subscribe,

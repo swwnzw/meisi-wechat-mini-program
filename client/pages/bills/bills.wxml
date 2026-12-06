@@ -186,9 +186,9 @@
   <view wx:if="{{selecting}}" class="batch-bar">
     <text class="batch-count">已选 {{selectedCount}} 件</text>
     <view class="batch-actions">
-      <view class="batch-btn" bindtap="runBatch" data-action="wear">穿一次</view>
-      <view class="batch-btn" bindtap="runBatch" data-action="wash">洗好了</view>
-      <view class="batch-btn batch-btn-danger" bindtap="runBatch" data-action="remove">删除</view>
+      <view class="batch-btn {{batchWear ? '' : 'batch-btn-off'}}" bindtap="runBatch" data-action="wear">穿一次<text wx:if="{{batchWear}}" class="batch-num">{{batchWear}}</text></view>
+      <view class="batch-btn {{batchWash ? '' : 'batch-btn-off'}}" bindtap="runBatch" data-action="wash">洗好了<text wx:if="{{batchWash}}" class="batch-num">{{batchWash}}</text></view>
+      <view class="batch-btn batch-btn-danger" bindtap="runBatch" data-action="remove">删除<text class="batch-num">{{batchRemove}}</text></view>
     </view>
   </view>
   <view class="fab" bindtap="goRecord">＋ 记一笔</view>

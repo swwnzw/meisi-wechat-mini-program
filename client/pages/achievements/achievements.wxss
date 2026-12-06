@@ -1,6 +1,79 @@
-/* 成就页：徽章墙 */
+/* 成就页：总等级卡 + 徽章墙（每枚 5 级）+ 等级排行 */
 .achievements-page {
   padding-bottom: 60rpx;
+}
+
+/* ---------- 总等级卡 ---------- */
+.level-card {
+  padding: 26rpx 24rpx;
+  background: linear-gradient(135deg, #FDF1F5, #FFFFFF);
+}
+
+.level-main {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.level-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.level-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #A93C5A;
+}
+
+.level-tip {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #9C8F94;
+}
+
+.level-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10rpx 22rpx;
+  border-radius: 22rpx;
+  background: linear-gradient(135deg, #C1577A, #A93C5A);
+}
+
+.level-badge-num {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.level-badge-max {
+  margin-top: 2rpx;
+  font-size: 18rpx;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.level-bar {
+  margin-top: 22rpx;
+  height: 12rpx;
+  border-radius: 12rpx;
+  background: #F2E6E9;
+  overflow: hidden;
+}
+
+.level-bar-fill {
+  height: 100%;
+  border-radius: 12rpx;
+  background: linear-gradient(90deg, #E9A6B8, #C1577A);
+  transition: width 0.3s ease;
+}
+
+.level-hint {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 20rpx;
+  color: #B6A7AC;
 }
 
 .summary-card {
@@ -39,6 +112,7 @@
   text-align: center;
 }
 
+/* ---------- 徽章墙 ---------- */
 .badge-grid {
   display: flex;
   flex-wrap: wrap;
@@ -52,6 +126,7 @@
 }
 
 .badge-card > .badge-icon,
+.badge-card > .badge-level-dots,
 .badge-card > .badge-name,
 .badge-card > .badge-desc,
 .badge-card > .badge-bar,
@@ -69,6 +144,26 @@
   font-size: 36rpx;
   color: #C9B6BC;
   background: #F5EFF1;
+}
+
+/* 五个小圆点表示这枚徽章的 1–5 级 */
+.badge-level-dots {
+  margin: 12rpx auto 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.badge-dot {
+  width: 10rpx;
+  height: 10rpx;
+  margin: 0 3rpx;
+  border-radius: 50%;
+  background: #EADFE2;
+}
+
+.badge-dot.on {
+  background: #C1577A;
 }
 
 .badge-name {
@@ -129,4 +224,65 @@
 
 .badge-card.is-unlocked .badge-name {
   color: #A93C5A;
+}
+
+/* 满级徽章换个更亮的描边，一眼能看出练满 */
+.badge-card.is-maxed {
+  box-shadow: 0 12rpx 30rpx rgba(176, 65, 95, 0.2);
+}
+
+.badge-card.is-maxed .badge-icon {
+  background: linear-gradient(135deg, #E9A6B8, #C1577A);
+}
+
+/* ---------- 等级排行 ---------- */
+.rank-card {
+  padding: 24rpx;
+}
+
+.rank-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #F5EFF1;
+}
+
+.rank-row:last-child {
+  border-bottom: none;
+}
+
+.rank-row.is-mine {
+  background: #FDF5F7;
+  border-radius: 14rpx;
+  padding-left: 10rpx;
+}
+
+.rank-no {
+  width: 52rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #B6A7AC;
+  text-align: center;
+}
+
+.rank-no.is-top {
+  color: #C1577A;
+}
+
+.rank-name {
+  flex: 1;
+  font-size: 26rpx;
+  color: #4A3F43;
+}
+
+.rank-level {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #B0415F;
+}
+
+.section-extra {
+  font-size: 22rpx;
+  color: #B0415F;
 }

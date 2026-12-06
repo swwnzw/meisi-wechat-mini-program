@@ -1,6 +1,7 @@
 /**
- * 成就页：展示 8 枚徽章与连续穿着概况。
- * 数据来自 stats snapshot，只做展示，不改任何档案。
+ * 成就页：总等级 + 9 枚徽章（每枚 5 级）+ 等级排行。
+ * 数据来自 stats snapshot（本地算徽章）与 achievement 云函数（排行榜）。
+ * 只读展示，不改任何档案。
  */
 const cloudApi = require('../../utils/cloud.js')
 const store = require('../../utils/store.js')
@@ -12,24 +13,46 @@ Page({
   data: {
     loading: true,
     error: '',
-    badges: [],
+    level: 0,
+    maxLevel: achievements.MAX_LEVEL,
+    title: '新来的',
+    levelPct: 0,
     unlocked: 0,
-    total: 0,
+    total: achievements.BADGES.length,
     streak: 0,
     streakText: '今天还没穿',
     totalDays: 0,
-    lastWornText: '—'
+    lastWornText: '—',
+    badges: [],
+    rankList: [],
+    rankLoading: true,
+    rankError: '',
+    myRank: 0,
+    myRankText: '—'
   },
 
   onLoad() {
     this.load()
+    this.loadRank()
   },
 
+  // 下拉刷新：重算等级并重新拉排行榜
   onPullDownRefresh() {
-    this.load(true)
+    const self = this
+    this.load(true).then(function () {
+      return self.loadRank(true)
+    }).then(function () {
+      wx.stopPullDownRefresh()
+    }).catch(function () {
+      wx.stopPullDownRefresh()
+    })
   },
 
-  // 加载统计快照并计算徽章；force 为 true 时忽略缓存
+  /**
+   * 加载统计快照并计算等级与徽章；force 为 true 时忽略缓存
+   * @param {boolean} force 是否强制请求云端
+   * @returns {Promise} 加载结果
+   */
   load(force) {
     const self = this
     if (this._inflight) return this._inflight
@@ -54,21 +77,88 @@ Page({
     return this._inflight
   },
 
-  // 把 snapshot 转成页面数据
+  /**
+   * 把 snapshot 转成页面数据：等级、称号、徽章进度、连续记录
+   * @param {object} payload stats('snapshot') 返回数据
+   */
   apply(payload) {
     const result = achievements.computeBadges(payload)
     const checkins = (payload && payload.checkins) || {}
+    const streak = fmt.toNumber(checkins.streak, 0)
     this.setData({
       loading: false,
       error: '',
-      badges: result.list,
+      level: result.level,
+      maxLevel: result.maxLevel,
+      title: result.title,
+      levelPct: Math.round((result.level / result.maxLevel) * 100),
       unlocked: result.unlocked,
       total: result.total,
-      streak: fmt.toNumber(checkins.streak, 0),
-      streakText: fmt.toNumber(checkins.streak, 0) > 0 ? '连续 ' + fmt.toNumber(checkins.streak, 0) + ' 天' : '今天还没穿',
+      badges: result.list,
+      streak: streak,
+      streakText: streak > 0 ? '连续 ' + streak + ' 天' : '今天还没穿',
       totalDays: fmt.toNumber(checkins.totalDays, 0),
       lastWornText: checkins.lastWornDate ? fmt.formatDate(checkins.lastWornDate) : '—'
     })
+    this.syncLevel(result)
+  },
+
+  /**
+   * 把总等级同步到云端，供排行榜展示；失败静默，不影响页面
+   * @param {object} result computeBadges 的结果
+   */
+  syncLevel(result) {
+    if (!result) return
+    if (this._syncedLevel === result.level) return
+    this._syncedLevel = result.level
+    cloudApi.achievement('sync', {
+      level: result.level,
+      unlocked: result.unlocked,
+      title: result.title
+    }).catch(function () {})
+  },
+
+  /**
+   * 拉取等级排行榜；force 为 true 时跳过一次缓存
+   * @param {boolean} force 是否强制刷新
+   * @returns {Promise} 加载结果
+   */
+  loadRank(force) {
+    const self = this
+    if (this._rankInflight) return this._rankInflight
+    if (!force && this.data.rankList.length) return Promise.resolve()
+    this.setData({ rankLoading: true, rankError: '' })
+    this._rankInflight = cloudApi.achievement('rank').then(function (data) {
+      self._rankInflight = null
+      const list = (data && data.list) || []
+      self.setData({
+        rankLoading: false,
+        rankError: '',
+        rankList: list.map(function (item, index) {
+          return {
+            rank: index + 1,
+            name: item.nickname || item.maskedOpenid || '匿名用户',
+            level: item.level || 0,
+            unlocked: item.unlocked || 0,
+            mine: !!item.mine
+          }
+        }),
+        myRank: (data && data.myRank) || 0,
+        myRankText: (data && data.myRank) ? '第 ' + data.myRank + ' 名' : '还没有名次'
+      })
+    }).catch(function (err) {
+      self._rankInflight = null
+      self.setData({
+        rankLoading: false,
+        rankError: ui.plainError(err)
+      })
+    })
+    return this._rankInflight
+  },
+
+  // 排行榜重试
+  retryRank() {
+    this.loadRank(true)
   },
 
   // 去统计页看日历与曲线

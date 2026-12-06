@@ -203,3 +203,6 @@
   font-size: 24rpx; color: #B0415F; background: #FBF0F3;
 }
 .batch-btn-danger { color: #B3453B; background: #FBEFEE; }
+/* 没有可执行对象的按钮变灰，点了会给出原因提示 */
+.batch-btn-off { color: #B7AAAF; background: #F3EFEF; }
+.batch-num { margin-left: 6rpx; font-size: 22rpx; font-weight: 600; }

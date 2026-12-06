@@ -4,6 +4,7 @@ const config = require('../../config')
 const fmt = require('../../utils/format')
 const ui = require('../../utils/ui')
 const cloudApi = require('../../utils/cloud')
+const track = require('../../utils/analytics.js').track
 
 const DRAFT_KEY = 'ms:feedback-draft'
 const MIN_LEN = 5
