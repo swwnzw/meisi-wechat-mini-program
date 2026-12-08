@@ -44,7 +44,14 @@ Page({
     tip: TIPS[0],
     // 成就总等级：昵称右侧的 Lv 徽章，点进去看徽章与排行
     level: 0,
-    levelTitle: ''
+    levelTitle: '',
+    // 排行榜：本页直接展示前三名与我的名次，点卡片进成就页看全部
+    rankTop: [],
+    rankMine: null,
+    myRankText: '',
+    rankTotal: 0,
+    rankLoading: true,
+    rankError: ''
   },
 
   // 每次显示：同步底栏、随机换一条保养提示，并刷新账号信息
@@ -53,6 +60,7 @@ Page({
     this.setData({ tip: TIPS[Math.floor(Math.random() * TIPS.length)] })
     this.load()
     this.loadLevel()
+    this.loadRank()
   },
 
   // 把自定义底栏高亮到「我的」并取消隐藏
@@ -65,6 +73,7 @@ Page({
   // 下拉刷新账号信息与等级，无论成功失败都收起刷新动画
   onPullDownRefresh() {
     this.loadLevel()
+    this.loadRank(true)
     this.load(true).then(function () {
       wx.stopPullDownRefresh()
     }).catch(function () {
@@ -133,7 +142,56 @@ Page({
     this.setData({ level: result.level, levelTitle: result.title })
   },
 
-  // 打开成就页：看总等级、已解锁徽章与排行榜
+  /**
+   * 拉取等级排行榜，把前三名与「我的名次」直接铺在「我的」页。
+   * force 为 true 时跳过一次缓存（下拉刷新用）；失败只显示提示，不影响页面其它内容。
+   * @param {boolean} [force] 是否强制刷新
+   * @returns {Promise<void>}
+   */
+  loadRank(force) {
+    const self = this
+    if (this._rankInflight) return this._rankInflight
+    if (!force && this.data.rankTop.length) return Promise.resolve()
+    this.setData({ rankLoading: true, rankError: '' })
+    this._rankInflight = app.ensureLogin().then(function () {
+      return cloudApi.achievement('rank')
+    }).then(function (data) {
+      self._rankInflight = null
+      self.applyRank(data || {})
+    }).catch(function (err) {
+      self._rankInflight = null
+      self.setData({ rankLoading: false, rankError: ui.plainError(err) })
+    })
+    return this._rankInflight
+  },
+
+  /**
+   * 把排行榜返回体拆成「前三名」与「我的名次」两组写入 data。
+   * 自己已经在前三名时不再重复展示；名次只用于展示，不参与成就计算。
+   * @param {Object} data achievement.rank 的返回体
+   */
+  applyRank(data) {
+    const rows = (data.list || []).map(function (item, index) {
+      return {
+        rank: index + 1,
+        name: item.nickname || item.maskedOpenid || '匿名用户',
+        level: item.level || 0,
+        unlocked: item.unlocked || 0,
+        mine: !!item.mine
+      }
+    })
+    const mine = rows.filter(function (row) { return row.mine })[0] || null
+    this.setData({
+      rankLoading: false,
+      rankError: '',
+      rankTop: rows.slice(0, 3),
+      rankMine: mine && mine.rank > 3 ? mine : null,
+      myRankText: data.myRank ? '第 ' + data.myRank + ' 名' : '还没有名次',
+      rankTotal: data.total || rows.length
+    })
+  },
+
+  // 打开成就页：看总等级、已解锁徽章与完整排行榜
   goAchievements() {
     wx.navigateTo({ url: '/pages/achievements/achievements' })
   },

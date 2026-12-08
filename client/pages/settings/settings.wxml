@@ -43,6 +43,43 @@
       </view>
     </view>
 
+    <!-- 排行榜：前三名 + 我的名次，点卡片进成就页看全部 -->
+    <view class="rank-card" hover-class="rank-card-hover" bindtap="goAchievements">
+      <view class="rank-head">
+        <view class="flex-1">
+          <text class="rank-title">成就排行</text>
+          <text class="rank-sub">{{myRankText}}{{rankTotal ? ' · 共 ' + rankTotal + ' 人' : ''}}</text>
+        </view>
+        <text class="rank-more">查看全部</text>
+      </view>
+      <block wx:if="{{rankLoading}}">
+        <view class="rank-skeleton">
+          <view class="skeleton sk-line"></view>
+          <view class="skeleton sk-line"></view>
+        </view>
+      </block>
+      <block wx:elif="{{rankError}}">
+        <text class="rank-error" catchtap="loadRank">{{rankError}}，点我重试</text>
+      </block>
+      <block wx:elif="{{!rankTop.length}}">
+        <text class="rank-empty">还没有排行数据，先去记一笔吧</text>
+      </block>
+      <block wx:else>
+        <view wx:for="{{rankTop}}" wx:key="rank" class="rank-row {{item.mine ? 'is-mine' : ''}}">
+          <text class="rank-no {{item.rank <= 3 ? 'is-top' : ''}}">{{item.rank}}</text>
+          <text class="rank-name">{{item.name}}{{item.mine ? '（我）' : ''}}</text>
+          <text class="rank-lv">Lv.{{item.level}}</text>
+          <text class="rank-badge">{{item.unlocked}} 徽章</text>
+        </view>
+        <view wx:if="{{rankMine}}" class="rank-row is-mine rank-row-mine">
+          <text class="rank-no">{{rankMine.rank}}</text>
+          <text class="rank-name">{{rankMine.name}}（我）</text>
+          <text class="rank-lv">Lv.{{rankMine.level}}</text>
+          <text class="rank-badge">{{rankMine.unlocked}} 徽章</text>
+        </view>
+      </block>
+    </view>
+
     <view class="fun-head">
       <text class="fun-title">玩点有意思的</text>
       <text class="fun-desc">别只数件数，先看看怎么穿</text>

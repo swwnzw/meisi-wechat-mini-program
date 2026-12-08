@@ -234,6 +234,71 @@
   margin-bottom: 24rpx;
 }
 
+/* ---------- 成就排行（我的页内直接展示） ---------- */
+.rank-card {
+  margin-top: 20rpx;
+  margin-bottom: 22rpx;
+  padding: 22rpx 24rpx 18rpx;
+  background: #FFFFFF;
+  border: 1rpx solid #F4E9EB;
+  border-radius: 26rpx;
+  box-shadow: 0 6rpx 20rpx rgba(120, 60, 80, 0.05);
+}
+.rank-card-hover { background: #FDF8F9; }
+.rank-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+.rank-title { font-size: 27rpx; font-weight: 600; color: #2E2A2B; margin-right: 12rpx; }
+.rank-sub { font-size: 22rpx; color: #A99A9F; }
+.rank-more { font-size: 22rpx; color: #B0415F; flex-shrink: 0; }
+.rank-skeleton { padding: 6rpx 0; }
+.rank-error { display: block; font-size: 22rpx; color: #A06A18; padding: 10rpx 0; }
+.rank-empty { display: block; font-size: 22rpx; color: #A99A9F; padding: 10rpx 0; }
+.rank-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid #F7EFF1;
+}
+.rank-row:last-child { border-bottom: none; }
+.rank-row-mine { margin-top: 6rpx; border-top: 1rpx dashed #F2E4E8; border-bottom: none; }
+.rank-row.is-mine .rank-name { color: #B0415F; font-weight: 600; }
+.rank-no {
+  width: 44rpx;
+  flex-shrink: 0;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #B09AA1;
+  font-variant-numeric: tabular-nums;
+}
+.rank-no.is-top { color: #B0415F; }
+.rank-name {
+  flex: 1;
+  font-size: 25rpx;
+  color: #2E2A2B;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rank-lv {
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #A93C5A;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+}
+.rank-badge {
+  font-size: 21rpx;
+  color: #A99A9F;
+  margin-left: 14rpx;
+  flex-shrink: 0;
+}
+
 /* ---------- 小贴士 ---------- */
 .tip-card {
   margin-top: 22rpx;
