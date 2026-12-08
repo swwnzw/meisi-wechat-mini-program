@@ -112,11 +112,33 @@
   text-align: center;
 }
 
-/* ---------- 徽章墙 ---------- */
+/* ---------- 勋章墙（嵌在等级卡里） ---------- */
+.badge-head {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 22rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #F3E5E9;
+}
+
+.badge-head-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4A3F43;
+}
+
+.badge-head-tip {
+  font-size: 20rpx;
+  color: #9C8F94;
+}
+
 .badge-grid {
   display: flex;
   flex-wrap: wrap;
-  padding: 0 18rpx;
+  margin: 8rpx -6rpx 0;
+  padding: 0;
 }
 
 .badge-card {
@@ -126,7 +148,6 @@
 }
 
 .badge-card > .badge-icon,
-.badge-card > .badge-level-dots,
 .badge-card > .badge-name,
 .badge-card > .badge-desc,
 .badge-card > .badge-bar,

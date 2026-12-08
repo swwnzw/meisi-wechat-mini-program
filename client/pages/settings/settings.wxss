@@ -292,12 +292,6 @@
   margin-left: 12rpx;
   flex-shrink: 0;
 }
-.rank-badge {
-  font-size: 21rpx;
-  color: #A99A9F;
-  margin-left: 14rpx;
-  flex-shrink: 0;
-}
 
 /* ---------- 小贴士 ---------- */
 .tip-card {

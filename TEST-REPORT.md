@@ -1012,10 +1012,10 @@ v2-api 26、v2-ui 36、v3-interact 21、v4 11、v5 14、v6 9、v7 12、v8 14、v
 | v6-account-test | 9/9 | v18-admin | 29/29 |
 | v7-components-test | 12/12 | v19-account-media | 17/17 |
 | v8-consistency-test | 14/14 | v19-achieve-calendar | ALL PASS |
-| v9-account-flow | 10/10 | v20-achievements-bugfix | 49/49 |
+| v9-account-flow | 10/10 | v20-achievements-bugfix | 52/52 |
 | v10-shell-test | 9/9 | v11-new-ux | 24/24 |
 
-v20 覆盖：成就 `rank/sync`（含未知 action 400、不回 openid 明文）、设置页 `Lv.N`、**「我的」页内嵌排行卡（我的名次 + 总人数 + 前三名行 + 高亮我的行 + 点卡片进成就页）**、成就页 9 徽章 / 45 个进度点 / 排行榜「第 1 名」、临时档案 create→wear→批量 wash→`IN_USE` 与结束状态复位、记录页 8 个字典入口与保存修改落库、分享卡加载与保存无异常、反馈提交入库与输入复用。
+v20 覆盖：成就 `rank/sync`（含未知 action 400、不回 openid 明文）、设置页 `Lv.N`、**「我的」页内嵌排行卡（我的名次 + 总人数 + 前三名行 + 高亮我的行 + 排行行不含徽章 + 点卡片进成就页）**、成就页 9 徽章 / 45 个进度点 / **勋章墙嵌在等级卡内** / **排行卡内无勋章**、排行榜「第 1 名」、临时档案 create→wear→批量 wash→`IN_USE` 与结束状态复位、记录页 8 个字典入口与保存修改落库、分享卡加载与保存无异常、反馈提交入库与输入复用。
 
 ### 27.4 数据完整性
 

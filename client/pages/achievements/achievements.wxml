@@ -16,35 +16,39 @@
       <view class="level-bar-fill" style="width: {{levelPct}}%"></view>
     </view>
     <text class="level-hint">首次登录就有 1 级，每达成一个徽章门槛再升一级</text>
+
+    <view class="badge-head">
+      <text class="badge-head-title">勋章墙</text>
+      <text class="badge-head-tip">已解锁 {{unlocked}}/{{total}} · 每枚 5 级</text>
+    </view>
+    <view class="badge-grid">
+      <view
+        wx:for="{{badges}}"
+        wx:key="key"
+        class="badge-card {{item.unlocked ? 'is-unlocked' : ''}} {{item.maxed ? 'is-maxed' : ''}}"
+      >
+        <view class="badge-icon">{{item.unlocked ? '★' : '☆'}}</view>
+        <view class="badge-level-dots">
+          <view
+            wx:for="{{[1,2,3,4,5]}}"
+            wx:for-item="dot"
+            wx:key="*this"
+            class="badge-dot {{dot <= item.level ? 'on' : ''}}"
+          ></view>
+        </view>
+        <text class="badge-name">{{item.name}} · Lv.{{item.level}}</text>
+        <text class="badge-desc">{{item.desc}}</text>
+        <view class="badge-bar">
+          <view class="badge-bar-fill" style="width: {{item.pct}}%"></view>
+        </view>
+        <text class="badge-progress">{{item.progressText}}</text>
+      </view>
+    </view>
   </view>
 
   <view wx:if="{{error}}" class="card">
     <view class="inline-empty">{{error}}</view>
     <view class="btn btn-ghost" bindtap="load">点这里重试</view>
-  </view>
-
-  <view class="badge-grid">
-    <view
-      wx:for="{{badges}}"
-      wx:key="key"
-      class="badge-card {{item.unlocked ? 'is-unlocked' : ''}} {{item.maxed ? 'is-maxed' : ''}}"
-    >
-      <view class="badge-icon">{{item.unlocked ? '★' : '☆'}}</view>
-      <view class="badge-level-dots">
-        <view
-          wx:for="{{[1,2,3,4,5]}}"
-          wx:for-item="dot"
-          wx:key="*this"
-          class="badge-dot {{dot <= item.level ? 'on' : ''}}"
-        ></view>
-      </view>
-      <text class="badge-name">{{item.name}} · Lv.{{item.level}}</text>
-      <text class="badge-desc">{{item.desc}}</text>
-      <view class="badge-bar">
-        <view class="badge-bar-fill" style="width: {{item.pct}}%"></view>
-      </view>
-      <text class="badge-progress">{{item.progressText}}</text>
-    </view>
   </view>
 
   <view class="card rank-card">

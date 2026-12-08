@@ -69,13 +69,11 @@
           <text class="rank-no {{item.rank <= 3 ? 'is-top' : ''}}">{{item.rank}}</text>
           <text class="rank-name">{{item.name}}{{item.mine ? '（我）' : ''}}</text>
           <text class="rank-lv">Lv.{{item.level}}</text>
-          <text class="rank-badge">{{item.unlocked}} 徽章</text>
         </view>
         <view wx:if="{{rankMine}}" class="rank-row is-mine rank-row-mine">
           <text class="rank-no">{{rankMine.rank}}</text>
           <text class="rank-name">{{rankMine.name}}（我）</text>
           <text class="rank-lv">Lv.{{rankMine.level}}</text>
-          <text class="rank-badge">{{rankMine.unlocked}} 徽章</text>
         </view>
       </block>
     </view>
