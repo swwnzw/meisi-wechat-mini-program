@@ -68,12 +68,12 @@
         <view wx:for="{{rankTop}}" wx:key="rank" class="rank-row {{item.mine ? 'is-mine' : ''}}">
           <text class="rank-no {{item.rank <= 3 ? 'is-top' : ''}}">{{item.rank}}</text>
           <text class="rank-name">{{item.name}}{{item.mine ? '（我）' : ''}}</text>
-          <text class="rank-lv">Lv.{{item.level}}</text>
+          <text class="rank-lv">{{item.levelText}}</text>
         </view>
         <view wx:if="{{rankMine}}" class="rank-row is-mine rank-row-mine">
           <text class="rank-no">{{rankMine.rank}}</text>
           <text class="rank-name">{{rankMine.name}}（我）</text>
-          <text class="rank-lv">Lv.{{rankMine.level}}</text>
+          <text class="rank-lv">{{rankMine.levelText}}</text>
         </view>
       </block>
     </view>

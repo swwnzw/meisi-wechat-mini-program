@@ -32,8 +32,13 @@ Page({
   },
 
   onLoad() {
-    this.load()
-    this.loadRank()
+    const self = this
+    // 先算等级并同步，再拉排行，保证榜单里自己的等级是刚算出来的这一档
+    this.load().then(function () {
+      return self.loadRank()
+    }).catch(function () {
+      self.loadRank()
+    })
   },
 
   // 下拉刷新：重算等级并重新拉排行榜
@@ -100,18 +105,22 @@ Page({
       totalDays: fmt.toNumber(checkins.totalDays, 0),
       lastWornText: checkins.lastWornDate ? fmt.formatDate(checkins.lastWornDate) : '—'
     })
-    this.syncLevel(result)
+    // 返回同步 Promise，让调用方可以「先同步等级、再拉排行」
+    return this.syncLevel(result)
   },
 
   /**
    * 把总等级同步到云端，供排行榜展示；失败静默，不影响页面
    * @param {object} result computeBadges 的结果
+   * @returns {Promise<void>}
    */
   syncLevel(result) {
-    if (!result) return
-    if (this._syncedLevel === result.level) return
-    this._syncedLevel = result.level
-    cloudApi.achievement('sync', {
+    if (!result) return Promise.resolve()
+    const stamp = result.level + ':' + result.unlocked
+    if (this._syncedLevel === stamp) return Promise.resolve()
+    this._syncedLevel = stamp
+    this._myLevel = result.level
+    return cloudApi.achievement('sync', {
       level: result.level,
       unlocked: result.unlocked,
       title: result.title
@@ -135,10 +144,13 @@ Page({
         rankLoading: false,
         rankError: '',
         rankList: list.map(function (item, index) {
+          // 自己这一行用本地刚算的等级兜底，避免云端同步慢时显示旧等级
+          const level = item.mine && self._myLevel ? self._myLevel : (item.level || 0)
           return {
             rank: index + 1,
             name: item.nickname || item.maskedOpenid || '匿名用户',
-            level: item.level || 0,
+            level: level,
+            levelText: level > 0 ? 'Lv.' + level : '未定级',
             unlocked: item.unlocked || 0,
             mine: !!item.mine
           }

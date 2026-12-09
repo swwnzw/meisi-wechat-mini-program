@@ -35,6 +35,19 @@
 }
 .opt-radio.on { background: #B0415F; border-color: #B0415F; }
 .opt-check { width: 10rpx; height: 18rpx; border-right: 3rpx solid #FFFFFF; border-bottom: 3rpx solid #FFFFFF; transform: rotate(45deg); margin-top: -4rpx; }
+.opt-extra {
+  height: 84rpx;
+  line-height: 84rpx;
+  margin: 12rpx 32rpx 0;
+  text-align: center;
+  font-size: 27rpx;
+  font-weight: 500;
+  color: #B0415F;
+  background: #FDF6F8;
+  border: 1rpx dashed #EFD3DA;
+  border-radius: 18rpx;
+}
+.opt-extra:active { background: #FBE9EE; }
 .opt-cancel { height: 88rpx; line-height: 88rpx; margin: 8rpx 32rpx 0; border-top: 1rpx solid #F4E9EB; text-align: center; font-size: 30rpx; color: #6E6367; }
 .opt-cancel:active { color: #B0415F; }
 .opt-row:active { background: #FDF8F8; }

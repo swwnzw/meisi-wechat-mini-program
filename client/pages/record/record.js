@@ -69,7 +69,7 @@ Page({
     moreOpen: false,
     form: { brand: '', color: '', style: '', material: '', channel: '', price: '', quantity: '1', purchaseDate: fmt.today(), size: '', season: '', denier: '', scenario: '', tags: '', note: '', images: [] },
     today: fmt.today(),
-    sheetVisible: false, sheetTitle: '', sheetOptions: [], sheetValue: -1,
+    sheetVisible: false, sheetTitle: '', sheetOptions: [], sheetValue: -1, sheetExtraText: '',
     totalText: '¥0.00',
     dictLoading: true, dictReady: false, dictError: '', dictFromCache: false,
     pendingImages: [], uploading: false, uploadRemaining: 0, uploadFailed: 0, submitting: false
@@ -213,15 +213,23 @@ Page({
     }
     return null
   },
-  // 打开字段选择浮层：标题取字段名，并把当前选中项回填成浮层位置
+  // 按字段 key 找回对应的字典分类；非字典字段（价格/日期/D 数等）返回 null
+  dictCategory(key) {
+    const list = C.DICT_CATEGORIES.filter(function (cat) { return cat.key === key })
+    return list.length ? list[0] : null
+  },
+  // 打开字段选择浮层：标题取字段名，并把当前选中项回填成浮层位置；
+  // 字典类字段（品牌/颜色/款式…）在弹层底部给一个「＋ 新增」入口
   openFieldSheet(e) {
     const key = e.currentTarget.dataset.key
     const field = this.findField(key)
     if (!field) return
+    const category = this.dictCategory(key)
     this._sheetKey = key
     this.setData({
       sheetVisible: true, sheetTitle: field.label, sheetOptions: field.options,
-      sheetValue: field.index >= 0 ? field.index : -1
+      sheetValue: field.index >= 0 ? field.index : -1,
+      sheetExtraText: this.data.dictReady && category ? '＋ 新增' + category.label : ''
     })
   },
   // 关闭字段选择浮层并清掉当前字段标记
@@ -579,14 +587,41 @@ Page({
    * 弹框新增字典选项（品牌/颜色/款式/材质/渠道/尺码/季节/场景通用）
    * 写入云端字典后刷新本页选项，并把新值直接选中，省得再点一次
    * @param {object} e 事件对象，data-key 为字典分类
+   * @returns {Promise<string>} 新增（或已存在）的取值，取消时为空串
    */
   addDictOption(e) {
-    const self = this
     const key = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key) || 'brand'
-    const category = C.DICT_CATEGORIES.filter(function (cat) { return cat.key === key })[0]
-    if (!category) return
-    ui.prompt('新增' + category.label, '输入' + category.label + '名称').then(function (value) {
-      if (!value) return null
+    return this.promptAddDict(key)
+  },
+  /**
+   * 弹层底部「＋ 新增」：复用同一套新增流程，成功后把弹层选项与新值一起刷新
+   * @returns {Promise<void>}
+   */
+  addDictFromSheet() {
+    const self = this
+    const key = this._sheetKey
+    if (!key) return Promise.resolve()
+    return this.promptAddDict(key).then(function (saved) {
+      if (!saved) return
+      const field = self.findField(key)
+      if (!field) return
+      self.setData({
+        sheetOptions: field.options,
+        sheetValue: field.index >= 0 ? field.index : -1
+      })
+    })
+  },
+  /**
+   * 新增字典项的真实流程：弹输入框 → 写云端 → 刷新缓存与选项 → 回填表单
+   * @param {string} key 字典分类
+   * @returns {Promise<string>} 保存后的取值，取消返回空串
+   */
+  promptAddDict(key) {
+    const self = this
+    const category = this.dictCategory(key)
+    if (!category) return Promise.resolve('')
+    return ui.prompt('新增' + category.label, '输入' + category.label + '名称').then(function (value) {
+      if (!value) return ''
       return cloudApi.dict('add', { category: key, value: value }).then(function (res) {
         const saved = (res && res.item && res.item.value) || value
         const form = Object.assign({}, self.data.form)
@@ -601,9 +636,11 @@ Page({
         self.markDirtyForm()
         const dup = res && res.duplicated
         ui.toast(dup ? '字典里已有「' + saved + '」，已帮你选上' : '已添加' + category.label)
+        return saved
       })
     }).catch(function (err) {
       ui.errorToast(err)
+      return ''
     })
   },
   // 兼容旧入口（外部探针用过 addBrand）：等价于新增品牌

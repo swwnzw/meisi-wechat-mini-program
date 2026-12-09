@@ -41,7 +41,6 @@
             <view class="field-label">
               <text>{{field.label}}</text>
               <text wx:if="{{field.required}}" class="field-required">*</text>
-              <text wx:if="{{dictReady}}" class="field-add" data-key="{{field.key}}" catchtap="addDictOption">＋新增</text>
             </view>
             <view
               class="field-control {{field.value ? '' : 'placeholder'}}"
@@ -220,7 +219,9 @@
     title="{{sheetTitle}}"
     options="{{sheetOptions}}"
     value="{{sheetValue}}"
+    extra-text="{{sheetExtraText}}"
     bindselect="onFieldSelect"
+    bindextra="addDictFromSheet"
     bindclose="closeFieldSheet"
   />
   <feedback />

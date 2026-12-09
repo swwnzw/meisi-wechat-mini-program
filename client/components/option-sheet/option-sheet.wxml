@@ -21,6 +21,7 @@
         </view>
       </view>
     </scroll-view>
+    <view wx:if="{{extraText}}" class="opt-extra" catchtap="onExtra">{{extraText}}</view>
     <view class="opt-cancel" bindtap="onClose">取消</view>
   </view>
 </view>

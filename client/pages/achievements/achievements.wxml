@@ -66,8 +66,8 @@
         class="rank-row {{item.mine ? 'is-mine' : ''}}"
       >
         <text class="rank-no {{item.rank <= 3 ? 'is-top' : ''}}">{{item.rank}}</text>
-        <text class="rank-name ellipsis">{{item.name}}</text>
-        <text class="rank-level">Lv.{{item.level}}</text>
+        <text class="rank-name ellipsis">{{item.name}}{{item.mine ? '（我）' : ''}}</text>
+        <text class="rank-level">{{item.levelText}}</text>
       </view>
     </block>
   </view>

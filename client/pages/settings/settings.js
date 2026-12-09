@@ -56,11 +56,16 @@ Page({
 
   // 每次显示：同步底栏、随机换一条保养提示，并刷新账号信息
   onShow() {
+    const self = this
     this.syncTabBar()
     this.setData({ tip: TIPS[Math.floor(Math.random() * TIPS.length)] })
     this.load()
-    this.loadLevel()
-    this.loadRank()
+    // 先算等级（会顺手同步云端），再拉排行，避免排行里自己的等级落后一档
+    this.loadLevel().then(function () {
+      return self.loadRank()
+    }).catch(function () {
+      self.loadRank()
+    })
   },
 
   // 把自定义底栏高亮到「我的」并取消隐藏
@@ -72,9 +77,12 @@ Page({
 
   // 下拉刷新账号信息与等级，无论成功失败都收起刷新动画
   onPullDownRefresh() {
-    this.loadLevel()
-    this.loadRank(true)
+    const self = this
     this.load(true).then(function () {
+      return self.loadLevel()
+    }).then(function () {
+      return self.loadRank(true)
+    }).then(function () {
       wx.stopPullDownRefresh()
     }).catch(function () {
       wx.stopPullDownRefresh()
@@ -139,7 +147,31 @@ Page({
   applyLevel(payload) {
     if (!payload) return
     const result = achievements.computeBadges(payload)
+    this._levelResult = result
     this.setData({ level: result.level, levelTitle: result.title })
+    this.syncLevel(result)
+  },
+
+  /**
+   * 把本地算出的等级同步到云端，让排行榜里自己这一行始终是最新等级。
+   * 同一等级只同步一次；失败静默，不阻塞页面。
+   * @param {Object} result computeBadges 的结果
+   * @returns {Promise<void>}
+   */
+  syncLevel(result) {
+    if (!result) return Promise.resolve()
+    const stamp = result.level + ':' + result.unlocked
+    if (this._syncedLevel === stamp) return Promise.resolve()
+    this._syncedLevel = stamp
+    const self = this
+    return cloudApi.achievement('sync', {
+      level: result.level,
+      unlocked: result.unlocked,
+      title: result.title
+    }).then(function () {
+      // 等级有变化时把排行重拉一次，避免「资料卡 Lv.14、排行里还是 Lv.13」
+      if (self.data.rankTop.length) return self.loadRank(true)
+    }).catch(function () {})
   },
 
   /**
@@ -171,6 +203,7 @@ Page({
    * @param {Object} data achievement.rank 的返回体
    */
   applyRank(data) {
+    const self = this
     const rows = (data.list || []).map(function (item, index) {
       return {
         rank: index + 1,
@@ -181,6 +214,11 @@ Page({
       }
     })
     const mine = rows.filter(function (row) { return row.mine })[0] || null
+    // 自己这一行用本地刚算出的等级兜底，保证与资料卡上的 Lv 一致（哪怕云端还没同步完）
+    if (mine && self.data.level) mine.level = self.data.level
+    rows.forEach(function (row) {
+      row.levelText = row.level > 0 ? 'Lv.' + row.level : '未定级'
+    })
     this.setData({
       rankLoading: false,
       rankError: '',

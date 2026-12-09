@@ -6,7 +6,9 @@ Component({
     visible: { type: Boolean, value: false },
     title: { type: String, value: '' },
     options: { type: Array, value: [] },
-    value: { type: Number, value: -1 }
+    value: { type: Number, value: -1 },
+    // 面板底部附加操作文案（如「＋ 新增品牌」）；为空则不显示
+    extraText: { type: String, value: '' }
   },
   data: {
     rows: []
@@ -41,6 +43,8 @@ Component({
     },
     // 关闭面板：通过 close 事件交给父组件决定是否收起
     onClose() { this.triggerEvent('close') },
+    // 点底部附加操作：交给父组件处理（例如新增字典项）
+    onExtra() { this.triggerEvent('extra') },
     // 占位空函数：用于 catchtap 吞掉点击
     noop() {}
   }
